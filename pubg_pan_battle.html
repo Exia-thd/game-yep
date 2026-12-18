@@ -12,7 +12,7 @@
         }
 
         body {
-            font-family: 'Arial', sans-serif;
+            font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif;
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
             color: #fff;
             overflow: hidden;
@@ -356,12 +356,15 @@
             transform: translateY(0);
         }
     </style>
+    <link rel="stylesheet" href="shared/yep-ui.css">
+    <script src="shared/yep-core.js"></script>
+    <script src="shared/yep-three.js"></script>
 </head>
 <body>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:rgba(0,0,0,.55);color:#a8c8a8;border:1px solid rgba(140,180,120,.35);
-  font-family:'Arial',sans-serif;font-size:.75rem;padding:6px 14px;border-radius:5px;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:.75rem;padding:6px 14px;border-radius:5px;
   letter-spacing:.5px;backdrop-filter:blur(8px);transition:all .2s;}
 .hub-btn:hover{background:rgba(60,90,50,.6);color:#c8e8c8;border-color:rgba(140,200,120,.6);}
 </style>
@@ -424,7 +427,9 @@ Ngô Thị Kim</textarea>
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="three.min.js"></script>
+    <script src="shared/GLTFLoader.js"></script>
+    <script src="shared/SkeletonUtils.js"></script>
     <script>
         let scene, camera, renderer;
         let people = [];
@@ -456,6 +461,7 @@ Ngô Thị Kim</textarea>
             'Music/gaming-game-minecraft-background-music-372242.mp3',
             'Music/retro-game-402454.mp3'
         ];
+        let currentTrackIndex = -1;
 
         function playRandomMusic() {
             if (musicTracks.length === 0) return;
@@ -696,42 +702,51 @@ Ngô Thị Kim</textarea>
             actionList.insertBefore(actionItem, actionList.firstChild);
         }
 
+        let yepConfetti = null;
+        let lastAnimTs = 0;
+        const _labelVec = new THREE.Vector3();
+
         function init3DScene() {
             scene = new THREE.Scene();
             
-            scene.background = new THREE.Color(0x87ceeb);
-            // Fog disabled for performance
-            // scene.fog = new THREE.Fog(0x87ceeb, 50, 120);
+            scene.background = new THREE.Color(0x7dd3fc);
+            scene.fog = new THREE.FogExp2(0x93c5fd, 0.006);
 
             camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
             updateCameraPosition();
 
-            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: true, powerPreference: "high-performance" });
+            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: window.YEP ? YEP.getQuality().antialias : true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1)); // Optimized for 200+ players
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.BasicShadowMap; // Faster shadows
+            if (window.YEP3D) {
+                YEP3D.configureRenderer(renderer);
+            } else {
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            }
 
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-            scene.add(ambientLight);
+            const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x166534, 0.72);
+            scene.add(hemiLight);
 
-            const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.15);
             sunLight.position.set(20, 40, 10);
-            sunLight.castShadow = true;
-            sunLight.shadow.camera.left = -80;
-            sunLight.shadow.camera.right = 80;
-            sunLight.shadow.camera.top = 80;
-            sunLight.shadow.camera.bottom = -80;
-            sunLight.shadow.mapSize.width = 256; // Optimized for large crowds
-            sunLight.shadow.mapSize.height = 256;
+            if (window.YEP3D) {
+                YEP3D.bindAutoQuality(renderer, sunLight, 75);
+            } else {
+                sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 1024;
+                sunLight.shadow.mapSize.height = 1024;
+            }
             scene.add(sunLight);
 
-            // Ground - darker green grass - OPTIMIZED
-            const groundGeometry = new THREE.CircleGeometry(60, 16);
+            // Ground - procedural grass texture for crisp battlefield
+            const grassTex = window.YEP3D ? YEP3D.getProceduralTexture('grass', { repeat: [12, 12], base: '#2b5e20' }) : null;
+            const groundGeometry = new THREE.CircleGeometry(60, 32);
             const groundMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x2d5016, // Dark green
-                metalness: 0.0,
-                roughness: 1.0
+                color: 0x3b7a2a,
+                map: grassTex,
+                metalness: 0.02,
+                roughness: 0.92
             });
             const ground = new THREE.Mesh(groundGeometry, groundMaterial);
             ground.rotation.x = -Math.PI / 2;
@@ -740,6 +755,12 @@ Ngô Thị Kim</textarea>
 
             addTerrainFeatures();
             addClouds();
+            if (window.YEP3D) {
+                YEP3D.createSkyDome(scene, 'daylight');
+                YEP3D.addStageRing(scene, 48, 0x38bdf8, 0.25);
+                yepConfetti = YEP3D.createInstancedConfetti(scene, 240);
+                yepLabels = YEP3D.createCanvasLabelLayer();
+            }
 
             window.addEventListener('resize', onWindowResize);
         }
@@ -754,44 +775,35 @@ Ngô Thị Kim</textarea>
         }
 
         function addTerrainFeatures() {
-            // Trees around perimeter
+            const treePositions = [];
             for (let angle = 0; angle < Math.PI * 2; angle += 0.2) {
                 const radius = 50 + Math.random() * 8;
-                const tree = createTree();
-                tree.position.set(
-                    Math.cos(angle) * radius,
-                    0,
-                    Math.sin(angle) * radius
-                );
-                tree.rotation.y = Math.random() * Math.PI * 2;
-                const scale = 0.8 + Math.random() * 0.6;
-                tree.scale.set(scale, scale, scale);
-                scene.add(tree);
+                treePositions.push({
+                    x: Math.cos(angle) * radius,
+                    z: Math.sin(angle) * radius,
+                    scale: 0.9 + Math.random() * 0.6
+                });
+            }
+            if (window.YEP3D) {
+                YEP3D.createInstancedTrees(scene, treePositions);
             }
 
-            // Bushes and rocks
-            for (let i = 0; i < 20; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const radius = 20 + Math.random() * 35;
-                
-                if (Math.random() > 0.5) {
-                    const bush = createBush();
-                    bush.position.set(
-                        Math.cos(angle) * radius,
-                        0,
-                        Math.sin(angle) * radius
-                    );
-                    scene.add(bush);
-                } else {
-                    const rock = createRock();
-                    rock.position.set(
-                        Math.cos(angle) * radius,
-                        0,
-                        Math.sin(angle) * radius
-                    );
-                    scene.add(rock);
-                }
+            // Instanced rocks & bushes (1 draw call each!)
+            const rockGeo = new THREE.DodecahedronGeometry(0.65, 0);
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+            const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 22);
+            const dummy = new THREE.Object3D();
+            for (let i = 0; i < 22; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const r = 18 + Math.random() * 34;
+                dummy.position.set(Math.cos(a) * r, 0.25, Math.sin(a) * r);
+                dummy.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+                dummy.scale.setScalar(0.55 + Math.random() * 0.75);
+                dummy.updateMatrix();
+                rocks.setMatrixAt(i, dummy.matrix);
             }
+            rocks.instanceMatrix.needsUpdate = true;
+            scene.add(rocks);
         }
 
         function createTree() {
@@ -884,105 +896,20 @@ Ngô Thị Kim</textarea>
         }
 
         function createPerson(name, index, total) {
-            const personGroup = new THREE.Group();
-
             const colors = [
-                0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181,
-                0xaa96da, 0xfcbad3, 0xa8e6cf, 0xff8b94, 0xc7ceea
+                0xf43f5e, 0x22d3ee, 0xfbbf24, 0x34d399, 0xa855f7,
+                0xf97316, 0xec4899, 0x38bdf8, 0x10b981, 0xeab308
             ];
             const shirtColor = colors[index % colors.length];
-            const pantsColor = colors[(index + 5) % colors.length];
-
-            const footGeometry = new THREE.BoxGeometry(0.3, 0.15, 0.4);
-            const footMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
-            
-            [-0.2, 0.2].forEach(x => {
-                const foot = new THREE.Mesh(footGeometry, footMaterial);
-                foot.position.set(x, 0.08, 0.1);
-                foot.castShadow = true;
-                personGroup.add(foot);
+            const personGroup = YEP3D.createGLBActor('soldier', {
+                color: shirtColor,
+                prop: 'pan',
+                scale: 1.25,
+                clip: 'Run',
+                animSpeed: 0.95 + (index % 4) * 0.1,
             });
-
-            const legGeometry = new THREE.CylinderGeometry(0.18, 0.15, 0.9, 4);
-            const legMaterial = new THREE.MeshStandardMaterial({ color: pantsColor });
-            
-            [-0.2, 0.2].forEach(x => {
-                const leg = new THREE.Mesh(legGeometry, legMaterial);
-                leg.position.set(x, 0.6, 0);
-                leg.castShadow = true;
-                personGroup.add(leg);
-            });
-
-            const bodyGeometry = new THREE.CylinderGeometry(0.5, 0.4, 1.1, 5);
-            const bodyMaterial = new THREE.MeshStandardMaterial({ color: shirtColor });
-            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-            body.position.y = 1.6;
-            body.castShadow = true;
-            personGroup.add(body);
-
-            const armGeometry = new THREE.CylinderGeometry(0.13, 0.11, 0.9, 4);
-            const skinMaterial = new THREE.MeshStandardMaterial({ color: 0xffd7b5 });
-            
-            const leftArm = new THREE.Mesh(armGeometry, skinMaterial);
-            leftArm.position.set(-0.65, 1.5, 0);
-            leftArm.rotation.z = 0.4;
-            leftArm.castShadow = true;
-            personGroup.add(leftArm);
-            personGroup.userData.leftArm = leftArm;
-
-            const rightArm = new THREE.Mesh(armGeometry, skinMaterial);
-            rightArm.position.set(0.65, 1.5, 0);
-            rightArm.rotation.z = -0.4;
-            rightArm.castShadow = true;
-            personGroup.add(rightArm);
-            personGroup.userData.rightArm = rightArm;
-
-            const handGeometry = new THREE.SphereGeometry(0.15, 4, 4);
-            [-0.85, 0.85].forEach(x => {
-                const hand = new THREE.Mesh(handGeometry, skinMaterial);
-                hand.position.set(x, 1.1, 0);
-                personGroup.add(hand);
-            });
-
-            const neckGeometry = new THREE.CylinderGeometry(0.18, 0.18, 0.25, 4);
-            const neck = new THREE.Mesh(neckGeometry, skinMaterial);
-            neck.position.y = 2.25;
-            personGroup.add(neck);
-
-            const headGeometry = new THREE.SphereGeometry(0.4, 6, 6);
-            const head = new THREE.Mesh(headGeometry, skinMaterial);
-            head.position.y = 2.65;
-            head.castShadow = true;
-            personGroup.add(head);
-
-            const hairGeometry = new THREE.SphereGeometry(0.42, 6, 6, 0, Math.PI * 2, 0, Math.PI / 1.5);
-            const hairColors = [0x2c1810, 0x6b4423, 0x3d2314, 0x1a0f0a, 0x8b6f47];
-            const hairMaterial = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length] });
-            const hair = new THREE.Mesh(hairGeometry, hairMaterial);
-            hair.position.y = 2.75;
-            personGroup.add(hair);
-
-            const eyeGeometry = new THREE.SphereGeometry(0.08, 4, 4);
-            const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0x000000 });
-            
-            [-0.15, 0.15].forEach(x => {
-                const eye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-                eye.position.set(x, 2.7, 0.35);
-                personGroup.add(eye);
-            });
-
-            const pan = createPan();
-            pan.position.set(0.85, 1.1, 0.3);
-            pan.rotation.set(0, 0, -Math.PI / 2);
-            personGroup.add(pan);
-            personGroup.userData.pan = pan;
-
-            const htmlLabel = document.createElement('div');
-            htmlLabel.className = 'name-label';
-            htmlLabel.textContent = name;
-            htmlLabel.style.display = 'none';
-            document.getElementById('nameLabels').appendChild(htmlLabel);
-            personGroup.userData.htmlLabel = htmlLabel;
+            personGroup.userData.htmlLabel = null;
+            personGroup.userData.labelColor = '#' + shirtColor.toString(16).padStart(6, '0');
 
             const radius = 25;
             const angle = (index / total) * Math.PI * 2;
@@ -1055,18 +982,23 @@ Ngô Thị Kim</textarea>
             return lightningGroup;
         }
 
+        let gameEnded = false;
+
         function startGame() {
             const nameText = document.getElementById('nameInput').value.trim();
-            battleTimeSeconds = parseInt(document.getElementById('battleTime').value);
-            totalGameTimeSeconds = parseInt(document.getElementById('totalGameTime').value);
+            const parsedBattle = parseInt(document.getElementById('battleTime').value, 10);
+            const parsedTotal = parseInt(document.getElementById('totalGameTime').value, 10);
+            battleTimeSeconds = Math.max(3, Math.min(30, Number.isNaN(parsedBattle) ? 8 : parsedBattle));
+            totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTotal) ? 80 : parsedTotal));
             
-            names = nameText.split('\n').filter(n => n.trim() !== '');
+            names = nameText.split('\n').map(n => n.trim()).filter(Boolean);
             
             if (names.length < 2) {
                 alert('Vui lòng nhập ít nhất 2 tên!');
                 return;
             }
 
+            gameEnded = false;
             document.getElementById('setupPanel').style.display = 'none';
             document.getElementById('gameUI').style.display = 'block';
             document.getElementById('actionLog').style.display = 'block';
@@ -1780,6 +1712,8 @@ Ngô Thị Kim</textarea>
         }
 
         function endGame() {
+            if (gameEnded) return;
+            gameEnded = true;
             clearInterval(battleInterval);
             clearInterval(timerInterval);
             activeBattle = null;
@@ -1813,41 +1747,38 @@ Ngô Thị Kim</textarea>
                 winnerLight.position.copy(survivors[0].position);
                 winnerLight.position.y += 5;
                 scene.add(winnerLight);
+                if (yepConfetti) yepConfetti.burst(survivors[0].position, 220, 16);
+                if (window.YEP) YEP.recordWinners(survivors[0].userData.name, 'PUBG Pan Battle 3D');
             }
         }
 
-        let labelUpdateCounter = 0;
+        let yepLabels = null;
+        const _labelItems = [];
         function updateNameLabels() {
-            // Throttle: only update every 3 frames for better performance with large crowds
-            labelUpdateCounter++;
-            if (labelUpdateCounter % 3 !== 0) return;
-            
-            people.forEach(person => {
-                if (person.userData.eliminated || !person.userData.htmlLabel) return;
-                
-                const labelPos = new THREE.Vector3();
-                labelPos.copy(person.position);
-                labelPos.y += 3.8;
-                
-                const screenPos = labelPos.project(camera);
-                
-                const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
-                const y = (screenPos.y * -0.5 + 0.5) * window.innerHeight;
-                
-                const label = person.userData.htmlLabel;
-                label.style.display = 'block';
-                label.style.left = `${x}px`;
-                label.style.top = `${y}px`;
-                label.style.transform = 'translate(-50%, -100%)';
-                
-                if (screenPos.z > 1) {
-                    label.style.display = 'none';
-                }
-            });
+            if (!yepLabels || !camera) return;
+            _labelItems.length = 0;
+            for (let i = 0; i < people.length; i++) {
+                const p = people[i];
+                if (p.userData.eliminated) continue;
+                _labelItems.push({
+                    name: p.userData.name,
+                    pos: p.position,
+                    yOffset: 3.7,
+                    color: p.userData.labelColor || '#22d3ee',
+                    highlight: Boolean(p.userData.inBattle),
+                });
+            }
+            yepLabels.render(_labelItems, camera);
         }
 
         function animate() {
             requestAnimationFrame(animate);
+            if (document.hidden) return;
+            const _nowMs = performance.now();
+            const _dt = Math.min((_nowMs - (lastAnimTs || _nowMs)) / 1000, 0.05);
+            lastAnimTs = _nowMs;
+            if (yepConfetti) yepConfetti.update(_dt);
+            if (window.YEP3D) YEP3D.updateMixers(_dt);
 
             // Update battle if active
             updateBattle();
@@ -1981,6 +1912,16 @@ Ngô Thị Kim</textarea>
         
         document.getElementById('restartBtn').addEventListener('click', () => {
             location.reload();
+        });
+
+        if (window.YEP3D) YEP3D.preloadModels(['soldier']);
+        if (window.YEP) {
+            YEP.bindSetupTextarea('#nameInput');
+            YEP.mountStageHud({ position: 'bottom-left' });
+        }
+        window.addEventListener('beforeunload', () => {
+            if (window.YEP3D && scene) YEP3D.disposeObject(scene);
+            if (renderer) renderer.dispose();
         });
     </script>
 </body>

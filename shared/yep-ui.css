@@ -1,0 +1,258 @@
+/* ==========================================================================
+   YEP Gala Shared UI — Stage HUD, Roster Sync Toolbar & Celebration Modals
+   Scoped under .yep-* to never collide with existing game stylesheets
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --yep-gold: #fbbf24;
+  --yep-amber: #f59e0b;
+  --yep-coral: #fb7185;
+  --yep-violet: #8b5cf6;
+  --yep-cyan: #22d3ee;
+  --yep-emerald: #34d399;
+  --yep-bg: rgba(11, 13, 28, 0.84);
+  --yep-border: rgba(251, 191, 36, 0.28);
+  --yep-text: #f8fafc;
+  --yep-muted: rgba(226, 232, 240, 0.72);
+}
+
+/* ── Floating Stage HUD Bar ── */
+.yep-hud {
+  position: fixed;
+  z-index: 99990;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--yep-bg);
+  border: 1px solid var(--yep-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  color: var(--yep-text);
+  font-size: 12px;
+  font-weight: 700;
+  user-select: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.yep-hud.pos-bottom-left { left: 14px; bottom: 14px; }
+.yep-hud.pos-bottom-right { right: 14px; bottom: 14px; }
+.yep-hud.pos-top-right { right: 14px; top: 14px; }
+.yep-hud.pos-top-left { left: 14px; top: 14px; }
+
+.yep-hud-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--yep-text) !important;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: background 0.18s, border-color 0.18s, transform 0.15s;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+
+.yep-hud-btn:hover {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.55);
+  transform: translateY(-1px);
+}
+
+.yep-hud-btn.active {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.28), rgba(251, 113, 133, 0.22));
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+.yep-hud-select {
+  appearance: none;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #fde68a !important;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+  outline: none;
+}
+
+.yep-fps-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 58px;
+  text-align: center;
+}
+
+.yep-fps-pill.warn {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}
+
+.yep-fps-pill.low {
+  background: rgba(244, 63, 94, 0.2);
+  border-color: rgba(251, 113, 133, 0.55);
+  color: #fda4af;
+}
+
+/* ── Quick Roster / Number-Roll Toolbar (Injected above game textareas) ── */
+.yep-roster-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 27, 75, 0.9));
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #f8fafc;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  font-size: 11.5px;
+  text-align: left;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+.yep-roster-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.yep-roster-title {
+  font-weight: 800;
+  color: #fde68a;
+  font-size: 12px;
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yep-roster-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.yep-roster-chip {
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 4px 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  transition: all 0.15s;
+  box-shadow: none !important;
+}
+
+.yep-roster-chip:hover {
+  background: rgba(251, 191, 36, 0.28);
+  border-color: rgba(251, 191, 36, 0.7);
+  color: #fef3c7;
+}
+
+.yep-roster-chip.primary {
+  background: linear-gradient(135deg, #f59e0b, #fb7185);
+  border-color: transparent;
+  color: #111827;
+}
+
+.yep-roster-input {
+  width: 68px !important;
+  min-width: 58px !important;
+  padding: 4px 8px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(251, 191, 36, 0.4) !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+  height: auto !important;
+}
+
+.yep-roster-prefix {
+  width: 78px !important;
+}
+
+/* ── Toast Notification ── */
+.yep-toast-wrap {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.yep-toast {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fef3c7;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: yepToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+
+@keyframes yepToastIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+  .yep-hud { padding: 5px 8px; gap: 4px; max-width: calc(100vw - 20px); overflow-x: auto; }
+  .yep-hud-btn { padding: 4px 8px; font-size: 11px; }
+}

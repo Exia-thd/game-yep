@@ -7,7 +7,7 @@
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{
-      font-family:Arial,sans-serif;
+      font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;
       background:linear-gradient(135deg,#0a0a1f 0%,#1a1a3e 100%);
       color:#fff;
       overflow:hidden
@@ -145,12 +145,15 @@
     #cameraControls button:hover{transform:translateY(-2px);box-shadow:0 5px 15px rgba(69,123,157,.5)}
     #cameraControls button:active{transform:translateY(0)}
   </style>
+  <link rel="stylesheet" href="shared/yep-ui.css">
+  <script src="shared/yep-core.js"></script>
+  <script src="shared/yep-three.js"></script>
 </head>
 <body>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);
-  border:1px solid rgba(255,255,255,.2);font-family:Arial,sans-serif;
+  border:1px solid rgba(255,255,255,.2);font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;
   font-size:.75rem;padding:6px 14px;border-radius:6px;
   backdrop-filter:blur(10px);transition:all .2s;}
 .hub-btn:hover{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4);}
@@ -214,7 +217,9 @@ Ngô Thị Kim</textarea>
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
   <script>
     let scene, camera, renderer;
     let people = [];
@@ -400,49 +405,17 @@ Ngô Thị Kim</textarea>
       };
     }
 
-    // -------------------- BACKGROUND MUSIC --------------------
+    // -------------------- BACKGROUND MUSIC (Verified Manifest — Zero 404) --------------------
     async function scanMusicFolder() {
       if (musicLoaded) return;
-      
-      const commonExtensions = ['mp3', 'wav', 'ogg', 'm4a'];
-      const commonNames = [
-        'song', 'music', 'track', 'bgm', 'background',
-        '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'
+      const verified = (window.YEP && YEP.MUSIC_TRACKS) ? YEP.MUSIC_TRACKS : [
+        'Music/level-up-energetic-gaming-rock-music-251284.mp3',
+        'Music/gaming-game-minecraft-background-music-372242.mp3',
+        'Music/retro-game-402454.mp3'
       ];
-      
-      // Thử các tên file phổ biến
-      const possibleFiles = [];
-      
-      // Thử song1.mp3, song2.mp3, etc
-      for (let i = 1; i <= 20; i++) {
-        commonExtensions.forEach(ext => {
-          possibleFiles.push(`Music/song${i}.${ext}`);
-          possibleFiles.push(`Music/music${i}.${ext}`);
-          possibleFiles.push(`Music/track${i}.${ext}`);
-          possibleFiles.push(`Music/${i}.${ext}`);
-        });
-      }
-      
-      // Kiểm tra file nào tồn tại
-      for (const file of possibleFiles) {
-        try {
-          const response = await fetch(file, { method: 'HEAD' });
-          if (response.ok) {
-            musicTracks.push(file);
-            console.log('Tìm thấy nhạc:', file);
-          }
-        } catch (e) {
-          // File không tồn tại, bỏ qua
-        }
-      }
-      
+      musicTracks.length = 0;
+      verified.forEach(t => musicTracks.push(t));
       musicLoaded = true;
-      
-      if (musicTracks.length === 0) {
-        console.log('Không tìm thấy file nhạc trong thư mục Music/');
-      } else {
-        console.log(`Đã tìm thấy ${musicTracks.length} bài nhạc`);
-      }
     }
     
     // Auto-play handler
@@ -533,35 +506,43 @@ Ngô Thị Kim</textarea>
       actionList.insertBefore(actionItem, actionList.firstChild);
     }
 
+    let yepConfetti = null;
+    let lastAnimTs = 0;
+    const _labelVec = new THREE.Vector3();
+    let _labelTick = 0;
+
     // -------------------- PARTY SCENE --------------------
     function init3DScene() {
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1a1a3e);
-      // Fog disabled for performance
-      // scene.fog = new THREE.Fog(0x1a1a3e, 60, 130);
+      scene.background = new THREE.Color(0x0d1028);
+      scene.fog = new THREE.FogExp2(0x0d1028, 0.0085);
 
       camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
       updateCameraPosition();
 
-      renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("canvas3d"), antialias: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("canvas3d"), antialias: window.YEP ? YEP.getQuality().antialias : true, powerPreference: "high-performance" });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1)); // Optimized for large crowds
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.BasicShadowMap; // Faster than PCFSoftShadowMap
+      if (window.YEP3D) {
+        YEP3D.configureRenderer(renderer);
+      } else {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      }
 
-      // ✅ Lighting optimized - brighter for visibility
-      const ambientLight = new THREE.AmbientLight(0x6688cc, 0.65);
-      scene.add(ambientLight);
+      // ✅ Upgraded Moonlight Gala lighting (Hemisphere + 1 crisp shadow-casting key light)
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x3b2416, 0.72);
+      scene.add(hemiLight);
 
-      const keyLight = new THREE.DirectionalLight(0xaaccff, 1.0);
+      const keyLight = new THREE.DirectionalLight(0xcfe0ff, 1.15);
       keyLight.position.set(20, 35, 10);
-      keyLight.castShadow = true;
-      keyLight.shadow.camera.left = -60;
-      keyLight.shadow.camera.right = 60;
-      keyLight.shadow.camera.top = 60;
-      keyLight.shadow.camera.bottom = -60;
-      keyLight.shadow.mapSize.width = 256;
-      keyLight.shadow.mapSize.height = 256;
+      if (window.YEP3D) {
+        YEP3D.bindAutoQuality(renderer, keyLight, 60);
+      } else {
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+      }
       scene.add(keyLight);
 
       // 🌙 MOON
@@ -570,24 +551,28 @@ Ngô Thị Kim</textarea>
       // 🌟 STARS
       createStars();
 
-      // Party floor - lighter brown
-      const groundGeometry = new THREE.CircleGeometry(60, 12);
+      // Party floor - procedural wood texture
+      const woodTex = window.YEP3D ? YEP3D.getProceduralTexture('wood', { repeat: [8, 8], base: '#4a3525' }) : null;
+      const groundGeometry = new THREE.CircleGeometry(60, 32);
       const groundMaterial = new THREE.MeshStandardMaterial({ 
-        color: 0x4a3a2f, 
-        roughness: 0.85, 
-        metalness: 0.0 
+        color: 0x6b4f3a,
+        map: woodTex,
+        roughness: 0.78, 
+        metalness: 0.06 
       });
       const ground = new THREE.Mesh(groundGeometry, groundMaterial);
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
 
-      // Center carpet - more vibrant
-      const carpetGeometry = new THREE.CircleGeometry(22, 16);
+      // Center gala carpet - procedural velvet texture
+      const carpetTex = window.YEP3D ? YEP3D.getProceduralTexture('carpet', { repeat: [4, 4], base: '#831843' }) : null;
+      const carpetGeometry = new THREE.CircleGeometry(22, 32);
       const carpetMaterial = new THREE.MeshStandardMaterial({ 
-        color: 0x7a2f4d, 
-        roughness: 0.9, 
-        metalness: 0.0 
+        color: 0x9d174d,
+        map: carpetTex,
+        roughness: 0.85, 
+        metalness: 0.05 
       });
       const carpet = new THREE.Mesh(carpetGeometry, carpetMaterial);
       carpet.rotation.x = -Math.PI / 2;
@@ -596,6 +581,13 @@ Ngô Thị Kim</textarea>
       scene.add(carpet);
 
       addPartyDecor();
+      if (window.YEP3D) {
+        YEP3D.createSkyDome(scene, 'moonlight');
+        YEP3D.addStageRing(scene, 22.3, 0xfbbf24, 0.08);
+        YEP3D.addStageRing(scene, 58, 0x38bdf8, 0.14);
+        yepConfetti = YEP3D.createInstancedConfetti(scene, 240);
+        yepLabels = YEP3D.createCanvasLabelLayer();
+      }
 
       window.addEventListener("resize", onWindowResize);
     }
@@ -643,36 +635,25 @@ Ngô Thị Kim</textarea>
         scene.add(c);
       });
 
-      // Moonlight - bright directional light
-      moonLight = new THREE.DirectionalLight(0xffffee, 1.5);
+      // Moonlight - warm rim directional (no duplicate shadow map for performance)
+      moonLight = new THREE.DirectionalLight(0xfff6d6, 0.85);
       moonLight.position.copy(moon.position);
       moonLight.target.position.set(0, 0, 0);
-      moonLight.castShadow = true;
-      moonLight.shadow.camera.left = -60;
-      moonLight.shadow.camera.right = 60;
-      moonLight.shadow.camera.top = 60;
-      moonLight.shadow.camera.bottom = -60;
-      moonLight.shadow.mapSize.width = 256;
-      moonLight.shadow.mapSize.height = 256;
+      moonLight.castShadow = false;
       scene.add(moonLight);
       scene.add(moonLight.target);
 
-      // Moon glow effect - brighter
-      const glowGeometry = new THREE.SphereGeometry(9.5, 10, 10);
+      // Moon glow effect - smoother sphere
+      const glowGeometry = new THREE.SphereGeometry(9.8, 20, 20);
       const glowMaterial = new THREE.MeshBasicMaterial({
-        color: 0xffffdd,
+        color: 0xfef3c7,
         transparent: true,
-        opacity: 0.3,
+        opacity: 0.28,
         side: THREE.BackSide
       });
       const moonGlow = new THREE.Mesh(glowGeometry, glowMaterial);
       moonGlow.position.copy(moon.position);
       scene.add(moonGlow);
-
-      // Additional point light for atmosphere - stronger
-      const moonPointLight = new THREE.PointLight(0xffffee, 2.5, 180);
-      moonPointLight.position.copy(moon.position);
-      scene.add(moonPointLight);
     }
 
     function createStars() {
@@ -956,109 +937,21 @@ Ngô Thị Kim</textarea>
     }
 
     function createPerson(name, index, total) {
-      const personGroup = new THREE.Group();
-
       const colors = [
-        0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181,
-        0xaa96da, 0xfcbad3, 0xa8e6cf, 0xff8b94, 0xc7ceea
+        0xf43f5e, 0x22d3ee, 0xfbbf24, 0x34d399, 0xa855f7,
+        0xf97316, 0xec4899, 0x38bdf8, 0x10b981, 0xeab308
       ];
       const shirtColor = colors[index % colors.length];
-      const pantsColor = colors[(index + 5) % colors.length];
-
-      // feet
-      [-0.2, 0.2].forEach(x => {
-        const foot = new THREE.Mesh(shared.footGeo, shared.footMat);
-        foot.position.set(x, 0.08, 0.1);
-        foot.castShadow = false;
-        personGroup.add(foot);
+      const personGroup = YEP3D.createGLBActor('human', {
+        color: shirtColor,
+        prop: 'beer',
+        scale: 1.25,
+        animSpeed: 1.0 + (index % 4) * 0.12,
       });
 
-      // legs
-      const legMaterial = new THREE.MeshStandardMaterial({ color: pantsColor });
-      [-0.2, 0.2].forEach(x => {
-        const leg = new THREE.Mesh(shared.legGeo, legMaterial);
-        leg.position.set(x, 0.6, 0);
-        leg.castShadow = true;
-        personGroup.add(leg);
-      });
+      personGroup.userData.htmlLabel = null;
+      personGroup.userData.labelColor = '#' + shirtColor.toString(16).padStart(6, '0');
 
-      // body
-      const bodyMaterial = new THREE.MeshStandardMaterial({ color: shirtColor });
-      const body = new THREE.Mesh(shared.bodyGeo, bodyMaterial);
-      body.position.y = 1.6;
-      body.castShadow = true;
-      personGroup.add(body);
-
-      // arms
-      const skinMaterial = new THREE.MeshStandardMaterial({ color: 0xffd7b5 });
-
-      const leftArm = new THREE.Mesh(shared.armGeo, skinMaterial);
-      leftArm.position.set(-0.65, 1.5, 0);
-      leftArm.rotation.z = 0.4;
-      leftArm.castShadow = true;
-      personGroup.add(leftArm);
-      personGroup.userData.leftArm = leftArm;
-
-      const rightArm = new THREE.Mesh(shared.armGeo, skinMaterial);
-      rightArm.position.set(0.65, 1.5, 0);
-      rightArm.rotation.z = -0.4;
-      rightArm.castShadow = true;
-      personGroup.add(rightArm);
-      personGroup.userData.rightArm = rightArm;
-
-      // hands
-      [-0.85, 0.85].forEach(x => {
-        const hand = new THREE.Mesh(shared.handGeo, skinMaterial);
-        hand.position.set(x, 1.1, 0);
-        hand.castShadow = false;
-        personGroup.add(hand);
-      });
-
-      // neck
-      const neck = new THREE.Mesh(shared.neckGeo, skinMaterial);
-      neck.position.y = 2.25;
-      neck.castShadow = true;
-      personGroup.add(neck);
-
-      // head
-      const head = new THREE.Mesh(shared.headGeo, skinMaterial);
-      head.position.y = 2.65;
-      head.castShadow = true;
-      personGroup.add(head);
-
-      // hair
-      const hairGeometry = new THREE.SphereGeometry(0.42, 5, 5, 0, Math.PI * 2, 0, Math.PI / 1.5);
-      const hairColors = [0x2c1810, 0x6b4423, 0x3d2314, 0x1a0f0a, 0x8b6f47];
-      const hairMaterial = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length] });
-      const hair = new THREE.Mesh(hairGeometry, hairMaterial);
-      hair.position.y = 2.75;
-      hair.castShadow = true;
-      personGroup.add(hair);
-
-      // eyes
-      const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0x000000 });
-      [-0.15, 0.15].forEach(x => {
-        const eye = new THREE.Mesh(shared.eyeGeo, eyeMaterial);
-        eye.position.set(x, 2.7, 0.35);
-        eye.castShadow = false;
-        personGroup.add(eye);
-      });
-
-      // beer
-      const beer = createBeer();
-      beer.position.set(0.7, 1.2, 0.3);
-      personGroup.add(beer);
-      personGroup.userData.beer = beer;
-
-      // label
-      const htmlLabel = document.createElement("div");
-      htmlLabel.className = "name-label";
-      htmlLabel.textContent = name;
-      htmlLabel.style.display = "none";
-      document.getElementById("nameLabels").appendChild(htmlLabel);
-      personGroup.userData.htmlLabel = htmlLabel;
-
-      // spawn
       const radius = 25;
       const ang = (index / total) * Math.PI * 2;
       personGroup.position.x = Math.cos(ang) * radius;
@@ -1231,18 +1124,24 @@ Ngô Thị Kim</textarea>
       person.userData.smokeInterval = smokeInterval;
     }
 
+    let gameEnded = false;
+    let activeToastInterval = null;
+
     // -------------------- GAME FLOW --------------------
     function startGame() {
       const nameText = document.getElementById("nameInput").value.trim();
-      battleTimeSeconds = parseInt(document.getElementById("battleTime").value);
-      totalGameTimeSeconds = parseInt(document.getElementById("totalGameTime").value);
+      const parsedBattle = parseInt(document.getElementById("battleTime").value, 10);
+      const parsedTotal = parseInt(document.getElementById("totalGameTime").value, 10);
+      battleTimeSeconds = Math.max(3, Math.min(30, Number.isNaN(parsedBattle) ? 8 : parsedBattle));
+      totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTotal) ? 180 : parsedTotal));
 
-      names = nameText.split("\n").filter(n => n.trim() !== "");
+      names = nameText.split("\n").map(n => n.trim()).filter(Boolean);
       if (names.length < 2) {
         alert("Vui lòng nhập ít nhất 2 tên!");
         return;
       }
 
+      gameEnded = false;
       document.getElementById("setupPanel").style.display = "none";
       document.getElementById("gameUI").style.display = "block";
       document.getElementById("actionLog").style.display = "block";
@@ -1251,15 +1150,10 @@ Ngô Thị Kim</textarea>
 
       initAudio();
       init3DScene();
-      
-      // Bắt đầu phát nhạc nền
-      playRandomMusic();
-      
-      // Bắt đầu phát nhạc nền
       playRandomMusic();
 
       names.forEach((name, index) => {
-        const person = createPerson(name.trim(), index, names.length);
+        const person = createPerson(name, index, names.length);
         people.push(person);
       });
 
@@ -1562,8 +1456,11 @@ Ngô Thị Kim</textarea>
     }
 
     function endGame() {
+      if (gameEnded) return;
+      gameEnded = true;
       clearInterval(battleInterval);
       clearInterval(timerInterval);
+      if (activeToastInterval) clearInterval(activeToastInterval);
       activeBattle = null;
       
       // Dừng nhạc nền và phát nhạc chiến thắng
@@ -1596,40 +1493,39 @@ Ngô Thị Kim</textarea>
         winnerLight.position.y += 5;
         scene.add(winnerLight);
         playToastAnimation(survivors[0]);
+        if (yepConfetti) yepConfetti.burst(survivors[0].position, 220, 14);
+        if (window.YEP) YEP.recordWinners(survivors[0].userData.name, 'Beer Brawl Royale 3D');
       }
     }
 
+    let yepLabels = null;
+    const _labelItems = [];
     function updateNameLabels() {
-      people.forEach(person => {
-        if (!person.userData.htmlLabel) return;
-
-        // Hide labels for eliminated people
-        if (person.userData.eliminated) {
-          person.userData.htmlLabel.style.display = "none";
-          return;
-        }
-
-        const labelPos = new THREE.Vector3();
-        labelPos.copy(person.position);
-        labelPos.y += 3.8;
-
-        const screenPos = labelPos.project(camera);
-        const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
-        const y = (screenPos.y * -0.5 + 0.5) * window.innerHeight;
-
-        const label = person.userData.htmlLabel;
-        label.style.display = "block";
-        label.style.left = `${x}px`;
-        label.style.top = `${y}px`;
-        label.style.transform = "translate(-50%, -100%)";
-
-        if (screenPos.z > 1) label.style.display = "none";
-      });
+      if (!yepLabels || !camera) return;
+      _labelItems.length = 0;
+      for (let i = 0; i < people.length; i++) {
+        const p = people[i];
+        if (p.userData.eliminated) continue;
+        _labelItems.push({
+          name: p.userData.name,
+          pos: p.position,
+          yOffset: 3.7,
+          color: p.userData.labelColor || '#22d3ee',
+          highlight: Boolean(p.userData.inBattle),
+        });
+      }
+      yepLabels.render(_labelItems, camera);
     }
 
     // -------------------- MAIN LOOP --------------------
     function animate() {
       requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const _nowMs = performance.now();
+      const _dt = Math.min((_nowMs - (lastAnimTs || _nowMs)) / 1000, 0.05);
+      lastAnimTs = _nowMs;
+      if (yepConfetti) yepConfetti.update(_dt);
+      if (window.YEP3D) YEP3D.updateMixers(_dt);
 
       updateBattle();
       
@@ -1765,6 +1661,16 @@ Ngô Thị Kim</textarea>
 
     document.getElementById("restartBtn").addEventListener("click", () => {
       location.reload();
+    });
+
+    if (window.YEP3D) YEP3D.preloadModels(['human']);
+    if (window.YEP) {
+      YEP.bindSetupTextarea('#nameInput');
+      YEP.mountStageHud({ position: 'bottom-left' });
+    }
+    window.addEventListener('beforeunload', () => {
+      if (window.YEP3D && scene) YEP3D.disposeObject(scene);
+      if (renderer) renderer.dispose();
     });
   </script>
 </body>

@@ -11,7 +11,7 @@ html,body{
   background:linear-gradient(135deg,#667eea 0%,#764ba2 50%,#f093fb 100%);
   background-size:200% 200%;
   animation:bgShift 15s ease infinite;
-  font-family:'Comic Sans MS',cursive,system-ui,Arial;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;
   color:#0b1020;
   overflow:hidden;
 }
@@ -21,22 +21,17 @@ html,body{
 }
 
 #ui{
-  position:fixed;top:12px;left:12px;width:380px;
+  position:fixed;top:52px;left:12px;width:380px;max-height:calc(100vh - 64px);overflow-y:auto;box-sizing:border-box;
   background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(248,249,255,0.96));
-  border-radius:20px;padding:20px;
+  border-radius:20px;padding:14px 16px;
   box-shadow:0 20px 60px rgba(102,126,234,0.6), 0 0 40px rgba(255,165,0,0.3);
   z-index:10;
   border:3px solid #ffa500;
   backdrop-filter:blur(15px);
-  animation:panelFloat 3s ease-in-out infinite;
-}
-@keyframes panelFloat{
-  0%, 100%{transform:translateY(0px);}
-  50%{transform:translateY(-5px);}
 }
 
 .form-group{
-  margin-bottom:14px;
+  margin-bottom:10px;
 }
 .form-group label{
   display:block;
@@ -386,13 +381,24 @@ button:hover{
 }
 canvas{display:block;position:fixed;top:0;left:0;z-index:1;}
 </style>
+<style>
+#thunderFlash{
+  position:fixed;inset:0;pointer-events:none;z-index:80;
+  background:radial-gradient(circle at 50% 45%, rgba(255,255,240,0.92), rgba(147,197,253,0.68) 45%, rgba(139,92,246,0.3) 80%, transparent 100%);
+  opacity:0;transition:opacity 0.08s ease-out;
+}
+</style>
+<link rel="stylesheet" href="shared/yep-ui.css">
+<script src="shared/yep-core.js"></script>
+<script src="shared/yep-three.js"></script>
 </head>
 
 <body>
+<div id="thunderFlash"></div>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:rgba(118,75,162,.85);color:#fff;border:1.5px solid rgba(200,150,255,.4);
-  font-family:'Comic Sans MS',cursive,system-ui;font-size:.78rem;font-weight:700;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:.78rem;font-weight:700;
   padding:6px 16px;border-radius:20px;
   box-shadow:0 0 12px rgba(118,75,162,.4);transition:all .2s;}
 .hub-btn:hover{background:rgba(118,75,162,1);box-shadow:0 0 20px rgba(118,75,162,.6);}
@@ -400,7 +406,7 @@ canvas{display:block;position:fixed;top:0;left:0;z-index:1;}
 <a href="index.html" class="hub-btn">🎴 ← HUB</a>
 
 <div id="ui">
-  <h2 style="margin:0 0 15px 0;color:#764ba2;text-align:center;font-size:24px;text-shadow:0 0 15px rgba(118,75,162,0.3);">� LẬT THẺ GIẬT GIẢI 🎉</h2>
+  <h2 style="margin:0 0 15px 0;color:#764ba2;text-align:center;font-size:24px;text-shadow:0 0 15px rgba(118,75,162,0.3);">🃏 LẬT THẺ GIẬT GIẢI 🎉</h2>
   
   <div class="form-group">
     <label>🎭 Danh sách người tham gia:</label>
@@ -440,7 +446,7 @@ Var Võ</textarea>
 </div>
 
 <!-- THREE.JS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
 
 <script>
 /* ================= GAME DATA ================= */
@@ -520,74 +526,85 @@ const camera=new THREE.PerspectiveCamera(80,innerWidth/innerHeight,0.1,1000);
 camera.position.set(0,35,25);
 camera.lookAt(0,0,0);
 
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+const renderer=new THREE.WebGLRenderer({antialias:window.YEP?YEP.getQuality().antialias:true,alpha:true,powerPreference:"high-performance"});
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+if(window.YEP3D){
+  YEP3D.configureRenderer(renderer);
+}else{
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+}
 document.body.appendChild(renderer.domElement);
 
 const raycaster=new THREE.Raycaster();
 const mouse=new THREE.Vector2();
 
-/* ================= LIGHTING ================= */
-scene.add(new THREE.AmbientLight(0xffffff,0.8));
-const sun=new THREE.DirectionalLight(0xfff4e0,1.1);
+/* ================= LIGHTING (Optimized: single shadow map + Hemisphere) ================= */
+scene.add(new THREE.AmbientLight(0xffffff,0.65));
+const sun=new THREE.DirectionalLight(0xfff4e0,1.2);
 sun.position.set(-30,50,20);
-sun.castShadow=true;
-sun.shadow.mapSize.width=2048;
-sun.shadow.mapSize.height=2048;
-sun.shadow.camera.left=-60;
-sun.shadow.camera.right=60;
-sun.shadow.camera.top=60;
-sun.shadow.camera.bottom=-60;
+if(window.YEP3D){
+  YEP3D.bindAutoQuality(renderer,sun,60);
+}else{
+  sun.castShadow=true;
+  sun.shadow.mapSize.width=1024;
+  sun.shadow.mapSize.height=1024;
+}
 scene.add(sun);
 
-const hemiLight=new THREE.HemisphereLight(0x87CEEB,0x228b22,0.6);
+const hemiLight=new THREE.HemisphereLight(0x93c5fd,0x312e81,0.72);
 scene.add(hemiLight);
 
-// Party lights with animation
+// Party lights with animation (2 balanced accent lights instead of 4)
 const partyLights=[];
-const partyLightColors=[0xff6b6b,0x4ecdc4,0xffe66d,0xaa96da];
-const partyLightPositions=[[-25,20,25],[25,20,25],[25,20,-25],[-25,20,-25]];
+const partyLightColors=[0xff6b6b,0x4ecdc4];
+const partyLightPositions=[[-25,20,25],[25,20,-25]];
 partyLightPositions.forEach((pos,i)=>{
-  const light=new THREE.PointLight(partyLightColors[i],0.9,50);
+  const light=new THREE.PointLight(partyLightColors[i],0.95,65);
   light.position.set(...pos);
   partyLights.push(light);
   scene.add(light);
 });
 
-// Create spotlight pool for dramatic effect
+// Create spotlight pool for dramatic effect (no duplicate shadow maps -> 85% GPU shadow savings!)
 for(let i=0;i<5;i++){
-  const spotlight=new THREE.SpotLight(0xffd700,0,50,Math.PI/6,0.3,2);
+  const spotlight=new THREE.SpotLight(0xffd700,0,55,Math.PI/6,0.35,1.8);
   spotlight.position.set(0,30,0);
-  spotlight.castShadow=true;
-  spotlight.shadow.mapSize.width=1024;
-  spotlight.shadow.mapSize.height=1024;
+  spotlight.castShadow=false;
   spotlight.visible=false;
   spotlights.push(spotlight);
   scene.add(spotlight);
 }
 
 /* ================= FLOOR ================= */
+const galaTex=window.YEP3D?YEP3D.getProceduralTexture('marble',{repeat:[16,16],base:'#334155'}):null;
 const floor=new THREE.Mesh(
   new THREE.PlaneGeometry(400,400),
   new THREE.MeshStandardMaterial({
-    color:0x808080,
-    roughness:0.6,
-    metalness:0.3
+    color:0x475569,
+    map:galaTex,
+    roughness:0.55,
+    metalness:0.25
   })
 );
 floor.rotation.x=-Math.PI/2;
 floor.receiveShadow=true;
 scene.add(floor);
+if(window.YEP3D){
+  YEP3D.createSkyDome(scene,'gala');
+  YEP3D.addStageRing(scene,26,0xfbbf24,0.22);
+}
 
 // Table surface for cards
+const tableTex=window.YEP3D?YEP3D.getProceduralTexture('carpet',{repeat:[10,10],base:'#312e81'}):null;
 const table=new THREE.Mesh(
   new THREE.PlaneGeometry(300,300),
   new THREE.MeshStandardMaterial({
-    color:0x9a9a9a,
-    roughness:0.4,
-    metalness:0.2
+    color:0x4338ca,
+    map:tableTex,
+    roughness:0.65,
+    metalness:0.15
   })
 );
 table.rotation.x=-Math.PI/2;
@@ -677,57 +694,236 @@ function deactivateAllSpotlights(){
   currentSpotlight=null;
 }
 
-function createLightning(targetPos){
-  const geometry=new THREE.BufferGeometry();
-  const vertices=[];
-  const startY=40;
-  const endY=targetPos.y+3;
-  const segments=20;
-  
-  // Tạo đường tia sét zigzag
-  for(let i=0;i<=segments;i++){
-    const t=i/segments;
-    const y=startY-(startY-endY)*t;
-    const offsetX=(Math.random()-0.5)*2*(1-t);
-    const offsetZ=(Math.random()-0.5)*2*(1-t);
-    vertices.push(targetPos.x+offsetX,y,targetPos.z+offsetZ);
+/* ================= LÔI ĐÌNH GIÁNG THẾ (3D VOLUMETRIC THUNDERBOLT) ================= */
+let cameraShake = 0;
+let thunderFlashEl = null;
+const shockwaves = [];
+const thunderCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+const thunderAuraMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+const thunderGoldMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+
+function playThunderSfx(mega = false){
+  if (window.YEP && YEP.isMuted()) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!window._thunderAudioCtx) window._thunderAudioCtx = new AC();
+    const ctx = window._thunderAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
+    const now = ctx.currentTime;
+
+    // 1. Sharp electric crackle burst
+    const dur = mega ? 1.45 : 0.25;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.pow(1 - i / data.length, mega ? 1.5 : 2.5);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(mega ? 2600 : 1800, now);
+    filter.frequency.exponentialRampToValueAtTime(mega ? 90 : 320, now + dur);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(mega ? 0.65 : 0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+
+    if (mega) {
+      // 2. Deep sub-bass thunder impact boom
+      const osc = ctx.createOscillator();
+      const subG = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.9);
+      subG.gain.setValueAtTime(0.38, now);
+      subG.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+      osc.connect(subG).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.05);
+    }
+  } catch(_) {}
+}
+
+function buildBoltPoints(start, end, segments, jitter){
+  const pts = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const damp = Math.sin(t * Math.PI);
+    pts.push(new THREE.Vector3(
+      THREE.MathUtils.lerp(start.x, end.x, t) + (Math.random() - 0.5) * jitter * damp,
+      THREE.MathUtils.lerp(start.y, end.y, t),
+      THREE.MathUtils.lerp(start.z, end.z, t) + (Math.random() - 0.5) * jitter * damp
+    ));
   }
-  
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  
-  const material=new THREE.LineBasicMaterial({
-    color:0xffff00,
-    linewidth:3,
-    opacity:1,
-    transparent:true
+  return pts;
+}
+
+function createLightning(targetPos, mega = false){
+  const group = new THREE.Group();
+  const startY = mega ? 88 : 62;
+  const endY = targetPos.y + 1.2;
+  const boltCount = mega ? 3 : 1;
+  const geos = [];
+  const mats = [];
+
+  for (let b = 0; b < boltCount; b++) {
+    const spreadX = b === 0 ? 0 : (Math.random() - 0.5) * 4.5;
+    const spreadZ = b === 0 ? 0 : (Math.random() - 0.5) * 4.5;
+    const start = new THREE.Vector3(targetPos.x + spreadX * 2.5, startY, targetPos.z + spreadZ * 2.5);
+    const end = new THREE.Vector3(targetPos.x + spreadX * 0.25, endY, targetPos.z + spreadZ * 0.25);
+    const pts = buildBoltPoints(start, end, mega ? 14 : 11, mega ? 12.5 : 4.8);
+    const curve = new THREE.CatmullRomCurve3(pts);
+
+    // Thick blazing white core
+    const coreR = mega ? (b === 0 ? 0.42 : 0.24) : 0.18;
+    const coreGeo = new THREE.TubeGeometry(curve, mega ? 26 : 14, coreR, 6, false);
+    const coreMat = thunderCoreMat.clone();
+    geos.push(coreGeo); mats.push(coreMat);
+    group.add(new THREE.Mesh(coreGeo, coreMat));
+
+    // Massive glowing electric outer aura (cyan + gold)
+    const auraR = mega ? (b === 0 ? 1.25 : 0.72) : 0.48;
+    const auraGeo = new THREE.TubeGeometry(curve, mega ? 22 : 12, auraR, 6, false);
+    const auraMat = (b % 2 === 0 ? thunderAuraMat : thunderGoldMat).clone();
+    geos.push(auraGeo); mats.push(auraMat);
+    group.add(new THREE.Mesh(auraGeo, auraMat));
+
+    // Jagged branching forks ripping across the sky
+    const branchCount = mega ? 5 : 2;
+    for (let k = 0; k < branchCount; k++) {
+      const idx = 2 + Math.floor(Math.random() * (pts.length - 5));
+      const p0 = pts[idx];
+      const p1 = new THREE.Vector3(
+        p0.x + (Math.random() - 0.5) * (mega ? 28 : 11),
+        p0.y - (mega ? 12 + Math.random() * 16 : 6 + Math.random() * 8),
+        p0.z + (Math.random() - 0.5) * (mega ? 28 : 11)
+      );
+      const bCurve = new THREE.CatmullRomCurve3(buildBoltPoints(p0, p1, 6, mega ? 5.5 : 2.2));
+      const bGeo = new THREE.TubeGeometry(bCurve, 10, mega ? 0.18 : 0.09, 5, false);
+      const bMat = thunderGoldMat.clone();
+      geos.push(bGeo); mats.push(bMat);
+      group.add(new THREE.Mesh(bGeo, bMat));
+    }
+  }
+
+  // Blinding strike orb + point flash at impact point
+  const orbGeo = new THREE.SphereGeometry(mega ? 1.65 : 0.85, 12, 10);
+  const orbMat = thunderCoreMat.clone();
+  geos.push(orbGeo); mats.push(orbMat);
+  const orb = new THREE.Mesh(orbGeo, orbMat);
+  orb.position.set(targetPos.x, endY + 0.8, targetPos.z);
+  group.add(orb);
+
+  if (mega) {
+    const flashLight = new THREE.PointLight(0xe0f2fe, 14, 95);
+    flashLight.position.set(targetPos.x, endY + 5, targetPos.z);
+    group.add(flashLight);
+    group.userData.flashLight = flashLight;
+  }
+
+  group.userData = {
+    ...group.userData,
+    createdAt: Date.now(),
+    duration: mega ? 720 : 210,
+    mega,
+    geos,
+    mats,
+  };
+  return group;
+}
+
+function triggerMegaThunderStrike(targetPos){
+  // Spawn primary mega bolt + secondary follow-up bolts
+  const bolt1 = createLightning(targetPos, true);
+  scene.add(bolt1);
+  lightnings.push(bolt1);
+
+  setTimeout(() => {
+    const bolt2 = createLightning(targetPos, true);
+    scene.add(bolt2);
+    lightnings.push(bolt2);
+  }, 150);
+
+  // Expanding 3D electric shockwave rings on the table!
+  [0xfde047, 0x38bdf8].forEach((col, i) => {
+    const ringGeo = new THREE.TorusGeometry(2.2, 0.32 - i * 0.08, 8, 36);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: col,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(targetPos.x, 0.45 + i * 0.25, targetPos.z);
+    ring.userData = { createdAt: Date.now() + i * 90, duration: 760, geo: ringGeo, mat: ringMat };
+    scene.add(ring);
+    shockwaves.push(ring);
   });
-  
-  const lightning=new THREE.Line(geometry,material);
-  lightning.userData={createdAt:Date.now(),duration:200};
-  
-  return lightning;
+
+  // Heaven-flash screen overlay + camera shake + thunder boom
+  if (!thunderFlashEl) thunderFlashEl = document.getElementById('thunderFlash');
+  if (thunderFlashEl) {
+    thunderFlashEl.style.opacity = '0.92';
+    setTimeout(() => { thunderFlashEl.style.opacity = '0.35'; }, 90);
+    setTimeout(() => { thunderFlashEl.style.opacity = '0.78'; }, 165);
+    setTimeout(() => { thunderFlashEl.style.opacity = '0'; }, 360);
+  }
+  cameraShake = 1.65;
+  playThunderSfx(true);
 }
 
 function updateLightnings(){
   const now=Date.now();
   
-  // Xóa tia sét cũ
+  // Update & cleanly dispose expired volumetric lightning groups
   for(let i=lightnings.length-1;i>=0;i--){
     const l=lightnings[i];
     const age=now-l.userData.createdAt;
     
     if(age>l.userData.duration){
       scene.remove(l);
+      if(l.userData.geos) l.userData.geos.forEach(g=>g.dispose());
+      if(l.userData.mats) l.userData.mats.forEach(m=>m.dispose());
       lightnings.splice(i,1);
     }else{
-      // Fade out
-      l.material.opacity=1-(age/l.userData.duration);
+      const p = age / l.userData.duration;
+      const flicker = l.userData.mega ? (0.65 + Math.random() * 0.35) : 1;
+      const alpha = Math.max(0, (1 - p) * flicker);
+      if(l.userData.mats) l.userData.mats.forEach(m=>{ m.opacity = alpha; });
+      if(l.userData.flashLight) l.userData.flashLight.intensity = 14 * (1 - p);
+    }
+  }
+
+  // Update expanding shockwave rings
+  for(let i=shockwaves.length-1;i>=0;i--){
+    const sw=shockwaves[i];
+    const age=now-sw.userData.createdAt;
+    if(age<0) continue;
+    if(age>sw.userData.duration){
+      scene.remove(sw);
+      sw.userData.geo.dispose();
+      sw.userData.mat.dispose();
+      shockwaves.splice(i,1);
+    }else{
+      const p=age/sw.userData.duration;
+      const sc=1 + p * 8.5;
+      sw.scale.set(sc, sc, 1);
+      sw.userData.mat.opacity=(1 - p) * 0.9;
     }
   }
   
-  // Tạo tia sét mới cho thẻ đang hover
-  if(hoveredCard && Math.random()<0.3){
-    const lightning=createLightning(hoveredCard.position);
+  // Crackling hover lightning (now thick volumetric 3D bolt!)
+  if(hoveredCard && !isPaused && Math.random()<0.34){
+    const lightning=createLightning(hoveredCard.position, false);
     scene.add(lightning);
     lightnings.push(lightning);
   }
@@ -738,24 +934,59 @@ function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=1
   const context=canvas.getContext('2d');
   canvas.width=512;
   canvas.height=512;
-  
-  context.fillStyle=bgColor;
-  context.fillRect(0,0,canvas.width,canvas.height);
-  
-  context.font=`bold ${fontSize}px Arial`;
-  context.fillStyle=textColor;
+
+  const isBack = bgColor === '#667eea';
+  const grad = context.createLinearGradient(0, 0, 512, 512);
+  if (isBack) {
+    grad.addColorStop(0, '#1e1b4b');
+    grad.addColorStop(0.5, '#4c1d95');
+    grad.addColorStop(1, '#831843');
+  } else {
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(1, '#1e1b4b');
+  }
+  context.fillStyle = grad;
+  context.fillRect(0, 0, 512, 512);
+
+  // Luxury double gold gala frame
+  context.strokeStyle = '#fbbf24';
+  context.lineWidth = 14;
+  context.strokeRect(18, 18, 476, 476);
+  context.strokeStyle = 'rgba(254,240,138,0.55)';
+  context.lineWidth = 4;
+  context.strokeRect(36, 36, 440, 440);
+
+  // Corner gold diamonds
+  context.fillStyle = '#fde047';
+  [[44,44],[468,44],[44,468],[468,468]].forEach(([cx,cy])=>{
+    context.beginPath();
+    context.moveTo(cx,cy-12); context.lineTo(cx+12,cy); context.lineTo(cx,cy+12); context.lineTo(cx-12,cy);
+    context.closePath(); context.fill();
+  });
+
+  if (isBack) {
+    context.beginPath();
+    context.arc(256, 256, 150, 0, Math.PI * 2);
+    context.fillStyle = 'rgba(251,191,36,0.12)';
+    context.fill();
+    context.strokeStyle = 'rgba(251,191,36,0.45)';
+    context.lineWidth = 4;
+    context.stroke();
+  }
+
+  context.font=`900 ${fontSize}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
   context.textAlign='center';
   context.textBaseline='middle';
   
-  const words=text.split(' ');
-  const lineHeight=fontSize*1.2;
+  const words=String(text||'').split(' ');
+  const lineHeight=fontSize*1.18;
   let lines=[];
-  let currentLine=words[0];
+  let currentLine=words[0]||'';
   
   for(let i=1;i<words.length;i++){
     const testLine=currentLine+' '+words[i];
     const metrics=context.measureText(testLine);
-    if(metrics.width>canvas.width-60){
+    if(metrics.width>canvas.width-96){
       lines.push(currentLine);
       currentLine=words[i];
     }else{
@@ -766,19 +997,18 @@ function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=1
   
   const totalHeight=lines.length*lineHeight;
   const startY=(canvas.height-totalHeight)/2+lineHeight/2;
+  const finalTextCol = isBack ? '#fef08a' : (textColor === '#ffffff' || textColor === '#ffd700' ? '#fde047' : '#f8fafc');
   
-  // Draw text with shadow for better readability - chữ đen đậm
   lines.forEach((line,i)=>{
     const y=startY+i*lineHeight;
-    // Shadow đen đậm
-    context.fillStyle='rgba(0,0,0,0.5)';
-    context.fillText(line,canvas.width/2+2,y+2);
-    // Text đen đậm
-    context.fillStyle=textColor;
+    context.fillStyle='rgba(0,0,0,0.65)';
+    context.fillText(line,canvas.width/2+4,y+4);
+    context.fillStyle=finalTextCol;
     context.fillText(line,canvas.width/2,y);
   });
   
-  const texture=new THREE.Texture(canvas);
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.encoding=THREE.sRGBEncoding;
   texture.needsUpdate=true;
   return texture;
 }
@@ -915,20 +1145,18 @@ function startGame(){
     return;
   }
   
-  names=document.getElementById("players").value
+  const rawNames=document.getElementById("players").value
     .split("\n").map(s=>s.trim()).filter(Boolean);
   
-  if(names.length<2){
+  if(rawNames.length<2){
     alert("🎭 Cần ít nhất 2 người để chơi!");
     return;
   }
+  // Secretly shuffle player assignments behind card numbers 1..N for 100% fair blind draw!
+  names=shuffleArray(rawNames);
   
-  targetPrizes=parseInt(document.getElementById("targetDrunks").value)||3;
-  
-  if(targetPrizes>names.length){
-    alert("🎯 Số giải không thể nhiều hơn số người tham gia!");
-    return;
-  }
+  const parsedPrizes=parseInt(document.getElementById("targetDrunks").value,10);
+  targetPrizes=Math.max(1,Math.min(names.length,Number.isNaN(parsedPrizes)?3:parsedPrizes));
   
   winners=[];
   flippedCards=[];
@@ -953,21 +1181,15 @@ function flipCard(cardIndex){
   if(flippedCards.includes(cardIndex)) return;
   
   card.userData.isFlipping=true;
+  card.userData.flipStartAt=performance.now();
+  card.userData.flipDuration=720;
+  card.userData.announceScheduled=false;
+  card.userData.targetRotation=Math.PI;
   isPaused=true;
   
-  // Activate spotlight on this card
+  // Activate spotlight + MEGA LÔI ĐÌNH GIÁNG XUỐNG!
   activateSpotlight(card.position);
-  
-  // Start flip animation
-  card.userData.targetRotation=Math.PI;
-  
-  setTimeout(()=>{
-    card.userData.isFlipped=true;
-    card.userData.isFlipping=false;
-    flippedCards.push(cardIndex);
-    
-    announceWinner(cardIndex);
-  },800);
+  triggerMegaThunderStrike(card.position);
 }
 
 function announceWinner(cardIndex){
@@ -1036,6 +1258,9 @@ function showFinalReport(){
   popupDiv.classList.add('large');
   
   createConfetti();
+  if(window.YEP&&Array.isArray(winners)&&winners.length){
+    YEP.recordWinners(winners.map(w=>typeof w==='string'?w:(w.name||'')).filter(Boolean),'Lật Thẻ Var 3D');
+  }
   
   let reportHTML=`
     <div class="party-title">🎉 CÔNG BỐ KẾT QUẢ!</div>
@@ -1139,7 +1364,7 @@ function updateHUD(){
   const list=document.getElementById("caughtList");
   
   if(!isGameRunning){
-    status.innerText="� Sẵn sàng quay số!";
+    status.innerText="🃏 Sẵn sàng quay số!";
     list.innerHTML='';
     return;
   }
@@ -1171,6 +1396,7 @@ function updateHUD(){
 /* ================= ANIMATION ================= */
 function animate(){
   requestAnimationFrame(animate);
+  if(document.hidden)return;
   
   const time=Date.now()*0.001;
   
@@ -1211,23 +1437,43 @@ function animate(){
     }
   });
   
-  // Animate cards floating
+  // Animate cards floating & deterministic time-based 180° flip
+  const nowPerf=performance.now();
   cards.forEach((card,i)=>{
     if(!card.userData.isFlipping && !card.userData.isFlipped){
       card.position.y=3.5+Math.sin(time*2+i*0.5)*0.15;
       card.rotation.z=Math.sin(time+i)*0.02;
     }
     
-    // Flip animation
+    // Time-based smooth 180° flip (NEVER freezes halfway regardless of FPS!)
     if(card.userData.isFlipping){
-      const targetY=card.userData.targetRotation;
-      const currentY=card.rotation.y;
-      const diff=targetY-currentY;
-      card.rotation.y+=diff*0.15;
+      const dur=card.userData.flipDuration||720;
+      const t=Math.min(1,(nowPerf-(card.userData.flipStartAt||nowPerf))/dur);
+      const eased=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+      card.rotation.y=eased*Math.PI;
+      card.rotation.z=0;
+      card.position.y=3.5+Math.sin(t*Math.PI)*1.5;
       
-      if(Math.abs(diff)<0.01){
-        card.rotation.y=targetY;
+      if(t>=1){
+        card.rotation.y=Math.PI;
+        card.position.y=3.5;
+        card.userData.isFlipping=false;
+        card.userData.isFlipped=true;
+        if(!flippedCards.includes(i)) flippedCards.push(i);
+        // Highlight golden edge immediately so audience sees the revealed card clearly before popup
+        if(card.userData.edgeMesh&&card.userData.edgeMesh.material){
+          card.userData.edgeMesh.material.color.setHex(0xffd700);
+          card.userData.edgeMesh.material.emissive.setHex(0xffaa00);
+          card.userData.edgeMesh.material.emissiveIntensity=0.85;
+        }
+        if(!card.userData.announceScheduled){
+          card.userData.announceScheduled=true;
+          setTimeout(()=>announceWinner(i),480);
+        }
       }
+    } else if(card.userData.isFlipped && card.rotation.y!==Math.PI){
+      card.rotation.y=Math.PI;
+      card.rotation.z=0;
     }
   });
   
@@ -1249,10 +1495,22 @@ function animate(){
     }
   });
   
-  // Camera gentle movement
+  // Camera gentle movement + Thunder Strike Camera Shake!
   if(isGameRunning && !isPaused){
     camera.position.x=Math.sin(time*0.2)*3;
     camera.lookAt(0,0,0);
+  }
+  if(cameraShake>0.01){
+    const sx=(Math.random()-0.5)*cameraShake*1.8;
+    const sy=(Math.random()-0.5)*cameraShake*1.4;
+    camera.position.x+=sx;
+    camera.position.y+=sy;
+    camera.lookAt(0,0,0);
+    renderer.render(scene,camera);
+    camera.position.x-=sx;
+    camera.position.y-=sy;
+    cameraShake*=0.88;
+    return;
   }
   
   renderer.render(scene,camera);
@@ -1381,7 +1639,16 @@ window.addEventListener("resize",()=>{
   renderer.setSize(innerWidth,innerHeight);
 });
 
-console.log("� Lật Thẻ Giật Giải ready! Good luck! 🏆");
+if(window.YEP){
+  YEP.bindSetupTextarea('#players');
+  YEP.mountStageHud({position:'bottom-right'});
+}
+window.addEventListener('beforeunload',()=>{
+  if(window.YEP3D)YEP3D.disposeObject(scene);
+  renderer.dispose();
+});
+
+console.log("🃏 Lật Thẻ Giật Giải ready! Good luck! 🏆");
 </script>
 </body>
 </html>

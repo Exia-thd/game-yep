@@ -6,10 +6,10 @@
   <title>🐴 Đua Ngựa Bắt Cúp</title>
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Sriracha&family=Quicksand:wght@600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap');
     *{margin:0;padding:0;box-sizing:border-box;}
     body{
-      font-family:'Quicksand',sans-serif;
+      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;
       overflow:hidden;
       background:linear-gradient(135deg,#87CEEB 0%,#98D8E8 50%,#B0E8F5 100%);
       display:flex;
@@ -31,56 +31,45 @@
 
     .setup-panel{
       position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-      background:linear-gradient(145deg,rgba(255,255,255,0.95),rgba(255,248,240,0.95));
-      padding:40px;border-radius:30px;
+      background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(255,248,240,0.96));
+      padding:20px 26px;border-radius:26px;
       box-shadow:0 20px 80px rgba(0,0,0,0.4), 0 0 40px rgba(245,87,108,0.3), inset 0 1px 0 rgba(255,255,255,0.8);
-      pointer-events:all;max-width:520px;width:90%;
-      max-height:85vh;overflow-y:auto;
-      backdrop-filter:blur(20px);border:3px solid rgba(255,255,255,0.8);
+      pointer-events:all;max-width:560px;width:92%;
+      max-height:92vh;overflow-y:auto;
+      backdrop-filter:blur(20px);border:3px solid rgba(255,255,255,0.85);
       display:flex;flex-direction:column;
-      animation:panelFloat 3s ease-in-out infinite;
-    }
-    @keyframes panelFloat{
-      0%, 100%{transform:translate(-50%,-50%) translateY(0px);}
-      50%{transform:translate(-50%,-50%) translateY(-5px);}
     }
     .setup-panel h1{
-      font-family:'Sriracha',cursive;color:#f5576c;font-size:42px;text-align:center;
-      margin-bottom:10px;text-shadow:3px 3px 0 rgba(255,215,0,0.3), 0 0 20px rgba(245,87,108,0.5);letter-spacing:1px;
-      animation:titleGlow 2s ease-in-out infinite;
+      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;color:#f5576c;font-size:34px;text-align:center;
+      margin-bottom:4px;text-shadow:3px 3px 0 rgba(255,215,0,0.3), 0 0 20px rgba(245,87,108,0.5);letter-spacing:1px;
     }
-    @keyframes titleGlow{
-      0%, 100%{text-shadow:3px 3px 0 rgba(255,215,0,0.3), 0 0 20px rgba(245,87,108,0.5);}
-      50%{text-shadow:3px 3px 0 rgba(255,215,0,0.3), 0 0 30px rgba(245,87,108,0.8), 0 0 40px rgba(245,87,108,0.4);}
-    }
-    .setup-panel p{text-align:center;color:#666;margin-bottom:22px;font-size:16px;font-weight:600;}
+    .setup-panel p{text-align:center;color:#666;margin-bottom:10px;font-size:14px;font-weight:600;}
 
-    .player-input-area{margin-bottom:18px;flex-shrink:0;}
-    .player-input-area label{display:block;color:#f5576c;font-weight:700;margin-bottom:10px;font-size:16px;}
+    .player-input-area{margin-bottom:10px;flex-shrink:0;}
+    .player-input-area label{display:block;color:#f5576c;font-weight:700;margin-bottom:6px;font-size:14.5px;}
     #playerInput{
-      width:100%;padding:15px;border:3px solid #f5576c;border-radius:15px;
-      font-size:16px;font-family:'Quicksand',sans-serif;font-weight:600;
-      background:#fff;min-height:150px;resize:vertical;line-height:1.6;
-      transition:all .25s ease;
+      width:100%;padding:10px 12px;border:2.5px solid #f5576c;border-radius:14px;
+      font-size:14.5px;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:600;
+      background:#fff;height:120px;min-height:96px;max-height:220px;resize:vertical;line-height:1.5;
+      transition:border-color .2s ease, box-shadow .2s ease;
     }
     #playerInput:focus{
       outline:none;border-color:#ffd700;box-shadow:0 0 0 3px rgba(255,215,0,0.2);
-      transform:translateY(-2px);
     }
 
     .btn{
-      width:100%;padding:18px;font-size:20px;font-weight:700;font-family:'Quicksand',sans-serif;
+      width:100%;padding:14px;font-size:18px;font-weight:700;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;
       border:none;border-radius:15px;cursor:pointer;transition:all .25s ease;
       letter-spacing:0.5px;box-shadow:0 6px 20px rgba(0,0,0,0.2);
-      pointer-events:all;
+      pointer-events:all;flex-shrink:0;
       display:flex;align-items:center;justify-content:center;
       text-align:center;
     }
-    .btn-start{background:linear-gradient(135deg,#f093fb 0%,#f5576c 50%,#ffd700 100%);color:#fff;margin-top:10px;
+    .btn-start{background:linear-gradient(135deg,#f093fb 0%,#f5576c 50%,#ffd700 100%);color:#fff;margin-top:6px;
       background-size:200% 100%;animation:gradientSlide 3s ease infinite;position:relative;overflow:hidden;}
     .btn-start::before{content:'';position:absolute;top:50%;left:50%;width:0;height:0;
       background:rgba(255,255,255,0.3);border-radius:50%;transform:translate(-50%,-50%);
-      transition:width 0.6s, height 0.6s;}
+      pointer-events:none;transition:width 0.6s, height 0.6s;}
     .btn-start:hover:not(:disabled)::before{width:300%;height:300%;}
     .btn-start:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 15px 40px rgba(245,87,108,0.6), 0 0 20px rgba(255,215,0,0.4);}
     @keyframes gradientSlide{
@@ -105,7 +94,7 @@
       background:linear-gradient(145deg,rgba(255,255,255,0.95),rgba(255,248,240,0.95));
       padding:18px 36px;border-radius:20px;
       box-shadow:0 10px 40px rgba(0,0,0,0.4), 0 0 30px rgba(245,87,108,0.3);
-      font-family:'Sriracha',cursive;font-size:28px;color:#f5576c;text-align:center;
+      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;font-size:28px;color:#f5576c;text-align:center;
       border:3px solid rgba(255,255,255,0.8);backdrop-filter:blur(20px);
       display:none;pointer-events:all;z-index:9998;
       animation:infoPulse 2s ease-in-out infinite;
@@ -131,7 +120,7 @@
     }
     .winner-announcement.show{transform:translate(-50%,-50%) scale(1);}
     .winner-announcement h2{
-      font-family:'Sriracha',cursive;font-size:48px;color:#d63031;margin-bottom:18px;
+      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;font-size:48px;color:#d63031;margin-bottom:18px;
       text-shadow:3px 3px 0 rgba(0,0,0,0.1);animation:pulse 1s infinite;
     }
     .winner-announcement .winner-name{
@@ -147,13 +136,15 @@
     .btn-restart:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,184,148,0.4);}
     .hidden{display:none !important;}
   </style>
+  <link rel="stylesheet" href="shared/yep-ui.css">
+  <script src="shared/yep-core.js"></script>
 </head>
 
 <body>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:rgba(255,255,255,.88);color:#2980b9;border:1.5px solid #7ec8e3;
-  font-family:'Quicksand',sans-serif;font-weight:700;font-size:.78rem;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:700;font-size:.78rem;
   padding:6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.12);
   transition:all .2s;}
 .hub-btn:hover{background:#e8f4fd;box-shadow:0 3px 12px rgba(0,0,0,.18);}
@@ -177,14 +168,13 @@ Lê Văn C"></textarea>
       </div>
 
       <div class="player-input-area">
-        <label for="raceDuration">⏱️ Thời gian đua (giây):</label>
+        <label for="raceDuration">⏱️ Thời gian đua (giây, tối thiểu 1s):</label>
         <input type="number" id="raceDuration" min="1" value="120"
-          style="width:100%; padding:15px; border:3px solid #f5576c; border-radius:15px;
-                 font-size:16px; font-family:'Quicksand',sans-serif; font-weight:600;">
-        <p style="font-size:14px;color:#666;margin-top:8px;">Tối thiểu 1 giây</p>
+          style="width:100%; padding:10px 12px; border:2.5px solid #f5576c; border-radius:14px;
+                 font-size:15px; font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif; font-weight:600;">
       </div>
 
-      <button class="btn btn-start" id="startBtn" disabled>🏁 Bắt Đầu Đua!</button>
+      <button class="btn btn-start" id="startBtn">🏁 Bắt Đầu Đua!</button>
     </div>
 
     <div id="raceInfo" class="race-info">
@@ -287,13 +277,35 @@ Lê Văn C"></textarea>
       simplifiedNameTags: false
     };
 
-    // Load horse image
+    // Load new 8-frame 3D-shaded galloping thoroughbred sprite sheet (baked from Horse.glb)
+    const HORSE_FRAMES = 8;
+    const HORSE_FW = 256;
+    const HORSE_FH = 220;
     const horseImg = new Image();
-    horseImg.src = 'horse.gif';
+    horseImg.src = 'assets/sprites/horse_sheet.png';
     let horseImgLoaded = false;
     horseImg.onload = () => {
       horseImgLoaded = true;
     };
+
+    function getTintedHorseSheet(hexColor) {
+      if (!horseImgLoaded) return null;
+      if (horseCanvasCache.has(hexColor)) return horseCanvasCache.get(hexColor);
+      const c = document.createElement('canvas');
+      c.width = HORSE_FW * HORSE_FRAMES;
+      c.height = HORSE_FH;
+      const g = c.getContext('2d');
+      g.drawImage(horseImg, 0, 0);
+      // Tint the pearl-shaded 3D horse with rich horse coat / racing color
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = hexColor;
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(horseImg, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      horseCanvasCache.set(hexColor, c);
+      return c;
+    }
 
     let raceDuration = 120;
     let raceStartTime = 0;
@@ -370,53 +382,88 @@ Lê Văn C"></textarea>
     const TARGET_FPS = 60;
     let targetFrameTime = 1000 / TARGET_FPS;
 
-    // ===== Drawing Functions =====
+    // ===== Drawing Functions (Upgraded Gala Stadium 2.5D) =====
+    let cachedSkyGrad = null;
+    let cachedSkyH = 0;
     function drawSky() {
-      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.25);
-      gradient.addColorStop(0, '#87CEEB');
-      gradient.addColorStop(1, '#E0F6FF');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, canvas.width, canvas.height * 0.25);
+      const skyH = canvas.height * 0.28;
+      if (!cachedSkyGrad || cachedSkyH !== skyH) {
+        cachedSkyH = skyH;
+        cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, skyH);
+        cachedSkyGrad.addColorStop(0, '#1e1b4b');
+        cachedSkyGrad.addColorStop(0.55, '#4338ca');
+        cachedSkyGrad.addColorStop(1, '#fb923c');
+      }
+      ctx.fillStyle = cachedSkyGrad;
+      ctx.fillRect(0, 0, canvas.width, skyH);
+
+      // Distant parallax stadium stands & gala bunting
+      const standBaseY = skyH;
+      const standSpan = 260;
+      const offset = (cameraOffset * 0.25) % standSpan;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      for (let x = -offset - standSpan; x < canvas.width + standSpan; x += standSpan) {
+        ctx.beginPath();
+        ctx.moveTo(x, standBaseY);
+        ctx.lineTo(x + 28, standBaseY - 46);
+        ctx.lineTo(x + 210, standBaseY - 46);
+        ctx.lineTo(x + 238, standBaseY);
+        ctx.closePath();
+        ctx.fill();
+        // Stadium floodlight poles
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+        ctx.fillRect(x + 114, standBaseY - 64, 14, 6);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      }
     }
 
     function drawGround() {
-      // Sky takes less space, track takes more
-      const skyHeight = canvas.height * 0.25;
+      const skyHeight = canvas.height * 0.28;
+      const grassH = canvas.height * 0.08;
 
-      // Grass
-      ctx.fillStyle = '#90EE90';
-      ctx.fillRect(0, skyHeight, canvas.width, canvas.height * 0.1);
+      // Striped emerald turf infield
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(0, skyHeight, canvas.width, grassH);
+      const stripeW = 48;
+      const stripeOffset = (cameraOffset * 0.75) % (stripeW * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let x = -stripeOffset - stripeW * 2; x < canvas.width + stripeW * 2; x += stripeW * 2) {
+        ctx.fillRect(x, skyHeight, stripeW, grassH);
+      }
 
-      // Track (dirt) - much larger now
+      // Rich layered race dirt track
       const trackY = canvas.height * 0.35;
       const trackHeight = canvas.height * 0.65;
-      ctx.fillStyle = '#8B7355';
+      const trackGrad = ctx.createLinearGradient(0, trackY, 0, trackY + trackHeight);
+      trackGrad.addColorStop(0, '#9a744f');
+      trackGrad.addColorStop(0.5, '#866343');
+      trackGrad.addColorStop(1, '#6d4e34');
+      ctx.fillStyle = trackGrad;
       ctx.fillRect(0, trackY, canvas.width, trackHeight);
 
-      // Track lines
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, trackY);
-      ctx.lineTo(canvas.width, trackY);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, trackY + trackHeight);
-      ctx.lineTo(canvas.width, trackY + trackHeight);
-      ctx.stroke();
-
-      // Grass texture lines (scrolling)
-      ctx.strokeStyle = 'rgba(34,139,34,0.3)';
+      // Subtle dashed lane guides
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 2;
-      const grassSpacing = 40;
-      const grassOffset = cameraOffset * 0.8;
-      for (let x = -(grassOffset % grassSpacing); x < canvas.width; x += grassSpacing) {
+      ctx.setLineDash([18, 22]);
+      ctx.lineDashOffset = cameraOffset * 0.9;
+      for (let lane = 1; lane <= 3; lane++) {
+        const ly = trackY + (trackHeight * lane) / 4;
         ctx.beginPath();
-        ctx.moveTo(x, skyHeight);
-        ctx.lineTo(x + 20, skyHeight + canvas.height * 0.1);
+        ctx.moveTo(0, ly);
+        ctx.lineTo(canvas.width, ly);
         ctx.stroke();
       }
+      ctx.setLineDash([]);
+
+      // White wooden stadium rail & fence posts
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, trackY - 6, canvas.width, 5);
+      const postSpacing = 70;
+      const postOff = (cameraOffset * 0.9) % postSpacing;
+      for (let x = -postOff; x < canvas.width + postSpacing; x += postSpacing) {
+        ctx.fillRect(x, trackY - 14, 5, 16);
+      }
+      ctx.fillRect(0, trackY + trackHeight - 4, canvas.width, 4);
     }
 
     function drawCloud(cloud) {
@@ -459,7 +506,7 @@ Lê Văn C"></textarea>
       }
 
       // Trophy at top
-      ctx.font = 'bold 40px Arial';
+      ctx.font = '900 40px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('🏆', x + 22, trackY - 20);
     }
@@ -486,19 +533,18 @@ Lê Văn C"></textarea>
 
       const y = centerY;
 
-      // Fixed scale for all - smaller for better performance
-      let baseScale = 0.15; // Reduced from 0.2 for performance
-      let scale = baseScale;
+      // Fixed logical dimensions (independent of image load timing!)
+      const drawW = 104;
+      const drawH = 90;
+      const horseWidth = drawW;
+      const horseHeight = drawH;
+      const scale = 0.15;
+      const baseScale = 0.15;
 
-      // Calculate dimensions once
-      const horseWidth = horseImg.width * scale;
-      const horseHeight = horseImg.height * scale;
-
-      // VIEWPORT CULLING - Skip drawing if horse is off-screen (major performance boost!)
-      // BUT: Never cull the winner horse during cinematic mode!
+      // VIEWPORT CULLING
       const isWinnerInCinematic = (mode === MODE.WIN_CINEMATIC && horse.isWinner);
-      if (!isWinnerInCinematic && (x < -horseWidth * 2 || x > canvas.width + horseWidth * 2)) {
-        return; // Don't draw horses outside viewport
+      if (!isWinnerInCinematic && (x < -drawW * 1.6 || x > canvas.width + drawW * 1.6)) {
+        return;
       }
 
       // Gallop animation (gentle bounce)
@@ -540,51 +586,34 @@ Lê Văn C"></textarea>
       ctx.translate(x, horseY);
       ctx.rotate(bodyTilt);
 
-      // Draw animated horse GIF or colored rectangle as fallback
-      // NOTE: CSS filter hue-rotate is VERY expensive, disabled for performance
-      // Color variation is achieved through pre-rendered canvases or simple tinting
-      if (horseImgLoaded) {
-        // Use cached pre-rendered horse if available for better performance
-        const cacheKey = `${horse.name}_${horse.hueRotate}`;
-        let cachedCanvas = horseCanvasCache.get(cacheKey);
+      // Render 8-frame 3D-shaded galloping thoroughbred sprite sheet (with per-horse tint!)
+      const tintedSheet = getTintedHorseSheet(horse.coatColor || horse.color);
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 34 + gallopOffset * 0.35, 34, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-        if (!cachedCanvas && horseCanvasCache.size < 200) {
-          // Pre-render horse with hue rotation (only once per horse)
-          cachedCanvas = document.createElement('canvas');
-          cachedCanvas.width = horseImg.width;
-          cachedCanvas.height = horseImg.height;
-          const cacheCtx = cachedCanvas.getContext('2d');
-
-          // Apply color filter during pre-render (once), not every frame!
-          // For many players (>50), skip filter to save memory and performance
-          if (horses.length <= 50) {
-            cacheCtx.filter = `hue-rotate(${horse.hueRotate}deg) saturate(1.3) brightness(1.1)`;
-          } else {
-            // For 50+ players, use lighter filter for performance
-            cacheCtx.filter = `hue-rotate(${horse.hueRotate}deg)`;
-          }
-          cacheCtx.drawImage(horseImg, 0, 0);
-          cacheCtx.filter = 'none';
-
-          horseCanvasCache.set(cacheKey, cachedCanvas);
-        }
-
-        // Draw pre-rendered horse (much faster!)
-        if (cachedCanvas) {
-          ctx.drawImage(cachedCanvas, -horseWidth / 2, -horseHeight / 2, horseWidth, horseHeight);
-        } else {
-          // Fallback: draw without filter
-          ctx.drawImage(horseImg, -horseWidth / 2, -horseHeight / 2, horseWidth, horseHeight);
-        }
-      } else {
-        // Fallback: draw colored rectangle if image not loaded
+      if (tintedSheet) {
+        const fIdx = Math.floor((frameCount * 0.28 * Math.max(0.7, horse.speed / 2) + (horse.id || 0)) % HORSE_FRAMES);
+        ctx.drawImage(
+          tintedSheet,
+          fIdx * HORSE_FW, 0, HORSE_FW, HORSE_FH,
+          -drawW / 2, -drawH / 2, drawW, drawH
+        );
+        // Vibrant racing saddle silk stripe + gold trim
         ctx.fillStyle = horse.color;
-        ctx.fillRect(-horseWidth / 2, -horseHeight / 2, horseWidth, horseHeight);
-        // Draw simple horse emoji as backup
-        ctx.font = `${horseWidth * 0.6}px Arial`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('🐴', 0, 0);
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(-12, -14, 20, 12, 4) : ctx.rect(-12, -14, 20, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = horse.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 28, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       ctx.restore();
@@ -638,76 +667,32 @@ Lê Văn C"></textarea>
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transformation for name tag
 
-      // Dynamic font size based on number of players (optimized)
-      let fontSize = 28;
-      if (horses.length > 50) fontSize = 18;
-      else if (horses.length > 30) fontSize = 20;
-      else if (horses.length > 20) fontSize = 22;
-      else if (horses.length > 10) fontSize = 24;
+      // Dynamic compact pill font size so 50 horses stay clean & readable
+      let fontSize = 15;
+      if (horses.length > 50) fontSize = 11;
+      else if (horses.length > 25) fontSize = 12;
+      else if (horses.length > 12) fontSize = 14;
 
-      ctx.font = `bold ${fontSize}px Quicksand`;
-      const nameWidth = ctx.measureText(horse.name).width + 20;
+      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+      const nameWidth = ctx.measureText(horse.name).width + 16;
 
       const tagX = x - nameWidth/2;
-      // Use centerY instead of horseY for stable position (adjusted for larger horse)
-      const tagY = centerY - (horseHeight * 0.8);
+      const tagY = horseY - 46;
       const tagHeight = fontSize + 8;
 
-      if (perfSettings.simplifiedNameTags) {
-        // Simple rectangle with colored border - MUCH faster for many players!
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.fillRect(tagX, tagY, nameWidth, tagHeight);
+      ctx.fillStyle = '#0b1120';
+      ctx.strokeStyle = horse.color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(Math.round(tagX), Math.round(tagY), Math.ceil(nameWidth), tagHeight, tagHeight / 2);
+      else ctx.rect(Math.round(tagX), Math.round(tagY), Math.ceil(nameWidth), tagHeight);
+      ctx.fill();
+      ctx.stroke();
 
-        // Colored border (thicker and more vibrant)
-        ctx.strokeStyle = horse.color;
-        ctx.lineWidth = 3;
-        ctx.strokeRect(tagX, tagY, nameWidth, tagHeight);
-      } else {
-        // Rounded rectangle for name tag (prettier but slower)
-        // Glow effect for better visibility
-        ctx.shadowColor = horse.color;
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-
-        ctx.fillStyle = 'rgba(255,255,255,0.98)';
-        ctx.strokeStyle = horse.color;
-        ctx.lineWidth = 3;
-
-        const radius = 8;
-        ctx.beginPath();
-        ctx.moveTo(tagX + radius, tagY);
-        ctx.lineTo(tagX + nameWidth - radius, tagY);
-        ctx.quadraticCurveTo(tagX + nameWidth, tagY, tagX + nameWidth, tagY + radius);
-        ctx.lineTo(tagX + nameWidth, tagY + tagHeight - radius);
-        ctx.quadraticCurveTo(tagX + nameWidth, tagY + tagHeight, tagX + nameWidth - radius, tagY + tagHeight);
-        ctx.lineTo(tagX + radius, tagY + tagHeight);
-        ctx.quadraticCurveTo(tagX, tagY + tagHeight, tagX, tagY + tagHeight - radius);
-        ctx.lineTo(tagX, tagY + radius);
-        ctx.quadraticCurveTo(tagX, tagY, tagX + radius, tagY);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Reset shadow
-        ctx.shadowBlur = 0;
-      }
-
-      // Text with slight shadow for better readability
-      ctx.shadowColor = 'rgba(0,0,0,0.3)';
-      ctx.shadowBlur = 2;
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 1;
-
-      ctx.fillStyle = '#222';
+      ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(horse.name, x, tagY + tagHeight/2);
-
-      // Reset shadow
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
+      ctx.fillText(horse.name, Math.round(x), Math.round(tagY + tagHeight/2) + 0.5);
 
       ctx.restore();
 
@@ -742,7 +727,7 @@ Lê Văn C"></textarea>
 
       // Warning sign
       ctx.fillStyle = '#ffff00';
-      ctx.font = 'bold 32px Arial';
+      ctx.font = '800 32px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('⚠️', x, centerY - 50);
     }
@@ -777,59 +762,17 @@ Lê Văn C"></textarea>
       }
     }
 
-    // Update performance settings based on player count
+    // Always target smooth 60 FPS with our fast vector horse renderer!
     function updatePerformanceSettings(playerCount) {
-      if (playerCount > 50) {
-        perfSettings = {
-          drawShadows: false,
-          drawParticles: false,
-          drawComplexAura: false,
-          drawTrees: false,
-          drawClouds: false,
-          simplifiedNameTags: true
-        };
-        targetFrameTime = 1000 / 30; // 30 FPS for 50+ players
-      } else if (playerCount > 30) {
-        perfSettings = {
-          drawShadows: false,
-          drawParticles: false,
-          drawComplexAura: false,
-          drawTrees: true,
-          drawClouds: true,
-          simplifiedNameTags: true
-        };
-        targetFrameTime = 1000 / 45; // 45 FPS for 30-50 players
-      } else if (playerCount > 20) {
-        perfSettings = {
-          drawShadows: false,
-          drawParticles: false,
-          drawComplexAura: false,
-          drawTrees: true,
-          drawClouds: true,
-          simplifiedNameTags: true
-        };
-        targetFrameTime = 1000 / 60; // 60 FPS
-      } else if (playerCount > 10) {
-        perfSettings = {
-          drawShadows: false,
-          drawParticles: false,
-          drawComplexAura: true,
-          drawTrees: true,
-          drawClouds: true,
-          simplifiedNameTags: false
-        };
-        targetFrameTime = 1000 / 60; // 60 FPS
-      } else {
-        perfSettings = {
-          drawShadows: false,
-          drawParticles: true,
-          drawComplexAura: true,
-          drawTrees: true,
-          drawClouds: true,
-          simplifiedNameTags: false
-        };
-        targetFrameTime = 1000 / 60; // 60 FPS
-      }
+      perfSettings = {
+        drawShadows: false,
+        drawParticles: playerCount <= 40,
+        drawComplexAura: playerCount <= 25,
+        drawTrees: true,
+        drawClouds: true,
+        simplifiedNameTags: false
+      };
+      targetFrameTime = 1000 / 60;
     }
 
     function createHorses() {
@@ -866,27 +809,36 @@ Lê Văn C"></textarea>
       horses = [];
       horseCanvasCache.clear(); // Clear cache for new race
 
+      const coatPalette = [
+        '#d97736', '#c2542d', '#e5a93c', '#8b5a2b', '#b86b35',
+        '#e08e5a', '#6d4c3d', '#c9935b', '#9c4a2d', '#f0b86e',
+        '#a86842', '#d4a373',
+      ];
+
       players.forEach((name, idx) => {
         const borderColor = borderColors[idx % borderColors.length];
+        const coatColor = coatPalette[idx % coatPalette.length];
 
-        // Chọn hue rotation theo thứ tự từ bảng màu đẹp, sau đó random
         let hueRotate;
         if (idx < niceHues.length) {
           hueRotate = niceHues[idx];
         } else {
-          // Nếu nhiều người chơi hơn bảng màu, random nhưng tránh trùng
-          hueRotate = (idx * 37) % 360; // 37 là số nguyên tố để tạo phân bố đều
+          hueRotate = (idx * 37) % 360;
         }
 
-        // Random depth offset to create visual separation (spread horses vertically)
-        const depthOffset = (Math.random() - 0.5) * canvas.height * 0.4;
+        // Evenly distribute horses across full track height so they never pile into 1 clump!
+        const frac = players.length > 1 ? (idx / (players.length - 1)) - 0.5 : 0;
+        const laneSpread = canvas.height * 0.46;
+        const depthOffset = frac * laneSpread + (Math.random() - 0.5) * 10;
 
         horses.push({
+          id: idx,
           name,
-          color: borderColor, // Dùng cho viền name tag
-          hueRotate, // For color variation in GIF
-          depthOffset, // Vertical position variation
-          position: 150, // Start further right so horses are visible
+          color: borderColor,
+          coatColor,
+          hueRotate,
+          depthOffset,
+          position: 150,
           speed: rand(1.5, 2.5),
           targetSpeed: rand(1.5, 2.5),
           stamina: 1.0,
@@ -1138,6 +1090,7 @@ Lê Văn C"></textarea>
       winnerPanel.classList.remove('hidden');
       setTimeout(() => winnerPanel.classList.add('show'), 100);
       createConfetti();
+      if (window.YEP && winner) YEP.recordWinners(winner, 'Đua Ngựa Bắt Cúp');
 
       // Stop racing music and play victory music
       stopMusic();
@@ -1186,6 +1139,7 @@ Lê Văn C"></textarea>
     // ===== Main Game Loop =====
     function gameLoop(currentTime) {
       requestAnimationFrame(gameLoop);
+      if (document.hidden) return;
 
       // Frame rate limiting for better performance with many players
       const elapsed = currentTime - lastFrameTime;
@@ -1435,6 +1389,10 @@ Lê Văn C"></textarea>
     restartBtn.addEventListener('click', () => location.reload());
 
     // ===== Initialize =====
+    if (window.YEP) {
+      YEP.bindSetupTextarea('#playerInput');
+      YEP.mountStageHud({ position: 'bottom-left' });
+    }
     createClouds();
     createTrees();
     gameLoop();

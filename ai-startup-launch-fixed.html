@@ -9,12 +9,12 @@
 html,body{
   margin:0;height:100%;
   background:#eef5ff;
-  font-family:system-ui,Arial;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;
   color:#0b1020;
 }
 #ui{
-  position:fixed;top:12px;left:12px;width:360px;
-  background:rgba(255,255,255,.9);
+  position:fixed;top:52px;left:12px;width:360px;max-height:calc(100vh - 64px);overflow-y:auto;box-sizing:border-box;
+  background:rgba(255,255,255,.94);
   border-radius:14px;padding:12px;
   box-shadow:0 10px 30px rgba(0,0,0,.15);
   z-index:10;
@@ -107,13 +107,16 @@ button:hover{
 }
 canvas{display:block}
 </style>
+<link rel="stylesheet" href="shared/yep-ui.css">
+<script src="shared/yep-core.js"></script>
+<script src="shared/yep-three.js"></script>
 </head>
 
 <body>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:#fff;color:#3b82f6;border:1.5px solid #93c5fd;
-  font-family:system-ui,Arial,sans-serif;font-size:.78rem;font-weight:600;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:.78rem;font-weight:600;
   padding:6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(59,130,246,.15);
   transition:all .2s;}
 .hub-btn:hover{background:#eff6ff;box-shadow:0 3px 12px rgba(59,130,246,.3);}
@@ -148,7 +151,9 @@ Player 4</textarea>
 <div id="winner"></div>
 
 <!-- THREE.JS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
+<script src="shared/GLTFLoader.js"></script>
+<script src="shared/SkeletonUtils.js"></script>
 
 <script>
 /* ================= CHECK THREE ================= */
@@ -218,30 +223,47 @@ let isDragging=false;
 let lastMouseX=0,lastMouseY=0;
 let keys={};
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:window.YEP?YEP.getQuality().antialias:true,powerPreference:"high-performance"});
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
+if(window.YEP3D){
+  YEP3D.configureRenderer(renderer);
+}else{
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.shadowMap.enabled=true;
+}
 document.body.appendChild(renderer.domElement);
+scene.fog=new THREE.FogExp2(0xdbeafe,0.0045);
 
 /* ================= LIGHT ================= */
-scene.add(new THREE.AmbientLight(0xffffff,0.9));
+scene.add(new THREE.HemisphereLight(0xf8fafc,0x475569,0.85));
 const sun=new THREE.DirectionalLight(0xfff1cc,1.2);
 sun.position.set(-30,50,20);
-sun.castShadow=true;
-sun.shadow.camera.left=-50;
-sun.shadow.camera.right=50;
-sun.shadow.camera.top=50;
-sun.shadow.camera.bottom=-50;
+if(window.YEP3D){
+  YEP3D.bindAutoQuality(renderer,sun,55);
+}else{
+  sun.castShadow=true;
+  sun.shadow.camera.left=-50;
+  sun.shadow.camera.right=50;
+  sun.shadow.camera.top=50;
+  sun.shadow.camera.bottom=-50;
+}
 scene.add(sun);
+const yepConfetti=window.YEP3D?YEP3D.createInstancedConfetti(scene,220):null;
+let _lastTs=0;
 
 /* ================= FLOOR ================= */
+const officeTex=window.YEP3D?YEP3D.getProceduralTexture('office',{repeat:[24,24],base:'#1e293b',line:'rgba(167,139,250,0.22)'}):null;
 const floor=new THREE.Mesh(
   new THREE.PlaneGeometry(300,300),
-  new THREE.MeshStandardMaterial({color:0x808080})
+  new THREE.MeshStandardMaterial({color:0x273549,map:officeTex,roughness:0.55,metalness:0.18})
 );
 floor.rotation.x=-Math.PI/2;
 floor.receiveShadow=true;
 scene.add(floor);
+if(window.YEP3D){
+  YEP3D.createSkyDome(scene,'office');
+  YEP3D.addStageRing(scene,26,0xa855f7,0.12);
+}
 
 /* ================= BUILDING INTERIOR ================= */
 // Columns throughout the office - placed away from desk area
@@ -310,28 +332,16 @@ const SPECIAL_EVENTS=[
 
 /* ================= CREATE TEXT SPRITE ================= */
 function createTextSprite(text){
-  const canvas=document.createElement('canvas');
-  const context=canvas.getContext('2d');
-  canvas.width=1024;
-  canvas.height=256;
-  
-  context.fillStyle='rgba(255,255,255,0.95)';
-  context.fillRect(0,0,canvas.width,canvas.height);
-  
-  context.font='bold 96px Arial';
-  context.fillStyle='#0b1020';
-  context.textAlign='center';
-  context.textBaseline='middle';
-  context.fillText(text,512,128);
-  
-  const texture=new THREE.Texture(canvas);
-  texture.needsUpdate=true;
-  
-  const spriteMaterial=new THREE.SpriteMaterial({map:texture});
-  const sprite=new THREE.Sprite(spriteMaterial);
-  sprite.scale.set(6,1.5,1);
-  
-  return sprite;
+  if(window.YEP3D){
+    return YEP3D.createCrispSpriteLabel(text,{
+      bg:'rgba(12,16,38,0.9)',
+      border:'#a855f7',
+      color:'#fef08a',
+      scaleX:4.6,
+      scaleY:1.15
+    });
+  }
+  return new THREE.Sprite(new THREE.SpriteMaterial({transparent:true}));
 }
 
 function createProgressTextSprite(percent){
@@ -343,7 +353,7 @@ function createProgressTextSprite(percent){
   context.fillStyle='rgba(0,0,0,0.8)';
   context.fillRect(0,0,canvas.width,canvas.height);
   
-  context.font='bold 96px Arial';
+  context.font='900 84px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
   context.fillStyle='#ffffff';
   context.textAlign='center';
   context.textBaseline='middle';
@@ -366,7 +376,7 @@ function updateProgressTextSprite(sprite,percent){
   context.fillStyle='rgba(0,0,0,0.8)';
   context.fillRect(0,0,canvas.width,canvas.height);
   
-  context.font='bold 96px Arial';
+  context.font='900 84px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
   context.fillStyle='#ffffff';
   context.textAlign='center';
   context.textBaseline='middle';
@@ -376,64 +386,14 @@ function updateProgressTextSprite(sprite,percent){
 }
 
 /* ================= CREATE PERSON MODEL ================= */
+const DEV_COLORS = [0xa855f7, 0x38bdf8, 0x34d399, 0xfbbf24, 0xf43f5e, 0xec4899, 0x22d3ee];
+let _devIdx = 0;
 function createPersonModel(){
-  const group=new THREE.Group();
-  
-  // Body (sitting)
-  const body=new THREE.Mesh(
-    new THREE.BoxGeometry(0.6,0.8,0.4),
-    new THREE.MeshStandardMaterial({color:0x3b82f6})
-  );
-  body.position.y=0.9;
-  body.castShadow=true;
-  group.add(body);
-  
-  // Head
-  const head=new THREE.Mesh(
-    new THREE.SphereGeometry(0.25,8,8),
-    new THREE.MeshStandardMaterial({color:0xffdbac})
-  );
-  head.position.y=1.5;
-  head.castShadow=true;
-  group.add(head);
-  
-  // Arms (reaching to keyboard)
-  const armL=new THREE.Mesh(
-    new THREE.BoxGeometry(0.15,0.6,0.15),
-    new THREE.MeshStandardMaterial({color:0x3b82f6})
-  );
-  armL.position.set(-0.35,0.7,0.3);
-  armL.rotation.x=Math.PI/4;
-  armL.castShadow=true;
-  group.add(armL);
-  
-  const armR=new THREE.Mesh(
-    new THREE.BoxGeometry(0.15,0.6,0.15),
-    new THREE.MeshStandardMaterial({color:0x3b82f6})
-  );
-  armR.position.set(0.35,0.7,0.3);
-  armR.rotation.x=Math.PI/4;
-  armR.castShadow=true;
-  group.add(armR);
-  
-  // Legs
-  const legL=new THREE.Mesh(
-    new THREE.BoxGeometry(0.2,0.5,0.2),
-    new THREE.MeshStandardMaterial({color:0x1e3a8a})
-  );
-  legL.position.set(-0.2,0.25,-0.1);
-  legL.castShadow=true;
-  group.add(legL);
-  
-  const legR=new THREE.Mesh(
-    new THREE.BoxGeometry(0.2,0.5,0.2),
-    new THREE.MeshStandardMaterial({color:0x1e3a8a})
-  );
-  legR.position.set(0.2,0.25,-0.1);
-  legR.castShadow=true;
-  group.add(legR);
-  
-  return group;
+  if(window.YEP3D){
+    const c = DEV_COLORS[(_devIdx++) % DEV_COLORS.length];
+    return YEP3D.createGLBActor('human',{ color:c, scale:0.78, animSpeed:0.8 });
+  }
+  return new THREE.Group();
 }
 
 /* ================= CREATE WATER COOLER ================= */
@@ -673,9 +633,12 @@ function startGame(){
     return;
   }
 
-  duration=parseInt(document.getElementById("duration").value)||120;
-  eventInterval=parseInt(document.getElementById("eventInterval").value)||3;
-  winnerCount=parseInt(document.getElementById("winnerCount").value)||3;
+  const pDur = parseInt(document.getElementById("duration").value, 10);
+  const pInt = parseInt(document.getElementById("eventInterval").value, 10);
+  const pWin = parseInt(document.getElementById("winnerCount").value, 10);
+  duration = Math.max(10, Number.isNaN(pDur) ? 120 : pDur);
+  eventInterval = Math.max(1, Number.isNaN(pInt) ? 3 : pInt);
+  winnerCount = Math.max(1, Math.min(names.length, Number.isNaN(pWin) ? 3 : pWin));
   elapsed=0;
   progress=new Array(names.length).fill(0);
   lastEventValues=new Array(names.length).fill(0);
@@ -898,6 +861,9 @@ function addEventLog(message){
 }
 
 function showWinner(){
+  // Stop timer & reset running flag so replay works cleanly!
+  isGameRunning=false;
+  if(timer){ clearInterval(timer); timer=null; }
   // Stop music and play victory music
   stopMusic();
   playVictoryMusic();
@@ -916,6 +882,10 @@ function showWinner(){
   
   document.getElementById("winner").innerText=winnerText;
   document.getElementById("winner").style.display="block";
+  if(yepConfetti)yepConfetti.burst({x:0,y:10,z:0},200,18);
+  if(window.YEP&&topPerformers.length){
+    YEP.recordWinners(topPerformers.map(p=>p.name),'Star Performer – Office 3D');
+  }
   
   // Show UI panel again for replay
   document.getElementById("ui").style.display="block";
@@ -1009,6 +979,12 @@ function updateCamera(){
 
 function animate(){
   requestAnimationFrame(animate);
+  if(document.hidden)return;
+  const _now=performance.now();
+  const _dt=Math.min((_now-(_lastTs||_now))/1000,0.05);
+  _lastTs=_now;
+  if(yepConfetti)yepConfetti.update(_dt);
+  if(window.YEP3D)YEP3D.updateMixers(_dt);
   updatePersonAnimations();
   updateCamera();
   renderer.render(scene,camera);
@@ -1065,6 +1041,15 @@ window.addEventListener("resize",()=>{
 });
 
 // Initial scene setup
+if(window.YEP3D)YEP3D.preloadModels(['human']);
+if(window.YEP){
+  YEP.bindSetupTextarea('#players');
+  YEP.mountStageHud({position:'bottom-right'});
+}
+window.addEventListener('beforeunload',()=>{
+  if(window.YEP3D)YEP3D.disposeObject(scene);
+  renderer.dispose();
+});
 console.log("Game ready! Drag to rotate, scroll to zoom, WASD to move");
 </script>
 </body>

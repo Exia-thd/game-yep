@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎁 Máy Quay Bóng Gacha 3D — YEP Lucky Capsule</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070616;
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      color: #f8fafc;
+    }
+
+    #stage3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      width: min(350px, calc(100vw - 32px));
+      max-height: calc(100vh - 90px);
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 24px;
+      background: rgba(12, 14, 34, 0.84);
+      border: 1.5px solid rgba(251, 191, 36, 0.35);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar.hidden-panel { transform: translateX(calc(100% + 24px)); }
+
+    .panel-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 25;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      background: rgba(12, 14, 34, 0.88);
+      color: #fef08a;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .sidebar h1 {
+      font-size: 19px;
+      font-weight: 900;
+      padding-right: 70px;
+      background: linear-gradient(90deg, #fef08a, #f472b6, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(226, 232, 240, 0.72);
+      margin-bottom: 5px;
+    }
+
+    .field input, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 9, 22, 0.86);
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    textarea { min-height: 120px; resize: vertical; font-weight: 600; line-height: 1.45; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn-draw {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #fde047, #f472b6, #fb923c);
+      color: #111827;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(244, 114, 182, 0.36);
+      transition: transform 0.16s;
+    }
+    .btn-draw:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-draw:disabled { opacity: 0.6; cursor: wait; }
+
+    .stage-title {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 15;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(12, 14, 34, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 14px;
+      font-weight: 800;
+      color: #fef08a;
+      backdrop-filter: blur(12px);
+    }
+
+    /* Dramatic Reveal Overlay */
+    .reveal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: radial-gradient(circle at center, rgba(251, 191, 36, 0.18), rgba(6, 7, 20, 0.86) 72%);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .reveal-overlay.open { display: flex; }
+
+    .reveal-box {
+      width: 100%;
+      max-width: 780px;
+      text-align: center;
+      padding: 30px 24px;
+      border-radius: 28px;
+      background: rgba(12, 14, 36, 0.92);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 0 80px rgba(251, 191, 36, 0.35);
+    }
+
+    .capsule-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin: 22px 0 26px;
+    }
+
+    .capsule-card {
+      min-width: 170px;
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(251, 191, 36, 0.25), rgba(244, 114, 182, 0.22));
+      border: 2px solid #fde047;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      animation: capPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes capPop {
+      from { opacity: 0; transform: scale(0.55) rotate(-8deg); }
+      to { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .capsule-card small {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .capsule-card strong {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .btn-sec {
+      padding: 11px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-sec:hover { border-color: #fbbf24; }
+  </style>
+</head>
+<body>
+
+<canvas id="stage3d"></canvas>
+<div class="stage-title" id="stageStatus">🎁 Máy Quay Bóng Gacha 3D · Sẵn sàng</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🎁 Gacha Quả Cầu 3D</h1>
+
+  <div class="row-2">
+    <div class="field">
+      <label for="drawCount">Số bóng rút mỗi lượt (1–10)</label>
+      <input type="number" id="drawCount" min="1" max="10" value="3" />
+    </div>
+    <div class="field">
+      <label for="prizeName">Tên giải (tùy chọn)</label>
+      <input type="text" id="prizeName" value="Giải May Mắn" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi / số báo danh</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+
+  <button type="button" class="btn-draw" id="drawBtn">🎰 QUAY &amp; RÚT QUẢ CẦU!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="reveal-overlay" id="revealOverlay">
+  <div class="reveal-box">
+    <div style="font-size:50px;">🎉</div>
+    <div id="revealTitle" style="font-size:14px;font-weight:900;letter-spacing:2px;color:#fde68a;margin-top:6px;">
+      KẾT QUẢ BỐC THĂM GACHA 3D
+    </div>
+    <div class="capsule-grid" id="capsuleGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-draw" style="width:auto;padding:12px 26px;" id="excludeNextBtn">✅ Loại người trúng &amp; Tiếp tục</button>
+      <button type="button" class="btn-sec" id="closeRevealBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="shared/yep-core.js"></script>
+<script src="shared/yep-three.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const drawBtn = document.getElementById('drawBtn');
+  const stageStatus = document.getElementById('stageStatus');
+  const revealOverlay = document.getElementById('revealOverlay');
+  const capsuleGrid = document.getElementById('capsuleGrid');
+  const revealTitle = document.getElementById('revealTitle');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+
+  const bgm = YEP.createBgmPlayer(2);
+  YEP.bindSetupTextarea(playerInput);
+  if (!YEP.parseNameLines(playerInput.value).length) {
+    playerInput.value = YEP.getActivePlayers().join('\n');
+  }
+
+  panelToggleBtn.addEventListener('click', () => {
+    const hidden = sidebar.classList.toggle('hidden-panel');
+    panelToggleBtn.textContent = hidden ? '⚙️ Mở bảng' : 'Ẩn bảng ✕';
+  });
+
+  // ── Three.js r128 Gala Stage ──
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070616);
+  scene.fog = new THREE.FogExp2(0x070616, 0.022);
+
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera.position.set(0, 6.4, 15.8);
+  camera.lookAt(0, 4.2, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  // Lighting: Hemisphere + 1 Key Shadow Directional + Warm Rim (lightweight & rich)
+  const hemi = new THREE.HemisphereLight(0xfef3c7, 0x1e1b4b, 0.9);
+  scene.add(hemi);
+
+  const keyLight = new THREE.DirectionalLight(0xfff4d6, 1.45);
+  keyLight.position.set(8, 16, 10);
+  YEP3D.configureDirectionalShadow(keyLight, null, 12);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xf472b6, 0.75);
+  rimLight.position.set(-10, 8, -8);
+  scene.add(rimLight);
+
+  YEP3D.bindAutoQuality(renderer, keyLight, 12);
+
+  // Stage Floor with procedural neonGrid texture
+  const floorTex = YEP3D.getProceduralTexture('neonGrid', { repeat: [10, 10], base: '#0a0b1f', line: 'rgba(251,191,36,0.28)' });
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(28, 48),
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.3 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // ── Gacha Machine Assembly ──
+  const machine = new THREE.Group();
+  scene.add(machine);
+
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.78, roughness: 0.22 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, metalness: 0.35, roughness: 0.35 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 });
+
+  // Pedestal base
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.1, 3.4, 32), redMat);
+  base.position.y = 1.7;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  machine.add(base);
+
+  const ringBottom = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.16, 12, 40), goldMat);
+  ringBottom.rotation.x = Math.PI / 2;
+  ringBottom.position.y = 3.35;
+  machine.add(ringBottom);
+
+  const ringFloor = new THREE.Mesh(new THREE.TorusGeometry(3.12, 0.18, 12, 40), goldMat);
+  ringFloor.rotation.x = Math.PI / 2;
+  ringFloor.position.y = 0.18;
+  machine.add(ringFloor);
+
+  // Chute + golden crank handle
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.9), darkMat);
+  chute.position.set(0, 1.0, 2.75);
+  machine.add(chute);
+
+  const crankGroup = new THREE.Group();
+  crankGroup.position.set(0, 2.35, 2.8);
+  const crankDial = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.25, 24), goldMat);
+  crankDial.rotation.x = Math.PI / 2;
+  crankGroup.add(crankDial);
+  const crankBar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 0.22), goldMat);
+  crankBar.position.z = 0.2;
+  crankGroup.add(crankBar);
+  machine.add(crankGroup);
+
+  // Crystal Glass Dome (Sphere)
+  const DOME_Y = 6.2;
+  const DOME_R = 3.25;
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(DOME_R, 36, 28),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.08,
+      metalness: 0.1,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  dome.position.y = DOME_Y;
+  machine.add(dome);
+
+  // Top gold crown cap
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 0.6, 28), goldMat);
+  crown.position.y = DOME_Y + DOME_R - 0.1;
+  machine.add(crown);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 16), goldMat);
+  finial.position.y = DOME_Y + DOME_R + 0.45;
+  machine.add(finial);
+
+  // Rotating brass agitator paddles inside dome
+  const agitator = new THREE.Group();
+  agitator.position.y = DOME_Y - 1.3;
+  const paddleGeo = new THREE.BoxGeometry(4.2, 0.22, 0.55);
+  const p1 = new THREE.Mesh(paddleGeo, goldMat);
+  const p2 = new THREE.Mesh(paddleGeo, goldMat);
+  p2.rotation.y = Math.PI / 2;
+  agitator.add(p1, p2);
+  machine.add(agitator);
+
+  // ── 120 InstancedMesh Capsules inside Dome (1 draw call!) ──
+  const MAX_CAPSULES = 120;
+  const capGeo = new THREE.SphereGeometry(0.36, 14, 12);
+  const capMat = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.35 });
+  const capMesh = new THREE.InstancedMesh(capGeo, capMat, MAX_CAPSULES);
+  capMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(capMesh);
+
+  const CAP_COLORS = [0xfbbf24, 0xfb7185, 0x38bdf8, 0x34d399, 0xa78bfa, 0xf97316, 0xf472b6];
+  const tmpColor = new THREE.Color();
+  const dummy = new THREE.Object3D();
+  const capsules = [];
+
+  for (let i = 0; i < MAX_CAPSULES; i++) {
+    tmpColor.setHex(CAP_COLORS[i % CAP_COLORS.length]);
+    capMesh.setColorAt(i, tmpColor);
+    const a = Math.random() * Math.PI * 2;
+    const rad = Math.random() * 2.1;
+    capsules.push({
+      x: Math.cos(a) * rad,
+      y: DOME_Y - 2.3 + Math.random() * 2.2,
+      z: Math.sin(a) * rad,
+      vx: 0, vy: 0, vz: 0,
+      rx: Math.random() * 6,
+      ry: Math.random() * 6,
+    });
+  }
+  if (capMesh.instanceColor) capMesh.instanceColor.needsUpdate = true;
+
+  // Golden hero capsule that pops out of the chute
+  const heroCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.58, 22, 18),
+    new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.15 })
+  );
+  heroCap.visible = false;
+  scene.add(heroCap);
+
+  // Instanced Confetti
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+
+  // ── Draw State Machine ──
+  let phase = 'idle'; // 'idle' | 'spinning' | 'ejecting'
+  let phaseTimer = 0;
+  let pendingWinners = [];
+  let lastTick = 0;
+
+  function startDraw() {
+    if (phase !== 'idle') return;
+    const players = YEP.parseNameLines(playerInput.value);
+    if (players.length < 1) {
+      YEP.toast('⚠️ Chưa có người chơi!');
+      return;
+    }
+    const count = Math.max(1, Math.min(10, Number(document.getElementById('drawCount').value) || 3, players.length));
+    // Fair Fisher-Yates draw
+    const pool = players.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    pendingWinners = pool.slice(0, count);
+
+    bgm.start();
+    phase = 'spinning';
+    phaseTimer = 0;
+    drawBtn.disabled = true;
+    playerInput.disabled = true;
+    heroCap.visible = false;
+    stageStatus.textContent = `🌀 Đang đảo bóng chọn ${count} người may mắn...`;
+
+    // Kick all capsules upward into vortex
+    for (let i = 0; i < MAX_CAPSULES; i++) {
+      const c = capsules[i];
+      c.vy = 5 + Math.random() * 7;
+      c.vx = (Math.random() - 0.5) * 6;
+      c.vz = (Math.random() - 0.5) * 6;
+    }
+  }
+
+  function finishReveal() {
+    phase = 'idle';
+    drawBtn.disabled = false;
+    playerInput.disabled = false;
+    const prize = (document.getElementById('prizeName').value || '').trim();
+    YEP.recordWinners(pendingWinners, 'Gacha Quả Cầu 3D', prize);
+    YEP.playSfx('win');
+    confetti.burst({ x: 0, y: 5.5, z: 3 }, 220, 10);
+
+    revealTitle.textContent = prize ? `🏆 ${prize.toUpperCase()} 🏆` : '🏆 KẾT QUẢ BỐC THĂM GACHA 3D 🏆';
+    capsuleGrid.innerHTML = pendingWinners
+      .map((name, idx) => `
+        <div class="capsule-card" style="animation-delay:${idx * 0.09}s">
+          <small>Quả cầu #${idx + 1}</small>
+          <strong>${name}</strong>
+        </div>`)
+      .join('');
+    stageStatus.textContent = `🏆 Đã rút xong ${pendingWinners.length} người may mắn!`;
+    revealOverlay.classList.add('open');
+  }
+
+  drawBtn.addEventListener('click', startDraw);
+  document.getElementById('bgmBtn').addEventListener('click', () => {
+    bgm.nextTrack();
+    bgm.start();
+    YEP.toast('🎵 Đã chuyển nhạc nền');
+  });
+
+  document.getElementById('excludeNextBtn').addEventListener('click', () => {
+    revealOverlay.classList.remove('open');
+    const wonSet = new Set(pendingWinners);
+    const remaining = YEP.parseNameLines(playerInput.value).filter((n) => !wonSet.has(n));
+    if (remaining.length >= 1) {
+      playerInput.value = remaining.join('\n');
+      playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    stageStatus.textContent = `🎁 Còn ${remaining.length} quả cầu · Sẵn sàng lượt tiếp theo!`;
+  });
+  document.getElementById('closeRevealBtn').addEventListener('click', () => revealOverlay.classList.remove('open'));
+
+  // ── Main Loop ──
+  const loop = YEP.createSafeLoop((dt, t) => {
+    // Camera gentle orbit / focus
+    const targetZ = phase === 'ejecting' ? 11.5 : 15.8;
+    const targetY = phase === 'ejecting' ? 3.5 : 6.4;
+    camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 3);
+    camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 3);
+    camera.position.x = Math.sin(t * 0.35) * (phase === 'idle' ? 2.4 : 0.8);
+    camera.lookAt(0, phase === 'ejecting' ? 2.2 : 4.6, 0);
+
+    // Phase logic
+    const spinSpeed = phase === 'spinning' ? 11.5 : 0.65;
+    agitator.rotation.y += dt * spinSpeed;
+
+    if (phase === 'spinning') {
+      phaseTimer += dt;
+      crankGroup.rotation.z -= dt * 10;
+      if (t - lastTick > 0.085) {
+        lastTick = t;
+        YEP.playSfx('tick');
+      }
+      if (phaseTimer >= 3.2) {
+        phase = 'ejecting';
+        phaseTimer = 0;
+        heroCap.visible = true;
+        heroCap.position.set(0, 1.0, 2.8);
+        heroCap.scale.setScalar(0.5);
+        YEP.playSfx('pop');
+        stageStatus.textContent = '✨ Quả cầu vàng đang bật nắp...';
+      }
+    } else if (phase === 'ejecting') {
+      phaseTimer += dt;
+      const p = Math.min(1, phaseTimer / 1.15);
+      heroCap.position.z = 2.8 + p * 3.8;
+      heroCap.position.y = 1.0 + Math.sin(p * Math.PI) * 2.4 + p * 1.4;
+      heroCap.rotation.y += dt * 7;
+      heroCap.scale.setScalar(0.5 + p * 0.95);
+      if (p >= 1) {
+        heroCap.visible = false;
+        finishReveal();
+      }
+    }
+
+    // Update 120 instanced capsules inside spherical dome
+    const swirl = phase === 'spinning' ? 16 : 0.4;
+    const maxR = DOME_R - 0.45;
+    for (let i = 0; i < MAX_CAPSULES; i++) {
+      const c = capsules[i];
+      c.vy -= 14 * dt;
+      if (phase === 'spinning') {
+        const angle = Math.atan2(c.z, c.x);
+        c.vx += -Math.sin(angle) * swirl * dt + (Math.random() - 0.5) * 4 * dt;
+        c.vz += Math.cos(angle) * swirl * dt + (Math.random() - 0.5) * 4 * dt;
+        if (c.y < DOME_Y - 1.5) c.vy += (18 + Math.random() * 14) * dt;
+      } else {
+        c.vx *= 1 - 2.2 * dt;
+        c.vz *= 1 - 2.2 * dt;
+      }
+
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.z += c.vz * dt;
+
+      // Confine inside sphere centered at (0, DOME_Y, 0)
+      const dy = c.y - DOME_Y;
+      const dist = Math.sqrt(c.x * c.x + dy * dy + c.z * c.z);
+      if (dist > maxR) {
+        const nx = c.x / dist;
+        const ny = dy / dist;
+        const nz = c.z / dist;
+        c.x = nx * maxR;
+        c.y = DOME_Y + ny * maxR;
+        c.z = nz * maxR;
+        const dot = c.vx * nx + c.vy * ny + c.vz * nz;
+        if (dot > 0) {
+          c.vx -= 1.45 * dot * nx;
+          c.vy -= 1.45 * dot * ny;
+          c.vz -= 1.45 * dot * nz;
+        }
+      }
+      // Floor of dome
+      if (c.y < DOME_Y - 2.45) {
+        c.y = DOME_Y - 2.45;
+        if (c.vy < 0) c.vy *= -0.35;
+      }
+
+      c.rx += (c.vx + 0.5) * dt;
+      c.ry += (c.vz + 0.5) * dt;
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(c.rx, c.ry, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      capMesh.setMatrixAt(i, dummy.matrix);
+    }
+    capMesh.instanceMatrix.needsUpdate = true;
+
+    confetti.update(dt);
+    renderer.render(scene, camera);
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    YEP3D.configureRenderer(renderer);
+  });
+
+  window.addEventListener('beforeunload', () => {
+    loop.stop();
+    confetti.dispose();
+    YEP3D.disposeObject(scene);
+    renderer.dispose();
+  });
+
+  YEP.mountStageHud({ position: 'bottom-left' });
+  loop.start();
+})();
+</script>
+</body>
+</html>

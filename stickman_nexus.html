@@ -67,6 +67,8 @@
       border-radius: 5px; cursor: pointer; z-index: 100;
     }
   </style>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
 </head>
 <body>
 <button id="back-btn" onclick="location.href='index.html'">← HUB</button>
@@ -90,6 +92,20 @@
 ═══════════════════════════════════════════════════ */
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+// Performance guard: cap expensive software Gaussian shadowBlur on Canvas 2D
+(function(){
+  const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+  if (desc && desc.set) {
+    Object.defineProperty(ctx, 'shadowBlur', {
+      get: () => desc.get.call(ctx),
+      set: (v) => {
+        const q = window.YEP ? YEP.getQuality().id : 'balanced';
+        const cap = q === 'low' ? 0 : (q === 'high' ? 10 : 5);
+        desc.set.call(ctx, Math.min(Number(v) || 0, cap));
+      }
+    });
+  }
+})();
 let W, H, GROUND, SCALE;
 
 function resize() {
@@ -1026,6 +1042,7 @@ canvas.addEventListener('touchend', e => { handleClick(e); e.preventDefault(); }
    MAIN GAME LOOP
 ═══════════════════════════════════════════════════ */
 function gameLoop() {
+  if (document.hidden) { requestAnimationFrame(gameLoop); return; }
   ctx.clearRect(0, 0, W, H);
   frameCount++;
 

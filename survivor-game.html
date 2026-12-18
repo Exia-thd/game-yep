@@ -12,7 +12,7 @@
         }
 
         body {
-            font-family: 'Arial', sans-serif;
+            font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif;
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
             color: #fff;
             overflow: hidden;
@@ -317,12 +317,15 @@
             margin-right: 5px;
         }
     </style>
+    <link rel="stylesheet" href="shared/yep-ui.css">
+    <script src="shared/yep-core.js"></script>
+    <script src="shared/yep-three.js"></script>
 </head>
 <body>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:rgba(0,0,0,.6);color:#4dff91;border:1px solid rgba(77,255,145,.3);
-  font-family:'Arial',sans-serif;font-size:.75rem;padding:6px 14px;border-radius:5px;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:.75rem;padding:6px 14px;border-radius:5px;
   letter-spacing:.5px;backdrop-filter:blur(8px);
   box-shadow:0 0 8px rgba(77,255,145,.15);transition:all .2s;}
 .hub-btn:hover{background:rgba(0,60,20,.7);box-shadow:0 0 14px rgba(77,255,145,.35);border-color:rgba(77,255,145,.6);}
@@ -380,7 +383,9 @@ Ngô Thị Kim</textarea>
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="three.min.js"></script>
+    <script src="shared/GLTFLoader.js"></script>
+    <script src="shared/SkeletonUtils.js"></script>
     <script>
         let scene, camera, renderer;
         let people = [];
@@ -883,70 +888,70 @@ Ngô Thị Kim</textarea>
             camera.position.set(0, 30, 50);
             camera.lookAt(0, 0, 0);
 
-            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: true, powerPreference: "high-performance" });
+            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: window.YEP ? YEP.getQuality().antialias : true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.2)); // Balanced quality
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.BasicShadowMap; // Faster shadows
+            if (window.YEP3D) {
+                YEP3D.configureRenderer(renderer);
+            } else {
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            }
+            scene.fog = new THREE.FogExp2(0x1f3322, 0.0055);
 
-            // Forest lighting - filtered through canopy
-            const ambientLight = new THREE.AmbientLight(0x7d9b6f, 0.5); // Green-tinted ambient
-            scene.add(ambientLight);
+            // Upgraded forest lighting: Hemisphere + 1 shadow sun (replaces extra PointLights)
+            const hemiLight = new THREE.HemisphereLight(0xbbe6c4, 0x3b2f20, 0.78);
+            scene.add(hemiLight);
 
-            // Dappled sunlight filtering through trees
-            const sunLight = new THREE.DirectionalLight(0xfff4e6, 0.8);
+            const sunLight = new THREE.DirectionalLight(0xfff4e6, 1.1);
             sunLight.position.set(15, 35, 5);
-            sunLight.castShadow = true;
-            sunLight.shadow.camera.left = -80; // Expanded for larger map
-            sunLight.shadow.camera.right = 80;
-            sunLight.shadow.camera.top = 80;
-            sunLight.shadow.camera.bottom = -80;
-            sunLight.shadow.mapSize.width = 512; // Optimized
-            sunLight.shadow.mapSize.height = 512;
+            if (window.YEP3D) {
+                YEP3D.bindAutoQuality(renderer, sunLight, 80);
+            } else {
+                sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 1024;
+                sunLight.shadow.mapSize.height = 1024;
+            }
             scene.add(sunLight);
 
-            // Soft fill light from sky
-            const fillLight = new THREE.DirectionalLight(0xa8d5a8, 0.3);
+            const fillLight = new THREE.DirectionalLight(0xa8d5a8, 0.35);
             fillLight.position.set(-10, 10, -10);
             scene.add(fillLight);
 
-            // Subtle colored lights for atmosphere
-            const greenLight = new THREE.PointLight(0x90ee90, 0.3);
-            greenLight.position.set(-10, 5, -10);
-            scene.add(greenLight);
-
-            const yellowLight = new THREE.PointLight(0xffd700, 0.2);
-            yellowLight.position.set(10, 8, 10);
-            scene.add(yellowLight);
-
-            // Ground - forest floor (brown dirt) - EXPANDED MAP
-            const groundGeometry = new THREE.CircleGeometry(80, 24); // Expanded from 35 to 80, reduced segments
+            // Ground - procedural textured forest floor
+            const grassTex = window.YEP3D ? YEP3D.getProceduralTexture('grass', { repeat: [14, 14], base: '#4d412d' }) : null;
+            const groundGeometry = new THREE.CircleGeometry(80, 32);
             const groundMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x5d4e37, // Dark brown dirt
+                color: 0x6b5a40,
+                map: grassTex,
                 metalness: 0.0,
-                roughness: 1.0
+                roughness: 0.95
             });
             const ground = new THREE.Mesh(groundGeometry, groundMaterial);
             ground.rotation.x = -Math.PI / 2;
             ground.receiveShadow = true;
             scene.add(ground);
 
-            // Add patches of grass on the ground - OPTIMIZED
-            for (let i = 0; i < 40; i++) { // Increased for larger map
-                const grassPatch = new THREE.Mesh(
-                    new THREE.CircleGeometry(0.5 + Math.random() * 1, 6), // Reduced segments
-                    new THREE.MeshStandardMaterial({ 
-                        color: 0x3d5a2c,
-                        metalness: 0.0,
-                        roughness: 1.0
-                    })
-                );
-                grassPatch.rotation.x = -Math.PI / 2;
-                grassPatch.position.x = (Math.random() - 0.5) * 120; // Expanded area
-                grassPatch.position.z = (Math.random() - 0.5) * 120;
-                grassPatch.position.y = 0.02;
-                grassPatch.receiveShadow = false; // Disable shadows
-                scene.add(grassPatch);
+            // InstancedMesh grass patches (40 draw calls -> 1 draw call!)
+            const patchGeo = new THREE.CircleGeometry(1, 7);
+            const patchMat = new THREE.MeshStandardMaterial({ color: 0x3d6a2c, metalness: 0.0, roughness: 1.0 });
+            const patchInst = new THREE.InstancedMesh(patchGeo, patchMat, 48);
+            const _pDummy = new THREE.Object3D();
+            for (let i = 0; i < 48; i++) {
+                _pDummy.position.set((Math.random() - 0.5) * 120, 0.02, (Math.random() - 0.5) * 120);
+                _pDummy.rotation.set(-Math.PI / 2, 0, 0);
+                const sc = 0.6 + Math.random() * 1.1;
+                _pDummy.scale.set(sc, sc, sc);
+                _pDummy.updateMatrix();
+                patchInst.setMatrixAt(i, _pDummy.matrix);
+            }
+            patchInst.instanceMatrix.needsUpdate = true;
+            scene.add(patchInst);
+            if (window.YEP3D) {
+                YEP3D.createSkyDome(scene, 'forest');
+                YEP3D.addStageRing(scene, 56, 0x34d399, 0.18);
+                yepConfetti = YEP3D.createInstancedConfetti(scene, 240);
+                yepLabels = YEP3D.createCanvasLabelLayer();
             }
 
             // Remove grid for forest look
@@ -964,59 +969,40 @@ Ngô Thị Kim</textarea>
         }
 
         function addTrees() {
-            // Dense forest - many more trees
             const treePositions = [];
-            
-            // Outer ring of trees (dense) - EXPANDED
-            for (let angle = 0; angle < Math.PI * 2; angle += 0.3) {
-                const radius = 55 + Math.random() * 10; // Expanded from 26+4
-                treePositions.push([
-                    Math.cos(angle) * radius,
-                    0,
-                    Math.sin(angle) * radius
-                ]);
+            for (let angle = 0; angle < Math.PI * 2; angle += 0.28) {
+                const radius = 56 + Math.random() * 10;
+                treePositions.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius, scale: 0.95 + Math.random() * 0.65 });
             }
-            
-            // Second ring - EXPANDED
-            for (let angle = 0; angle < Math.PI * 2; angle += 0.4) {
-                const radius = 40 + Math.random() * 8; // Expanded from 20+3
-                treePositions.push([
-                    Math.cos(angle) * radius,
-                    0,
-                    Math.sin(angle) * radius
-                ]);
+            for (let angle = 0; angle < Math.PI * 2; angle += 0.42) {
+                const radius = 42 + Math.random() * 7;
+                treePositions.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius, scale: 0.8 + Math.random() * 0.5 });
             }
-            
-            // Random scattered trees - EXPANDED
-            for (let i = 0; i < 15; i++) {
+            for (let i = 0; i < 12; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const radius = 25 + Math.random() * 20; // Expanded from 15+8
-                treePositions.push([
-                    Math.cos(angle) * radius,
-                    0,
-                    Math.sin(angle) * radius
-                ]);
+                const radius = 26 + Math.random() * 16;
+                treePositions.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius, scale: 0.8 + Math.random() * 0.45 });
+            }
+            if (window.YEP3D) {
+                YEP3D.createInstancedTrees(scene, treePositions);
             }
 
-            treePositions.forEach(pos => {
-                const tree = createTree();
-                tree.position.set(pos[0], pos[1], pos[2]);
-                // Random rotation
-                tree.rotation.y = Math.random() * Math.PI * 2;
-                // Random scale for variety
-                const scale = 0.8 + Math.random() * 0.6;
-                tree.scale.set(scale, scale, scale);
-                scene.add(tree);
-            });
-            
-            // Add bushes/undergrowth
-            addBushes();
-            
-            // Add rocks
-            addRocks();
-            
-            // Add fallen logs
-            addLogs();
+            // Instanced undergrowth bushes (1 draw call instead of 160!)
+            const bushGeo = new THREE.DodecahedronGeometry(0.8, 1);
+            const bushMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+            const bushInst = new THREE.InstancedMesh(bushGeo, bushMat, 45);
+            const _bDummy = new THREE.Object3D();
+            for (let i = 0; i < 45; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const r = 18 + Math.random() * 42;
+                const sc = 0.6 + Math.random() * 0.8;
+                _bDummy.position.set(Math.cos(a) * r, 0.35 * sc, Math.sin(a) * r);
+                _bDummy.scale.set(sc * 1.2, sc * 0.8, sc * 1.2);
+                _bDummy.updateMatrix();
+                bushInst.setMatrixAt(i, _bDummy.matrix);
+            }
+            bushInst.instanceMatrix.needsUpdate = true;
+            scene.add(bushInst);
         }
 
         function addRocks() {
@@ -1199,316 +1185,63 @@ Ngô Thị Kim</textarea>
         }
 
         function createRobot() {
-            const robotGroup = new THREE.Group();
-
-            // Body
-            const bodyGeometry = new THREE.BoxGeometry(2, 3, 1.5);
-            const bodyMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xff3366,
-                metalness: 0.9,
-                roughness: 0.1,
-                emissive: 0xff0066,
-                emissiveIntensity: 0.5
+            const robotGroup = YEP3D.createGLBActor('robot', {
+                color: 0xff2266,
+                scale: 3.1,
+                clip: 'Running',
+                forceAnimate: true,
+                animSpeed: 1.35,
             });
-            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-            body.position.y = 3;
-            body.castShadow = true;
-            robotGroup.add(body);
-
-            // Head
-            const headGeometry = new THREE.SphereGeometry(0.8, 12, 12);
-            const headMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xff0044,
-                metalness: 0.9,
-                roughness: 0.1,
-                emissive: 0xff0044,
-                emissiveIntensity: 0.7
-            });
-            const head = new THREE.Mesh(headGeometry, headMaterial);
-            head.position.y = 5.3;
-            head.castShadow = true;
-            robotGroup.add(head);
-
-            // Eyes
-            const eyeGeometry = new THREE.SphereGeometry(0.25, 6, 6);
-            const eyeMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x00ff00,
-                emissive: 0x00ff00,
-                emissiveIntensity: 2
-            });
-            
-            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-            leftEye.position.set(-0.3, 5.4, 0.7);
-            robotGroup.add(leftEye);
-
-            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-            rightEye.position.set(0.3, 5.4, 0.7);
-            robotGroup.add(rightEye);
-
-            // Arms
-            const armGeometry = new THREE.CylinderGeometry(0.3, 0.3, 2.5, 6);
-            const armMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xff1a4d,
-                metalness: 0.8,
-                roughness: 0.2,
-                emissive: 0xff0033,
-                emissiveIntensity: 0.3
-            });
-            
-            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
-            leftArm.position.set(-1.5, 3, 0);
-            leftArm.castShadow = true;
-            robotGroup.add(leftArm);
-
-            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
-            rightArm.position.set(1.5, 3, 0);
-            rightArm.castShadow = true;
-            robotGroup.add(rightArm);
-
-            // Claws
-            const clawGeometry = new THREE.SphereGeometry(0.4, 6, 6);
-            const clawMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xffff00,
-                metalness: 0.9,
-                roughness: 0.1,
-                emissive: 0xffff00,
-                emissiveIntensity: 0.5
-            });
-            
-            const leftClaw = new THREE.Mesh(clawGeometry, clawMaterial);
-            leftClaw.position.set(-1.5, 1.5, 0);
-            robotGroup.add(leftClaw);
-
-            const rightClaw = new THREE.Mesh(clawGeometry, clawMaterial);
-            rightClaw.position.set(1.5, 1.5, 0);
-            robotGroup.add(rightClaw);
-
-            // Scale robot 3x
-            robotGroup.scale.set(3, 3, 3);
-
             robotGroup.position.set(0, 0, -15);
             scene.add(robotGroup);
             return robotGroup;
         }
 
         function createPerson(name, index, total) {
-            const personGroup = new THREE.Group();
-
-            // Bright random colors for clothing
             const colors = [
-                0xff6b6b, // Red
-                0x4ecdc4, // Cyan
-                0xffe66d, // Yellow
-                0x95e1d3, // Mint
-                0xf38181, // Pink
-                0xaa96da, // Purple
-                0xfcbad3, // Light Pink
-                0xa8e6cf, // Light Green
-                0xff8b94, // Coral
-                0xc7ceea  // Lavender
+                0xf43f5e, 0x22d3ee, 0xfbbf24, 0x34d399, 0xa855f7,
+                0xf97316, 0xec4899, 0x38bdf8, 0x10b981, 0xeab308
             ];
             const shirtColor = colors[index % colors.length];
-            const pantsColor = colors[(index + 5) % colors.length];
-
-            // Feet/Shoes
-            const footGeometry = new THREE.BoxGeometry(0.3, 0.15, 0.4);
-            const footMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x333333,
-                metalness: 0.2,
-                roughness: 0.8
-            });
-            
-            const leftFoot = new THREE.Mesh(footGeometry, footMaterial);
-            leftFoot.position.set(-0.2, 0.08, 0.1);
-            leftFoot.castShadow = true;
-            personGroup.add(leftFoot);
-
-            const rightFoot = new THREE.Mesh(footGeometry, footMaterial);
-            rightFoot.position.set(0.2, 0.08, 0.1);
-            rightFoot.castShadow = true;
-            personGroup.add(rightFoot);
-
-            // Legs (pants)
-            const legGeometry = new THREE.CylinderGeometry(0.18, 0.15, 0.9, 5);
-            const legMaterial = new THREE.MeshStandardMaterial({ 
-                color: pantsColor,
-                metalness: 0.1,
-                roughness: 0.8
-            });
-            
-            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
-            leftLeg.position.set(-0.2, 0.6, 0);
-            leftLeg.castShadow = true;
-            personGroup.add(leftLeg);
-
-            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
-            rightLeg.position.set(0.2, 0.6, 0);
-            rightLeg.castShadow = true;
-            personGroup.add(rightLeg);
-
-            // Body (torso/shirt)
-            const bodyGeometry = new THREE.CylinderGeometry(0.5, 0.4, 1.1, 6);
-            const bodyMaterial = new THREE.MeshStandardMaterial({ 
+            const personGroup = YEP3D.createGLBActor('human', {
                 color: shirtColor,
-                metalness: 0.1,
-                roughness: 0.7
+                scale: 1.65,
+                animSpeed: 1.15 + (index % 4) * 0.12,
             });
-            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-            body.position.y = 1.6;
-            body.castShadow = true;
-            personGroup.add(body);
+            personGroup.userData.htmlLabel = null;
+            personGroup.userData.labelColor = '#' + shirtColor.toString(16).padStart(6, '0');
 
-            // Arms
-            const armGeometry = new THREE.CylinderGeometry(0.13, 0.11, 0.9, 5);
-            const skinMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xffd7b5,
-                metalness: 0.1,
-                roughness: 0.9
-            });
-            
-            const leftArm = new THREE.Mesh(armGeometry, skinMaterial);
-            leftArm.position.set(-0.65, 1.5, 0);
-            leftArm.rotation.z = 0.4;
-            leftArm.castShadow = true;
-            personGroup.add(leftArm);
-
-            const rightArm = new THREE.Mesh(armGeometry, skinMaterial);
-            rightArm.position.set(0.65, 1.5, 0);
-            rightArm.rotation.z = -0.4;
-            rightArm.castShadow = true;
-            personGroup.add(rightArm);
-
-            // Hands
-            const handGeometry = new THREE.SphereGeometry(0.15, 5, 5);
-            const leftHand = new THREE.Mesh(handGeometry, skinMaterial);
-            leftHand.position.set(-0.85, 1.1, 0);
-            personGroup.add(leftHand);
-
-            const rightHand = new THREE.Mesh(handGeometry, skinMaterial);
-            rightHand.position.set(0.85, 1.1, 0);
-            personGroup.add(rightHand);
-
-            // Neck
-            const neckGeometry = new THREE.CylinderGeometry(0.18, 0.18, 0.25, 5);
-            const neck = new THREE.Mesh(neckGeometry, skinMaterial);
-            neck.position.y = 2.25;
-            personGroup.add(neck);
-
-            // Head
-            const headGeometry = new THREE.SphereGeometry(0.4, 8, 8);
-            const head = new THREE.Mesh(headGeometry, skinMaterial);
-            head.position.y = 2.65;
-            head.castShadow = true;
-            personGroup.add(head);
-
-            // Hair
-            const hairGeometry = new THREE.SphereGeometry(0.42, 8, 8, 0, Math.PI * 2, 0, Math.PI / 1.5);
-            const hairColors = [0x2c1810, 0x6b4423, 0x3d2314, 0x1a0f0a, 0x8b6f47];
-            const hairMaterial = new THREE.MeshStandardMaterial({ 
-                color: hairColors[index % hairColors.length],
-                metalness: 0.3,
-                roughness: 0.8
-            });
-            const hair = new THREE.Mesh(hairGeometry, hairMaterial);
-            hair.position.y = 2.75;
-            personGroup.add(hair);
-
-            // Eyes
-            const eyeGeometry = new THREE.SphereGeometry(0.08, 8, 8);
-            const eyeMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x000000,
-                metalness: 0.9,
-                roughness: 0.1
-            });
-            
-            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-            leftEye.position.set(-0.15, 2.7, 0.35);
-            personGroup.add(leftEye);
-
-            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-            rightEye.position.set(0.15, 2.7, 0.35);
-            personGroup.add(rightEye);
-
-            // Eye whites
-            const whiteGeometry = new THREE.SphereGeometry(0.1, 8, 8);
-            const whiteMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xffffff,
-                metalness: 0.1,
-                roughness: 0.9
-            });
-            
-            const leftWhite = new THREE.Mesh(whiteGeometry, whiteMaterial);
-            leftWhite.position.set(-0.15, 2.7, 0.33);
-            personGroup.add(leftWhite);
-
-            const rightWhite = new THREE.Mesh(whiteGeometry, whiteMaterial);
-            rightWhite.position.set(0.15, 2.7, 0.33);
-            personGroup.add(rightWhite);
-
-            // Smile
-            const smileGeometry = new THREE.TorusGeometry(0.15, 0.03, 8, 16, Math.PI);
-            const smileMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x8b0000,
-                metalness: 0.2,
-                roughness: 0.8
-            });
-            const smile = new THREE.Mesh(smileGeometry, smileMaterial);
-            smile.position.set(0, 2.5, 0.38);
-            smile.rotation.z = Math.PI;
-            smile.rotation.x = -0.3;
-            personGroup.add(smile);
-
-            // Name label (glowing sphere above head)
-            const labelGeometry = new THREE.SphereGeometry(0.2, 16, 16);
-            const labelMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0xffffff,
-                emissive: 0x00ffff,
-                emissiveIntensity: 0.6,
-                transparent: true,
-                opacity: 0.8
-            });
-            const label = new THREE.Mesh(labelGeometry, labelMaterial);
-            label.position.y = 3.3;
-            personGroup.add(label);
-
-            // Create HTML label
-            const htmlLabel = document.createElement('div');
-            htmlLabel.className = 'name-label';
-            htmlLabel.textContent = name;
-            htmlLabel.style.display = 'none';
-            document.getElementById('nameLabels').appendChild(htmlLabel);
-            personGroup.userData.htmlLabel = htmlLabel;
-
-            // Position in circle - EXPANDED for larger map
-            const radius = 30; // Expanded from 12
+            const radius = 30;
             const angle = (index / total) * Math.PI * 2;
             personGroup.position.x = Math.cos(angle) * radius;
             personGroup.position.z = Math.sin(angle) * radius;
 
-            // Random movement data
             personGroup.userData.name = name;
             personGroup.userData.captured = false;
             personGroup.userData.wanderAngle = Math.random() * Math.PI * 2;
             personGroup.userData.wanderSpeed = 0.03 + Math.random() * 0.02;
 
-            // Scale person 1.5x
-            personGroup.scale.set(1.5, 1.5, 1.5);
-
             scene.add(personGroup);
             return personGroup;
         }
 
+        let gameEnded = false;
+        let finalSafetyTimeout = null;
+
         function startGame() {
             const nameText = document.getElementById('nameInput').value.trim();
-            captureTimeSeconds = parseInt(document.getElementById('captureTime').value);
-            totalGameTimeSeconds = parseInt(document.getElementById('totalGameTime').value);
+            const parsedCap = parseInt(document.getElementById('captureTime').value, 10);
+            const parsedTot = parseInt(document.getElementById('totalGameTime').value, 10);
+            captureTimeSeconds = Math.max(2, Math.min(20, Number.isNaN(parsedCap) ? 8 : parsedCap));
+            totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTot) ? 120 : parsedTot));
             
-            names = nameText.split('\n').filter(n => n.trim() !== '');
+            names = nameText.split('\n').map(n => n.trim()).filter(Boolean);
             
             if (names.length < 2) {
                 alert('Vui lòng nhập ít nhất 2 tên!');
                 return;
             }
+            gameEnded = false;
 
             document.getElementById('setupPanel').style.display = 'none';
             document.getElementById('gameUI').style.display = 'block';
@@ -1827,6 +1560,20 @@ Ngô Thị Kim</textarea>
                         addAction('timeup', `Hết giờ! Còn ${alivePeople.length} người. Robot sẽ bắt ${currentTargets.length} người!`);
                         
                         createRobotClones();
+
+                        // Failsafe: guarantee game never stalls if a runner clips out of reach
+                        finalSafetyTimeout = setTimeout(() => {
+                            if (gameEnded) return;
+                            currentTargets.forEach(t => {
+                                if (!t.userData.captured) {
+                                    t.userData.captured = true;
+                                    t.visible = false;
+                                    capturedCount++;
+                                }
+                            });
+                            updateStats();
+                            endGame();
+                        }, 12000);
                         
                         // Give robots time to catch everyone (don't end game immediately)
                         // endGame() will be called when all targets are caught
@@ -1839,6 +1586,9 @@ Ngô Thị Kim</textarea>
         }
 
         function endGame() {
+            if (gameEnded) return;
+            gameEnded = true;
+            if (finalSafetyTimeout) clearTimeout(finalSafetyTimeout);
             clearInterval(captureInterval);
             clearInterval(timerInterval);
             isChasing = false;
@@ -1886,41 +1636,45 @@ Ngô Thị Kim</textarea>
                 winnerLight.position.copy(survivor.position);
                 winnerLight.position.y += 5;
                 scene.add(winnerLight);
+                if (yepConfetti) yepConfetti.burst(survivor.position, 220, 16);
             });
+            if (window.YEP && survivors.length > 0) {
+                YEP.recordWinners(survivors.map(s => s.userData.name), 'AI Survivor – Robot Chase');
+            }
         }
 
+        let yepConfetti = null;
+        let lastAnimTs = 0;
+        const _labelVec = new THREE.Vector3();
+        let _labelTick = 0;
+
+        let yepLabels = null;
+        const _labelItems = [];
         function updateNameLabels() {
-            people.forEach(person => {
-                if (person.userData.captured || !person.userData.htmlLabel) return;
-                
-                // Get label position (above head)
-                const labelPos = new THREE.Vector3();
-                labelPos.copy(person.position);
-                labelPos.y += 3.8; // Position above the taller model
-                
-                // Project 3D position to 2D screen coordinates
-                const screenPos = labelPos.project(camera);
-                
-                // Convert to pixel coordinates
-                const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
-                const y = (screenPos.y * -0.5 + 0.5) * window.innerHeight;
-                
-                // Update label position
-                const label = person.userData.htmlLabel;
-                label.style.display = 'block';
-                label.style.left = `${x}px`;
-                label.style.top = `${y}px`;
-                label.style.transform = 'translate(-50%, -100%)';
-                
-                // Hide label if behind camera
-                if (screenPos.z > 1) {
-                    label.style.display = 'none';
-                }
-            });
+            if (!yepLabels || !camera) return;
+            _labelItems.length = 0;
+            for (let i = 0; i < people.length; i++) {
+                const p = people[i];
+                if (p.userData.captured) continue;
+                _labelItems.push({
+                    name: p.userData.name,
+                    pos: p.position,
+                    yOffset: 4.5,
+                    color: p.userData.labelColor || '#34d399',
+                    highlight: currentTargets.includes(p),
+                });
+            }
+            yepLabels.render(_labelItems, camera);
         }
 
         function animate() {
             requestAnimationFrame(animate);
+            if (document.hidden) return;
+            const _nowMs = performance.now();
+            const _dt = Math.min((_nowMs - (lastAnimTs || _nowMs)) / 1000, 0.05);
+            lastAnimTs = _nowMs;
+            if (yepConfetti) yepConfetti.update(_dt);
+            if (window.YEP3D) YEP3D.updateMixers(_dt);
 
             // Camera close-up effect when chasing (only before time runs out)
             if (isChasing && gameTime < totalGameTimeSeconds && currentTargets.length > 0 && currentTargets[0] && !currentTargets[0].userData.captured) {
@@ -2171,6 +1925,16 @@ Ngô Thị Kim</textarea>
         
         document.getElementById('restartBtn').addEventListener('click', () => {
             location.reload();
+        });
+
+        if (window.YEP3D) YEP3D.preloadModels(['robot', 'human']);
+        if (window.YEP) {
+            YEP.bindSetupTextarea('#nameInput');
+            YEP.mountStageHud({ position: 'bottom-left' });
+        }
+        window.addEventListener('beforeunload', () => {
+            if (window.YEP3D && scene) YEP3D.disposeObject(scene);
+            if (renderer) renderer.dispose();
         });
     </script>
 </body>

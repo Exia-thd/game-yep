@@ -61,6 +61,8 @@ body{background:#000;color:#00ff88;font-family:'Share Tech Mono',monospace;overf
 .result-row span:first-child{color:#88ffcc77;}
 .result-row span:last-child{color:#00ff88;font-weight:bold;}
 </style>
+<link rel="stylesheet" href="shared/yep-ui.css">
+<script src="shared/yep-core.js"></script>
 </head>
 <body>
 
@@ -1154,6 +1156,9 @@ function endGame(win){
   document.getElementById('r-drone').textContent=DRONE_CONFIGS[selectedDrone].name;
   document.getElementById('r-left').textContent=`${alive}/${targets.length}`;
   switchScreen(GS.RESULTS);
+}
+if(window.YEP){
+  YEP.mountStageHud({position:'bottom-left',showQuality:false});
 }
 </script>
 </body>

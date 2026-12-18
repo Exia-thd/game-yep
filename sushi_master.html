@@ -18,6 +18,8 @@
     }
     .hub-btn:hover { background:rgba(255,120,30,.2); color:#ffd080; border-color:rgba(255,170,60,.6); }
   </style>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
 </head>
 <body>
 <a class="hub-btn" href="index.html">🍣 ← HUB</a>
@@ -29,6 +31,20 @@
 ════════════════════════════════════════════ */
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
+// Performance guard: cap expensive software Gaussian shadowBlur on Canvas 2D
+(function(){
+  const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+  if (desc && desc.set) {
+    Object.defineProperty(ctx, 'shadowBlur', {
+      get: () => desc.get.call(ctx),
+      set: (v) => {
+        const q = window.YEP ? YEP.getQuality().id : 'balanced';
+        const cap = q === 'low' ? 0 : (q === 'high' ? 10 : 5);
+        desc.set.call(ctx, Math.min(Number(v) || 0, cap));
+      }
+    });
+  }
+})();
 let W, H;
 function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
 resize();
@@ -682,6 +698,7 @@ function startGame() {
    MAIN LOOP
 ════════════════════════════════════════════ */
 function loop() {
+  if (document.hidden) { requestAnimationFrame(loop); return; }
   G.frame++;
   ctx.clearRect(0,0,W,H);
 

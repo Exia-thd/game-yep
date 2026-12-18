@@ -9,18 +9,18 @@
 html,body{
   margin:0;height:100%;
   background:#eef5ff;
-  font-family:system-ui,Arial;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;
   color:#0b1020;
 }
 #ui{
-  position:fixed;top:12px;left:12px;width:360px;
+  position:fixed;top:52px;left:12px;width:360px;max-height:calc(100vh - 64px);overflow-y:auto;box-sizing:border-box;
   background:rgba(255,255,255,.95);
-  border-radius:14px;padding:16px;
+  border-radius:14px;padding:14px;
   box-shadow:0 10px 30px rgba(0,0,0,.15);
   z-index:10;
 }
 .form-group{
-  margin-bottom:12px;
+  margin-bottom:10px;
 }
 .form-group label{
   display:block;
@@ -222,13 +222,16 @@ button:hover{
 }
 canvas{display:block}
 </style>
+<link rel="stylesheet" href="shared/yep-ui.css">
+<script src="shared/yep-core.js"></script>
+<script src="shared/yep-three.js"></script>
 </head>
 
 <body>
 <style>
 .hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
   background:#fff;color:#059669;border:1.5px solid #6ee7b7;
-  font-family:system-ui,Arial,sans-serif;font-size:.78rem;font-weight:600;
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:.78rem;font-weight:600;
   padding:6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(5,150,105,.15);
   transition:all .2s;}
 .hub-btn:hover{background:#ecfdf5;box-shadow:0 3px 12px rgba(5,150,105,.3);}
@@ -240,7 +243,7 @@ canvas{display:block}
   
   <div class="form-group">
     <label>Danh sách nhân viên (mỗi dòng 1 người):</label>
-    <textarea id="players" rows="6">Nguyễn Văn A
+    <textarea id="players" rows="5">Nguyễn Văn A
 Trần Thị B
 Lê Văn C
 Phạm Thị D
@@ -248,19 +251,19 @@ Hoàng Văn E
 Võ Thị F</textarea>
   </div>
   
-  <div class="form-group">
-    <label>Số lượng vi phạm cần bắt:</label>
-    <input id="targetViolations" type="number" value="3" min="1">
-  </div>
-  
-  <div class="form-group">
-    <label>Tỷ lệ nhân viên không vi phạm (%):</label>
-    <input id="noViolationRate" type="number" value="75" min="0" max="100">
-  </div>
-  
-  <div class="form-group">
-    <label>Thời gian mỗi lần kiểm tra (giây):</label>
-    <input id="checkInterval" type="number" value="2" min="1" max="10">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+    <div class="form-group" style="margin:0;">
+      <label style="font-size:12px;">Số vi phạm:</label>
+      <input id="targetViolations" type="number" value="3" min="1" style="padding:7px;box-sizing:border-box;">
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label style="font-size:12px;">An toàn (%):</label>
+      <input id="noViolationRate" type="number" value="75" min="0" max="100" style="padding:7px;box-sizing:border-box;">
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label style="font-size:12px;">Kiểm tra (s):</label>
+      <input id="checkInterval" type="number" value="2" min="1" max="10" style="padding:7px;box-sizing:border-box;">
+    </div>
   </div>
   
   <button id="start">BẮT ĐẦU TUẦN TRA</button>
@@ -280,7 +283,9 @@ Võ Thị F</textarea>
 </div>
 
 <!-- THREE.JS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
+<script src="shared/GLTFLoader.js"></script>
+<script src="shared/SkeletonUtils.js"></script>
 
 <script>
 /* ================= GAME DATA ================= */
@@ -402,30 +407,47 @@ let isDragging=false;
 let lastMouseX=0,lastMouseY=0;
 let keys={};
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:window.YEP?YEP.getQuality().antialias:true,powerPreference:"high-performance"});
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
+if(window.YEP3D){
+  YEP3D.configureRenderer(renderer);
+}else{
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.shadowMap.enabled=true;
+}
 document.body.appendChild(renderer.domElement);
+scene.fog=new THREE.FogExp2(0xe2e8f0,0.0045);
 
 /* ================= LIGHTING ================= */
-scene.add(new THREE.AmbientLight(0xffffff,0.9));
+scene.add(new THREE.HemisphereLight(0xf8fafc,0x475569,0.85));
 const sun=new THREE.DirectionalLight(0xfff1cc,1.2);
 sun.position.set(-30,50,20);
-sun.castShadow=true;
-sun.shadow.camera.left=-50;
-sun.shadow.camera.right=50;
-sun.shadow.camera.top=50;
-sun.shadow.camera.bottom=-50;
+if(window.YEP3D){
+  YEP3D.bindAutoQuality(renderer,sun,55);
+}else{
+  sun.castShadow=true;
+  sun.shadow.camera.left=-50;
+  sun.shadow.camera.right=50;
+  sun.shadow.camera.top=50;
+  sun.shadow.camera.bottom=-50;
+}
 scene.add(sun);
+const yepConfetti=window.YEP3D?YEP3D.createInstancedConfetti(scene,220):null;
+let _lastTs=0;
 
 /* ================= FLOOR ================= */
+const officeFloorTex=window.YEP3D?YEP3D.getProceduralTexture('office',{repeat:[24,24],base:'#1e293b',line:'rgba(56,189,248,0.22)'}):null;
 const floor=new THREE.Mesh(
   new THREE.PlaneGeometry(300,300),
-  new THREE.MeshStandardMaterial({color:0x808080})
+  new THREE.MeshStandardMaterial({color:0x273549,map:officeFloorTex,roughness:0.55,metalness:0.18})
 );
 floor.rotation.x=-Math.PI/2;
 floor.receiveShadow=true;
 scene.add(floor);
+if(window.YEP3D){
+  YEP3D.createSkyDome(scene,'office');
+  YEP3D.addStageRing(scene,26,0x22d3ee,0.12);
+}
 
 /* ================= OFFICE COLUMNS ================= */
 const columnMaterial=new THREE.MeshStandardMaterial({color:0xb0b0b0});
@@ -477,138 +499,62 @@ function createTextSprite(text,bgColor,textColor){
   if(!textColor) textColor='#0b1020';
   
   const canvas=document.createElement('canvas');
-  const context=canvas.getContext('2d');
-  canvas.width=1024;
-  canvas.height=256;
-  
-  context.fillStyle=bgColor;
-  context.fillRect(0,0,canvas.width,canvas.height);
-  
-  context.font='bold 96px Arial';
-  context.fillStyle=textColor;
-  context.textAlign='center';
-  context.textBaseline='middle';
-  context.fillText(text,512,128);
-  
-  const texture=new THREE.Texture(canvas);
-  texture.needsUpdate=true;
-  
-  const spriteMaterial=new THREE.SpriteMaterial({map:texture});
-  const sprite=new THREE.Sprite(spriteMaterial);
-  sprite.scale.set(6,1.5,1);
-  
+  canvas.width=512;
+  canvas.height=128;
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.encoding=THREE.sRGBEncoding;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,fog:false,depthTest:false}));
+  sprite.renderOrder=999;
+  sprite.scale.set(5.0,1.25,1);
+  updateTextSprite(sprite,text,bgColor,textColor);
   return sprite;
 }
 
 function updateTextSprite(sprite,text,bgColor,textColor){
-  if(!bgColor) bgColor='rgba(255,255,255,0.95)';
-  if(!textColor) textColor='#0b1020';
-  
   const canvas=sprite.material.map.image;
-  const context=canvas.getContext('2d');
-  
-  context.fillStyle=bgColor;
-  context.fillRect(0,0,canvas.width,canvas.height);
-  
-  context.font='bold 96px Arial';
-  context.fillStyle=textColor;
-  context.textAlign='center';
-  context.textBaseline='middle';
-  context.fillText(text,512,128);
-  
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const isAccent = bgColor && bgColor !== 'rgba(255,255,255,0.95)';
+  ctx.fillStyle = isAccent ? bgColor : '#0b1120';
+  ctx.strokeStyle = isAccent ? '#ffffff' : '#22d3ee';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(10,10,canvas.width-20,canvas.height-20,44);
+  else ctx.rect(10,10,canvas.width-20,canvas.height-20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font='900 44px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = isAccent ? (textColor || '#ffffff') : '#ffffff';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  const s=String(text||'');
+  ctx.fillText(s.length>18?s.slice(0,17)+'…':s, canvas.width/2, canvas.height/2+2);
   sprite.material.map.needsUpdate=true;
 }
 
 /* ================= CREATE PERSON MODEL ================= */
+const EMP_COLORS = [0x38bdf8, 0x34d399, 0xa855f7, 0xfbbf24, 0xf43f5e, 0x22d3ee, 0xf97316];
+let _empIdx = 0;
 function createPersonModel(isGuard=false){
-  const group=new THREE.Group();
-  
-  const bodyColor=isGuard?0x1f2937:0x3b82f6;
-  
-  // Body
-  const body=new THREE.Mesh(
-    new THREE.BoxGeometry(0.6,0.8,0.4),
-    new THREE.MeshStandardMaterial({color:bodyColor})
-  );
-  body.position.y=0.9;
-  body.castShadow=true;
-  group.add(body);
-  
-  // Head
-  const head=new THREE.Mesh(
-    new THREE.SphereGeometry(0.25,8,8),
-    new THREE.MeshStandardMaterial({color:0xffdbac})
-  );
-  head.position.y=1.5;
-  head.castShadow=true;
-  group.add(head);
-  
-  if(isGuard){
-    // Police hat (cone on top)
-    const hatBase=new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28,0.28,0.08,8),
-      new THREE.MeshStandardMaterial({color:0x1e40af})
-    );
-    hatBase.position.y=1.78;
-    hatBase.castShadow=true;
-    group.add(hatBase);
-    
-    const hatTop=new THREE.Mesh(
-      new THREE.ConeGeometry(0.2,0.3,8),
-      new THREE.MeshStandardMaterial({color:0x1e40af})
-    );
-    hatTop.position.y=2.05;
-    hatTop.castShadow=true;
-    group.add(hatTop);
-    
-    // Badge on body
-    const badge=new THREE.Mesh(
-      new THREE.CircleGeometry(0.1,8),
-      new THREE.MeshStandardMaterial({
-        color:0xffd700,
-        emissive:0xffa500,
-        emissiveIntensity:0.5
-      })
-    );
-    badge.position.set(0,1.2,0.21);
-    group.add(badge);
+  if(window.YEP3D){
+    if(isGuard){
+      return YEP3D.createGLBActor('soldier',{
+        color: 0x0ea5e9,
+        scale: 0.88,
+        clip: 'Walk',
+        forceAnimate: true,
+        animSpeed: 1.35,
+      });
+    }
+    const c = EMP_COLORS[(_empIdx++) % EMP_COLORS.length];
+    return YEP3D.createGLBActor('human',{
+      color: c,
+      scale: 0.78,
+      animSpeed: 0.65,
+    });
   }
-  
-  // Arms
-  const armL=new THREE.Mesh(
-    new THREE.BoxGeometry(0.15,0.6,0.15),
-    new THREE.MeshStandardMaterial({color:bodyColor})
-  );
-  armL.position.set(-0.35,0.7,0);
-  armL.castShadow=true;
-  group.add(armL);
-  
-  const armR=new THREE.Mesh(
-    new THREE.BoxGeometry(0.15,0.6,0.15),
-    new THREE.MeshStandardMaterial({color:bodyColor})
-  );
-  armR.position.set(0.35,0.7,0);
-  armR.castShadow=true;
-  group.add(armR);
-  
-  // Legs
-  const legL=new THREE.Mesh(
-    new THREE.BoxGeometry(0.2,0.5,0.2),
-    new THREE.MeshStandardMaterial({color:0x1e3a8a})
-  );
-  legL.position.set(-0.2,0.25,0);
-  legL.castShadow=true;
-  group.add(legL);
-  
-  const legR=new THREE.Mesh(
-    new THREE.BoxGeometry(0.2,0.5,0.2),
-    new THREE.MeshStandardMaterial({color:0x1e3a8a})
-  );
-  legR.position.set(0.2,0.25,0);
-  legR.castShadow=true;
-  group.add(legR);
-  
-  return group;
+  return new THREE.Group();
 }
 
 /* ================= CREATE COMPUTER SETUP ================= */
@@ -742,10 +688,25 @@ function buildOffice(count){
     scene.add(label);
     labels.push(label);
   }
+
+  // Guarantee at least targetViolations employees have violations so patrol NEVER loops infinitely!
+  let vCount = employeeStates.filter(s => s === 'violating').length;
+  if (vCount < targetViolations) {
+    const cleanIndices = employeeStates.map((s, idx) => s === 'working' ? idx : -1).filter(idx => idx >= 0);
+    for (let i = cleanIndices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cleanIndices[i], cleanIndices[j]] = [cleanIndices[j], cleanIndices[i]];
+    }
+    for (let k = 0; k < Math.min(targetViolations - vCount, cleanIndices.length); k++) {
+      const idx = cleanIndices[k];
+      employeeStates[idx] = 'violating';
+      employeeViolations[idx] = getWeightedRandomViolation();
+    }
+  }
   
-  // Create security guard (3x bigger)
+  // Create security guard (Soldier 2.1x bigger)
   securityGuard=createPersonModel(true);
-  securityGuard.scale.set(3,3,3);
+  securityGuard.scale.set(2.1,2.1,2.1);
   securityGuard.position.set(0,0.05,0);
   scene.add(securityGuard);
   
@@ -774,9 +735,12 @@ function startGame(){
     return;
   }
   
-  targetViolations=parseInt(document.getElementById("targetViolations").value)||3;
-  checkInterval=parseInt(document.getElementById("checkInterval").value)||2;
-  noViolationRate=parseInt(document.getElementById("noViolationRate").value)||75;
+  const parsedTarget = parseInt(document.getElementById("targetViolations").value, 10);
+  const parsedInterval = parseInt(document.getElementById("checkInterval").value, 10);
+  const parsedNoViol = parseInt(document.getElementById("noViolationRate").value, 10);
+  targetViolations = Math.max(1, Number.isNaN(parsedTarget) ? 3 : parsedTarget);
+  checkInterval = Math.max(1, Number.isNaN(parsedInterval) ? 2 : parsedInterval);
+  noViolationRate = Number.isNaN(parsedNoViol) ? 75 : parsedNoViol;
   
   // Validate no violation rate
   if(noViolationRate<0) noViolationRate=0;
@@ -958,6 +922,10 @@ function showFinalReport(){
   // Stop music and play victory music
   stopMusic();
   playVictoryMusic();
+  if(yepConfetti)yepConfetti.burst({x:0,y:10,z:0},200,18);
+  if(window.YEP&&Array.isArray(caughtViolations)&&caughtViolations.length){
+    YEP.recordWinners(caughtViolations.map(item=>item.name),'IT Security Patrol 3D');
+  }
   
   const popup=document.getElementById("popupOverlay");
   const popupDiv=document.getElementById("popup");
@@ -1142,6 +1110,12 @@ function updateCamera(){
 /* ================= ANIMATION LOOP ================= */
 function animate(){
   requestAnimationFrame(animate);
+  if(document.hidden)return;
+  const _now=performance.now();
+  const _dt=Math.min((_now-(_lastTs||_now))/1000,0.05);
+  _lastTs=_now;
+  if(yepConfetti)yepConfetti.update(_dt);
+  if(window.YEP3D)YEP3D.updateMixers(_dt);
   updateSecurity();
   updateCamera();
   renderer.render(scene,camera);
@@ -1203,6 +1177,15 @@ window.addEventListener("resize",()=>{
   renderer.setSize(innerWidth,innerHeight);
 });
 
+if(window.YEP3D)YEP3D.preloadModels(['soldier','human']);
+if(window.YEP){
+  YEP.bindSetupTextarea('#players');
+  YEP.mountStageHud({position:'bottom-right'});
+}
+window.addEventListener('beforeunload',()=>{
+  if(window.YEP3D)YEP3D.disposeObject(scene);
+  renderer.dispose();
+});
 console.log("IT Security Patrol ready! Start game to enable WASD movement. Drag to rotate, scroll to zoom");
 </script>
 </body>

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔮 Thả Bi Bắt Giải — YEP Neon Plinko Drop</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(34, 211, 238, 0.14), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(167, 139, 250, 0.16), transparent 55%),
+        linear-gradient(160deg, #050817 0%, #100926 60%, #070b1d 100%);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 18px;
+      min-height: 100vh;
+      padding: 16px 18px 72px;
+      max-width: 1460px;
+      margin: 0 auto;
+    }
+
+    .arena-wrap {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      background: rgba(8, 12, 30, 0.85);
+      border: 1.5px solid rgba(34, 211, 238, 0.32);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(34, 211, 238, 0.08);
+      min-height: 580px;
+      height: calc(100vh - 96px);
+    }
+
+    #plinkoCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .arena-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 22px;
+      border-radius: 999px;
+      background: rgba(9, 13, 32, 0.86);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fef08a;
+      font-size: 14px;
+      font-weight: 900;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .panel {
+      background: rgba(13, 17, 38, 0.86);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      border-radius: 24px;
+      padding: 18px;
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      align-self: start;
+    }
+
+    .panel h1 {
+      font-size: 20px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #67e8f9, #a78bfa, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(226, 232, 240, 0.72);
+      margin-bottom: 5px;
+    }
+
+    .field input, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 9, 22, 0.85);
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    textarea { min-height: 135px; resize: vertical; font-weight: 600; line-height: 1.45; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #22d3ee, #8b5cf6, #fbbf24);
+      color: #090d1f;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.3);
+      transition: transform 0.15s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-sec {
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-sec:hover { border-color: #22d3ee; background: rgba(34, 211, 238, 0.16); }
+
+    .winners-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .win-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(34, 211, 238, 0.1));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 13px;
+      font-weight: 800;
+      color: #fef08a;
+    }
+
+    /* Winner modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(4, 6, 18, 0.8);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      text-align: center;
+      padding: 32px 26px;
+      border-radius: 28px;
+      background: radial-gradient(circle at top, #1b1745, #0a0f24 72%);
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 60px rgba(34, 211, 238, 0.35);
+    }
+
+    .modal-winners {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 18px 0 24px;
+    }
+
+    .modal-pill {
+      padding: 10px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(251, 113, 133, 0.2));
+      border: 1.5px solid #fbbf24;
+      color: #fef08a;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .arena-wrap { height: 64vh; min-height: 440px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <div class="arena-wrap">
+    <div class="arena-banner" id="arenaBanner">🔮 Thả Bi Bắt Giải · Bi rơi vào ô 🏆 JACKPOT sẽ thắng!</div>
+    <canvas id="plinkoCanvas"></canvas>
+  </div>
+
+  <aside class="panel">
+    <h1>🔮 Thả Bi Bắt Giải (Plinko)</h1>
+
+    <div class="row-2">
+      <div class="field">
+        <label for="winnerTarget">Số người thắng (1–10)</label>
+        <input type="number" id="winnerTarget" min="1" max="10" value="3" />
+      </div>
+      <div class="field">
+        <label for="dropSpeed">Tốc độ thả bi</label>
+        <input type="number" id="dropSpeed" min="1" max="3" step="0.5" value="1.5" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="playerInput">Danh sách người chơi / số báo danh</label>
+      <textarea id="playerInput"></textarea>
+    </div>
+
+    <button type="button" class="btn-primary" id="startBtn">🚀 THẢ BI NGAY!</button>
+    <div class="row-2">
+      <button type="button" class="btn-sec" id="resetBtn">↺ Dọn bàn</button>
+      <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc</button>
+    </div>
+
+    <div>
+      <div style="font-size:12px;font-weight:800;color:#67e8f9;margin-bottom:6px;">
+        🏆 Người chạm Jackpot (<span id="foundCount">0</span>/<span id="targetCountSpan">3</span>)
+      </div>
+      <div class="winners-box" id="winnersBox"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="modal" id="resultModal">
+  <div class="modal-box">
+    <div style="font-size:56px;">🏆</div>
+    <div style="font-size:13px;letter-spacing:2px;color:#67e8f9;font-weight:800;margin-top:6px;">CHÚC MỪNG CÁC CHỦ NHÂN JACKPOT</div>
+    <div class="modal-winners" id="modalWinners"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="playAgainBtn">✅ Loại người thắng &amp; Chơi vòng mới</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared/yep-core.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const COLORS = ['#fbbf24', '#fb7185', '#22d3ee', '#34d399', '#a78bfa', '#f97316', '#f472b6', '#38bdf8'];
+  const canvas = document.getElementById('plinkoCanvas');
+  const ctx = canvas.getContext('2d');
+  const playerInput = document.getElementById('playerInput');
+  const winnerTargetInput = document.getElementById('winnerTarget');
+  const arenaBanner = document.getElementById('arenaBanner');
+  const winnersBox = document.getElementById('winnersBox');
+  const foundCountEl = document.getElementById('foundCount');
+  const targetCountSpan = document.getElementById('targetCountSpan');
+  const startBtn = document.getElementById('startBtn');
+  const resultModal = document.getElementById('resultModal');
+  const modalWinners = document.getElementById('modalWinners');
+
+  const bgm = YEP.createBgmPlayer(1);
+  YEP.bindSetupTextarea(playerInput);
+  if (!YEP.parseNameLines(playerInput.value).length) {
+    playerInput.value = YEP.getActivePlayers().join('\n');
+  }
+
+  let W = 800, H = 640, dpr = 1;
+  let pegs = [];
+  let slots = [];
+  let balls = [];
+  let sparks = [];
+  let winners = [];
+  let running = false;
+  let targetWinners = 3;
+  let lastPegSoundTs = 0;
+
+  function buildBoard() {
+    pegs = [];
+    slots = [];
+    const padX = Math.max(46, W * 0.08);
+    const topY = 86;
+    const bottomY = H - 78;
+    const rows = 10;
+    const usableW = W - padX * 2;
+    const rowGap = (bottomY - topY - 40) / rows;
+    const colsBase = Math.max(9, Math.min(15, Math.floor(usableW / 54)));
+    const colGap = usableW / colsBase;
+
+    for (let r = 0; r < rows; r++) {
+      const odd = r % 2 === 1;
+      const cols = odd ? colsBase : colsBase + 1;
+      const startX = odd ? padX + colGap * 0.5 : padX;
+      const y = topY + 24 + r * rowGap;
+      for (let c = 0; c < cols; c++) {
+        pegs.push({
+          x: startX + c * colGap,
+          y,
+          r: Math.max(4.5, Math.min(7, usableW / 120)),
+          glow: 0,
+        });
+      }
+    }
+
+    // 7 bottom slots: center (3) and two side golden slots (1, 5) are JACKPOT!
+    const slotCount = 7;
+    const slotW = (W - 28) / slotCount;
+    for (let i = 0; i < slotCount; i++) {
+      const isJackpot = i === 3 || i === 1 || i === 5;
+      slots.push({
+        x: 14 + i * slotW,
+        w: slotW,
+        y: bottomY,
+        h: H - bottomY - 12,
+        isJackpot,
+        label: isJackpot ? '🏆 WIN' : '↺ THỬ LẠI',
+        flash: 0,
+      });
+    }
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const q = YEP.getQuality();
+    dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
+    W = Math.max(320, Math.floor(rect.width));
+    H = Math.max(440, Math.floor(rect.height));
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildBoard();
+  }
+
+  function spawnSpark(x, y, color, count) {
+    const n = Math.max(2, Math.round((count || 6) * YEP.getQuality().particles));
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 190;
+      sparks.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 40,
+        color,
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.4,
+        r: 2 + Math.random() * 2.5,
+      });
+    }
+  }
+
+  function startDrop() {
+    const all = YEP.parseNameLines(playerInput.value);
+    if (all.length < 2) {
+      YEP.toast('⚠️ Cần ít nhất 2 người chơi!');
+      return;
+    }
+    bgm.start();
+    targetWinners = Math.max(1, Math.min(10, Number(winnerTargetInput.value) || 3, all.length));
+    targetCountSpan.textContent = String(targetWinners);
+    foundCountEl.textContent = '0';
+    winners = [];
+    winnersBox.innerHTML = '';
+    balls = [];
+    sparks = [];
+    running = true;
+    startBtn.disabled = true;
+    playerInput.disabled = true;
+
+    // Shuffle and cap simultaneous balls to 150 for crisp visuals
+    const shuffled = all.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const active = shuffled.slice(0, 150);
+    const ballR = active.length > 70 ? 9.5 : active.length > 30 ? 12 : 14.5;
+
+    active.forEach((name, idx) => {
+      const shortLabel = name.length > 8 ? name.slice(-4) : name;
+      balls.push({
+        name,
+        shortLabel,
+        x: W * 0.16 + Math.random() * (W * 0.68),
+        y: 36 - (idx % 12) * 18 - Math.floor(idx / 12) * 26,
+        vx: (Math.random() - 0.5) * 90,
+        vy: 15 + Math.random() * 35,
+        r: ballR,
+        color: COLORS[idx % COLORS.length],
+        delay: idx * 0.035,
+        won: false,
+      });
+    });
+
+    arenaBanner.textContent = `🚀 Đang thả ${active.length} viên bi · Đang tìm ${targetWinners} người chạm ô WIN!`;
+  }
+
+  function onWinnerFound(ball, slot) {
+    ball.won = true;
+    slot.flash = 1;
+    winners.push(ball.name);
+    foundCountEl.textContent = String(winners.length);
+    YEP.playSfx('win');
+    spawnSpark(ball.x, slot.y, '#fde047', 26);
+
+    const row = document.createElement('div');
+    row.className = 'win-row';
+    row.innerHTML = `<span>#${winners.length} · ${ball.name}</span><span>🏆 WIN</span>`;
+    winnersBox.appendChild(row);
+    arenaBanner.textContent = `🎉 ${ball.name} đã chạm ô JACKPOT! (${winners.length}/${targetWinners})`;
+
+    if (winners.length >= targetWinners) {
+      running = false;
+      startBtn.disabled = false;
+      playerInput.disabled = false;
+      YEP.recordWinners(winners, 'Thả Bi Bắt Giải (Plinko)');
+      modalWinners.innerHTML = winners
+        .map((w, i) => `<div class="modal-pill">#${i + 1} · ${w}</div>`)
+        .join('');
+      setTimeout(() => resultModal.classList.add('open'), 650);
+    }
+  }
+
+  function stepPhysics(dt) {
+    const speedMult = Number(document.getElementById('dropSpeed').value) || 1.5;
+    const g = 520 * speedMult;
+    const bottomY = H - 78;
+
+    for (let i = 0; i < pegs.length; i++) {
+      if (pegs[i].glow > 0) pegs[i].glow = Math.max(0, pegs[i].glow - dt * 2.8);
+    }
+    for (let i = 0; i < slots.length; i++) {
+      if (slots[i].flash > 0) slots[i].flash = Math.max(0, slots[i].flash - dt * 2.0);
+    }
+
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      if (b.won) continue;
+      if (b.delay > 0) {
+        b.delay -= dt;
+        continue;
+      }
+
+      b.vy += g * dt;
+      b.vx *= 1 - 0.15 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      // Side walls
+      if (b.x < 16 + b.r) { b.x = 16 + b.r; b.vx = Math.abs(b.vx) * 0.72 + 20; }
+      if (b.x > W - 16 - b.r) { b.x = W - 16 - b.r; b.vx = -Math.abs(b.vx) * 0.72 - 20; }
+
+      // Peg collisions
+      for (let p = 0; p < pegs.length; p++) {
+        const peg = pegs[p];
+        const dx = b.x - peg.x;
+        const dy = b.y - peg.y;
+        const minD = b.r + peg.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < minD * minD && d2 > 0.0001) {
+          const dist = Math.sqrt(d2);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          b.x = peg.x + nx * minD;
+          b.y = peg.y + ny * minD;
+          const dot = b.vx * nx + b.vy * ny;
+          if (dot < 0) {
+            b.vx = (b.vx - 1.65 * dot * nx) + (Math.random() - 0.5) * 48;
+            b.vy = (b.vy - 1.55 * dot * ny) * 0.85;
+          }
+          peg.glow = 1;
+          const now = performance.now();
+          if (now - lastPegSoundTs > 55) {
+            lastPegSoundTs = now;
+            YEP.playSfx('peg');
+          }
+          spawnSpark(peg.x, peg.y, '#67e8f9', 3);
+        }
+      }
+
+      // Bottom slots check
+      if (b.y >= bottomY - b.r * 0.3) {
+        const slotIdx = Math.max(0, Math.min(slots.length - 1, Math.floor((b.x - 14) / slots[0].w)));
+        const slot = slots[slotIdx];
+        if (running && slot && slot.isJackpot) {
+          onWinnerFound(b, slot);
+          balls.splice(i, 1);
+        } else if (running) {
+          // Recycle back to top chute with guaranteed horizontal spread (prevents vertical column lock)
+          b.x = W * 0.14 + Math.random() * (W * 0.72);
+          b.y = 42;
+          b.vx = (Math.random() < 0.5 ? -1 : 1) * (55 + Math.random() * 95);
+          b.vy = 22;
+        } else {
+          balls.splice(i, 1);
+        }
+      }
+    }
+
+    // Sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life += dt;
+      if (s.life >= s.maxLife) { sparks.splice(i, 1); continue; }
+      s.vy += 320 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle neon grid backdrop
+    ctx.strokeStyle = 'rgba(56,189,248,0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 44) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 44) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Draw slots
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      ctx.save();
+      if (s.isJackpot) {
+        const g = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+        g.addColorStop(0, s.flash > 0 ? 'rgba(254,240,138,0.85)' : 'rgba(251,191,36,0.34)');
+        g.addColorStop(1, 'rgba(217,119,6,0.12)');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = '#fbbf24';
+      } else {
+        ctx.fillStyle = 'rgba(30,41,59,0.5)';
+        ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(s.x + 3, s.y, s.w - 6, s.h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = s.isJackpot ? '#fef08a' : 'rgba(226,232,240,0.55)';
+      ctx.font = '800 12px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s.label, s.x + s.w / 2, s.y + s.h / 2);
+      ctx.restore();
+    }
+
+    // Draw pegs
+    for (let i = 0; i < pegs.length; i++) {
+      const p = pegs[i];
+      if (p.glow > 0.05) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 7 * p.glow, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(34,211,238,${0.32 * p.glow})`;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.glow > 0.2 ? '#fef08a' : '#cbd5e1';
+      ctx.fill();
+    }
+
+    // Draw balls
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b.delay > 0) continue;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = b.color;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.stroke();
+
+      // Label inside orb
+      ctx.fillStyle = '#090d1f';
+      ctx.font = `900 ${Math.max(8, Math.floor(b.r * 0.72))}px "Be Vietnam Pro", sans-serif`;
+      ctx.fillText(b.shortLabel, b.x, b.y + 0.5);
+    }
+
+    // Sparks
+    for (let i = 0; i < sparks.length; i++) {
+      const s = sparks[i];
+      ctx.globalAlpha = Math.max(0, 1 - s.life / s.maxLife);
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  startBtn.addEventListener('click', startDrop);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    running = false;
+    startBtn.disabled = false;
+    playerInput.disabled = false;
+    balls = [];
+    sparks = [];
+    winners = [];
+    winnersBox.innerHTML = '';
+    foundCountEl.textContent = '0';
+    arenaBanner.textContent = '🔮 Sẵn sàng thả bi mới!';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => {
+    bgm.nextTrack();
+    bgm.start();
+    YEP.toast('🎵 Đã chuyển nhạc nền');
+  });
+
+  document.getElementById('playAgainBtn').addEventListener('click', () => {
+    resultModal.classList.remove('open');
+    const wonSet = new Set(winners);
+    const remaining = YEP.parseNameLines(playerInput.value).filter((n) => !wonSet.has(n));
+    if (remaining.length >= 2) {
+      playerInput.value = remaining.join('\n');
+      playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    arenaBanner.textContent = `🔮 Còn ${remaining.length} người · Bấm THẢ BI NGAY cho vòng tiếp theo!`;
+  });
+  document.getElementById('closeModalBtn').addEventListener('click', () => resultModal.classList.remove('open'));
+
+  YEP.mountStageHud({ position: 'bottom-left', onQualityChange: resize });
+  window.addEventListener('resize', resize);
+  resize();
+
+  const loop = YEP.createSafeLoop((dt) => {
+    // 2 substeps for rock-solid collision stability
+    stepPhysics(dt * 0.5);
+    stepPhysics(dt * 0.5);
+    draw();
+  });
+  loop.start();
+})();
+</script>
+</body>
+</html>
