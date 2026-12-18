@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🦜 Đua Chim Thiên Đường 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1e1038; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 24px; border-radius: 999px; background: rgba(24, 12, 46, 0.88);
+      border: 2px solid rgba(251, 113, 133, 0.7); backdrop-filter: blur(12px);
+      font-size: 16px; font-weight: 900; color: #fde68a; white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(20, 10, 42, 0.9); color: #fde68a; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sidebar {
+      position: fixed; top: 56px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 16px; border-radius: 22px; background: rgba(18, 10, 38, 0.92);
+      border: 1px solid rgba(251, 113, 133, 0.35); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 11px; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 900; background: linear-gradient(120deg, #fb7185, #fde047, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: rgba(226, 232, 240, 0.78); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 6, 22, 0.88); color: #fff; font: inherit; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .field textarea { height: 150px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #fb7185, #fbbf24); color: #0f172a;
+      font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 10px 26px rgba(251, 113, 133, 0.42);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .leader-box {
+      position: fixed; top: 68px; left: 16px; width: 248px; z-index: 25;
+      padding: 12px 14px; border-radius: 16px; background: rgba(18, 10, 38, 0.88);
+      border: 1.5px solid rgba(251, 113, 133, 0.55); backdrop-filter: blur(10px); display: none;
+    }
+    .leader-box h3 { font-size: 13px; font-weight: 900; color: #fda4af; margin-bottom: 8px; }
+    .leader-row { font-size: 12px; font-weight: 700; padding: 3px 0; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .leader-row:first-of-type { color: #fde047; font-weight: 900; }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(12, 5, 26, 0.8); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(520px, 94vw); padding: 32px 26px; border-radius: 28px; text-align: center;
+      background: linear-gradient(160deg, #1e1038, #2e1065); border: 2px solid #fbbf24;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.7), 0 0 50px rgba(251, 113, 133, 0.4);
+    }
+    .win-name {
+      margin: 14px 0 22px; font-size: clamp(1.6rem, 4vw, 2.5rem); font-weight: 900;
+      background: linear-gradient(120deg, #fff, #fde047, #fb7185); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      word-break: break-word;
+    }
+
+    /* Minimalist Dark Obsidian UI & Enlarged Controls */
+    .top-banner {
+      padding: 10px 22px; border-radius: 12px;
+      background: rgba(9, 12, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc; font-size: 15px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .panel-toggle {
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font-size: 13.5px; font-weight: 700; transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      top: 64px; padding: 18px; border-radius: 18px;
+      background: rgba(9, 12, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); gap: 12px;
+    }
+    .sidebar h1 {
+      font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+      background: none; -webkit-background-clip: initial; -webkit-text-fill-color: #f8fafc; color: #f8fafc;
+    }
+    .field label { font-size: 12.5px; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 13.5px;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .field textarea { height: 122px; }
+    .btn-primary {
+      min-height: 52px; padding: 14px 20px; border-radius: 12px;
+      font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 14px; font-weight: 700; transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .leader-box {
+      border-radius: 14px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .prog-wrap {
+      height: 12px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .modal-card {
+      border-radius: 22px; background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🦜 Đua Chim Thiên Đường 3D · Vượt vòng mây đoạt Vương Miện!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<div class="leader-box" id="leaderBox">
+  <h3 id="leaderTitle">🏆 Top 8 Chim Dẫn Đầu</h3>
+  <div id="leaderRows"></div>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🦜 Đua Chim Thiên Đường</h1>
+  <div class="field">
+    <label for="raceDuration">⏱️ Thời gian bay (giây)</label>
+    <input type="number" id="raceDuration" min="8" max="90" value="20" />
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🦜 CẤT CÁNH ĐUA NGAY!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:64px;">🦜👑</div>
+    <div style="font-size:13px;font-weight:900;letter-spacing:2px;color:#fde68a;margin-top:6px;">CHÚA TỂ BẦU TRỜI ĐOẠT VƯƠNG MIỆN</div>
+    <div class="win-name" id="winNameEl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Bay tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const leaderBox = document.getElementById('leaderBox');
+  const leaderTitle = document.getElementById('leaderTitle');
+  const leaderRows = document.getElementById('leaderRows');
+  const winModal = document.getElementById('winModal');
+  const winNameEl = document.getElementById('winNameEl');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x3b1d5a, 140, 620);
+  const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.2, 1800);
+  camera.position.set(0, 22, 34);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xfde68a, 0.75));
+  const sun = new THREE.DirectionalLight(0xfdba74, 1.4);
+  sun.position.set(50, 80, 60);
+  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xf472b6, 0x312e81, 0.7));
+
+  const skyDome = YEP3D.createSkyDome(scene, 'sunset');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  const TRACK_LEN = 420;
+  // Fluffy sunset clouds (InstancedMesh -> 1 draw call!)
+  const cloudGeo = new THREE.SphereGeometry(5.5, 10, 8);
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.9, transparent: true, opacity: 0.78 });
+  const cloudInst = new THREE.InstancedMesh(cloudGeo, cloudMat, 90);
+  const cd = new THREE.Object3D();
+  for (let i = 0; i < 90; i++) {
+    cd.position.set((Math.random() - 0.5) * 200, -14 + Math.random() * 14, 40 - Math.random() * (TRACK_LEN + 120));
+    cd.scale.set(1.2 + Math.random() * 1.8, 0.55 + Math.random() * 0.4, 1.0 + Math.random() * 1.4);
+    cd.updateMatrix();
+    cloudInst.setMatrixAt(i, cd.matrix);
+  }
+  cloudInst.instanceMatrix.needsUpdate = true;
+  scene.add(cloudInst);
+
+  // Glowing Neon Boost Sky Rings along the course
+  const skyRings = [];
+  const ringColors = [0x22d3ee, 0xfbbf24, 0xf472b6, 0x34d399, 0xa855f7];
+  for (let i = 1; i <= 7; i++) {
+    const r = new THREE.Mesh(
+      new THREE.TorusGeometry(22, 0.65, 12, 48),
+      new THREE.MeshBasicMaterial({ color: ringColors[i % ringColors.length] })
+    );
+    r.position.set(0, 12, -i * (TRACK_LEN / 8));
+    scene.add(r);
+    skyRings.push(r);
+  }
+
+  // Floating Golden Crown Finish Island
+  const crownGroup = new THREE.Group();
+  const island = new THREE.Mesh(new THREE.CylinderGeometry(16, 8, 5, 18), new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.5 }));
+  island.position.y = 2;
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.9, 12, 32), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.15 }));
+  crownRing.rotation.x = Math.PI / 2;
+  crownRing.position.y = 12;
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(3.4, 0), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.7, metalness: 0.7, roughness: 0.1 }));
+  gem.position.y = 16;
+  crownGroup.add(island, crownRing, gem);
+  crownGroup.position.set(0, 0, -TRACK_LEN);
+  scene.add(crownGroup);
+
+  const BIRD_COLS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
+  let birds = [];
+  let state = 'IDLE';
+  let raceDur = 20;
+  let startTime = 0;
+  let winnerBird = null;
+  let uiTick = 0;
+
+  YEP3D.preloadModels(['parrot', 'stork']);
+
+  function clearBirds() {
+    birds.forEach((b) => scene.remove(b.mesh));
+    birds = [];
+    YEP3D.clearMixers();
+  }
+
+  function startRace() {
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    clearBirds();
+    bgm.start();
+    YEP.playSfx('start');
+
+    raceDur = Math.max(8, Math.min(90, Number(document.getElementById('raceDuration').value) || 20));
+    const total = names.length;
+    const luckyIdx = Math.floor(Math.random() * total);
+
+    names.forEach((name, i) => {
+      const colHex = BIRD_COLS[i % BIRD_COLS.length];
+      const modelKey = i % 2 === 0 ? 'parrot' : 'stork';
+      const useReal = total <= 48 || i < 32 || i === luckyIdx;
+      const mesh = YEP3D.createGLBActor(modelKey, {
+        color: colHex,
+        scale: 1.15,
+        shadow: false,
+        animSpeed: 1.5 + (i % 4) * 0.15,
+        forceGLB: useReal,
+        crowdTotal: total,
+      });
+      const angle = (i / Math.max(1, Math.min(28, total))) * Math.PI * 2;
+      const rad = 4 + (i % 16) * 0.95;
+      const x = Math.cos(angle) * rad * 1.4;
+      const y = 8 + Math.sin(angle) * rad * 0.65;
+      const z = 6 + Math.floor(i / 28) * 5;
+      mesh.rotation.y = Math.PI; // face -Z
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+
+      birds.push({
+        name, mesh, x, y, z,
+        colorHex: '#' + colHex.toString(16).padStart(6, '0'),
+        baseSpeed: (TRACK_LEN / raceDur) * (0.86 + Math.random() * 0.24),
+        phase: Math.random() * Math.PI * 2,
+        boostUntil: 0,
+        isLucky: i === luckyIdx,
+      });
+    });
+
+    winnerBird = null;
+    state = 'RACING';
+    startTime = performance.now();
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    leaderBox.style.display = 'block';
+    topBanner.textContent = `🦜 ${total} cánh chim đang lao qua tầng mây!`;
+  }
+
+  function finishRace(winner) {
+    if (state !== 'RACING') return;
+    state = 'DONE';
+    winnerBird = winner;
+    startBtn.disabled = false;
+    YEP.playSfx('win');
+    confetti.burst({ x: 0, y: 18, z: -TRACK_LEN }, 260, 24);
+    YEP.recordWinners(winner.name, 'Đua Chim Thiên Đường 3D');
+    topBanner.textContent = `👑 ĐOẠT VƯƠNG MIỆN: ${winner.name}!`;
+    winNameEl.textContent = winner.name;
+    setTimeout(() => winModal.classList.add('open'), 800);
+  }
+
+  startBtn.addEventListener('click', startRace);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    playerInput.value = YEP.getActivePlayers().join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startRace();
+  });
+
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    gem.rotation.y += dt * 2.2;
+    crownRing.rotation.z += dt * 1.4;
+    skyRings.forEach((r, idx) => { r.rotation.z = t * (idx % 2 ? 0.8 : -0.8); });
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    if (state === 'RACING' && birds.length) {
+      const elapsed = (performance.now() - startTime) / 1000;
+      const pct = Math.min(1, elapsed / raceDur);
+      const rem = Math.max(0, Math.ceil(raceDur - elapsed));
+      let leader = birds[0];
+
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        if (Math.random() < 0.009) b.boostUntil = t + 1.4;
+        let spd = b.baseSpeed * (0.88 + Math.sin(t * 2.6 + b.phase) * 0.16);
+        if (t < b.boostUntil) spd *= 1.38;
+        if (b.isLucky && pct > 0.6) {
+          const needed = (b.z - (-TRACK_LEN + 6)) / Math.max(0.35, raceDur - elapsed);
+          spd = Math.max(spd, needed * 1.07);
+        } else if (!b.isLucky && b.z < -TRACK_LEN + 14 && pct < 0.98) {
+          spd *= 0.42;
+        }
+        b.z -= spd * dt;
+        const bobY = b.y + Math.sin(t * 4.5 + b.phase) * 1.1;
+        b.mesh.position.set(b.x + Math.sin(t * 1.8 + b.phase) * 1.5, bobY, b.z);
+        if (b.mesh.userData.wingL) {
+          const fl = Math.sin(t * 16 + b.phase) * 0.7;
+          b.mesh.userData.wingL.rotation.z = fl;
+          b.mesh.userData.wingR.rotation.z = -fl;
+        }
+        if (b.z < leader.z) leader = b;
+      }
+
+      topBanner.textContent = `🦜 Dẫn đầu: ${leader.name} · ⏱️ ${rem}s`;
+      camera.position.x += (leader.mesh.position.x * 0.35 - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (leader.mesh.position.y + 18 - camera.position.y) * Math.min(1, dt * 4);
+      camera.position.z += (leader.z + 24 - camera.position.z) * Math.min(1, dt * 4);
+      camera.lookAt(leader.mesh.position.x * 0.25, leader.mesh.position.y - 2, leader.z - 26);
+
+      if (++uiTick % 8 === 0) {
+        const top8 = [...birds].sort((a, b) => a.z - b.z).slice(0, 8);
+        leaderTitle.textContent = `🏆 Top 8 Chim Dẫn Đầu (${birds.length})`;
+        leaderRows.innerHTML = top8.map((d, idx) => `<div class="leader-row">${idx + 1}. ${d.name}</div>`).join('');
+      }
+
+      if (leader.z <= -TRACK_LEN + 6 || elapsed >= raceDur + 1.2) {
+        finishRace(leader);
+      }
+    } else if (state === 'DONE' && winnerBird) {
+      camera.position.x += (Math.sin(t * 0.9) * 18 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (20 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (-TRACK_LEN + 24 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(0, 14, -TRACK_LEN);
+    } else {
+      camera.position.set(Math.sin(t * 0.25) * 14, 18, 32);
+      camera.lookAt(0, 12, -40);
+    }
+
+    skyDome.position.copy(camera.position);
+
+    labelItems.length = 0;
+    if (state !== 'IDLE') {
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        const isWin = winnerBird === b;
+        if (state === 'DONE' && !isWin) continue;
+        const boost = t < b.boostUntil;
+        labelItems.push({
+          name: b.name,
+          pos: b.mesh.position,
+          yOffset: 2.5,
+          color: b.colorHex,
+          priority: -b.z * 20 + (boost ? 3000 : 0),
+          highlight: isWin || boost,
+          alwaysShow: isWin,
+        });
+      }
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

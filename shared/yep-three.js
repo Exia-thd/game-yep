@@ -20,6 +20,11 @@
     soldier: { url: 'assets/models/Soldier.glb', height: 2.85, rotY: Math.PI, clipPref: ['Run', 'Walk', 'Idle'] },
     human: { url: 'assets/models/CesiumMan.glb', height: 2.75, rotY: 0, clipPref: [''] },
     flamingo: { url: 'assets/models/Flamingo.glb', height: 1.9, rotY: 0, clipPref: [''] },
+    duck: { url: 'assets/models/Duck.glb', height: 2.1, rotY: -Math.PI / 2, clipPref: [''] },
+    fox: { url: 'assets/models/Fox.glb', height: 2.3, rotY: 0, clipPref: ['Run', 'Walk', 'Survey'] },
+    parrot: { url: 'assets/models/Parrot.glb', height: 2.0, rotY: 0, clipPref: [''] },
+    stork: { url: 'assets/models/Stork.glb', height: 2.1, rotY: 0, clipPref: [''] },
+    truck: { url: 'assets/models/CesiumMilkTruck.glb', height: 2.5, rotY: 0, clipPref: [''] },
   };
 
   function preloadModel(key) {
@@ -117,6 +122,59 @@
     return propPivot;
   }
 
+  function createThemedCrowdLite(key, opts) {
+    const THREE = global.THREE;
+    const o = opts || {};
+    const group = new THREE.Group();
+    const scale = o.scale || 1;
+    const colHex = o.color != null ? o.color : 0xfbbf24;
+    const bodyMat = cachedMat('lite:' + key + ':' + colHex, () => new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.35, metalness: 0.15 }));
+    const accentMat = cachedMat('lite:orange', () => new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 }));
+    const darkMat = cachedMat('lite:dark', () => new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+
+    if (key === 'duck') {
+      const yellowMat = cachedMat('lite:duckYel', () => new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.3, metalness: 0.08 }));
+      const body = new THREE.Mesh(cachedGeo('geo:liteDuckBody', () => new THREE.SphereGeometry(0.85, 10, 8)), yellowMat);
+      body.scale.set(0.85, 0.72, 1.2); body.position.set(0, 0.65, 0);
+      const head = new THREE.Mesh(cachedGeo('geo:liteDuckHead', () => new THREE.SphereGeometry(0.5, 10, 8)), yellowMat);
+      head.position.set(0, 1.38, 0.55);
+      const beak = new THREE.Mesh(cachedGeo('geo:liteDuckBeak', () => new THREE.ConeGeometry(0.22, 0.48, 8)), accentMat);
+      beak.rotation.x = Math.PI / 2; beak.position.set(0, 1.32, 1.05);
+      const ring = new THREE.Mesh(cachedGeo('geo:liteDuckRing', () => new THREE.TorusGeometry(0.92, 0.18, 6, 14)), bodyMat);
+      ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.42, 0);
+      group.add(body, head, beak, ring);
+    } else if (key === 'fox') {
+      const body = new THREE.Mesh(cachedGeo('geo:liteFoxBody', () => new THREE.BoxGeometry(0.75, 0.72, 1.65)), bodyMat);
+      body.position.set(0, 0.95, 0);
+      const head = new THREE.Mesh(cachedGeo('geo:liteFoxHead', () => new THREE.ConeGeometry(0.45, 0.9, 6)), bodyMat);
+      head.rotation.x = Math.PI / 2; head.position.set(0, 1.32, 1.02);
+      const tail = new THREE.Mesh(cachedGeo('geo:liteFoxTail', () => new THREE.ConeGeometry(0.28, 1.05, 6)), accentMat);
+      tail.rotation.x = -Math.PI / 2.4; tail.position.set(0, 1.15, -1.1);
+      group.add(body, head, tail);
+    } else if (key === 'parrot' || key === 'stork' || key === 'flamingo') {
+      const body = new THREE.Mesh(cachedGeo('geo:liteBirdBody', () => new THREE.ConeGeometry(0.45, 1.5, 8)), bodyMat);
+      body.rotation.x = Math.PI / 2; body.position.set(0, 1.0, 0);
+      const wingL = new THREE.Mesh(cachedGeo('geo:liteBirdWing', () => new THREE.BoxGeometry(1.5, 0.08, 0.65)), bodyMat);
+      wingL.position.set(-0.75, 1.05, 0);
+      const wingR = new THREE.Mesh(cachedGeo('geo:liteBirdWing', () => new THREE.BoxGeometry(1.5, 0.08, 0.65)), bodyMat);
+      wingR.position.set(0.75, 1.05, 0);
+      group.add(body, wingL, wingR);
+      group.userData.wingL = wingL; group.userData.wingR = wingR;
+    } else if (key === 'truck') {
+      const cargo = new THREE.Mesh(cachedGeo('geo:liteTruckCargo', () => new THREE.BoxGeometry(1.4, 1.25, 2.2)), bodyMat);
+      cargo.position.set(0, 1.1, -0.35);
+      const cab = new THREE.Mesh(cachedGeo('geo:liteTruckCab', () => new THREE.BoxGeometry(1.3, 0.95, 0.95)), accentMat);
+      cab.position.set(0, 0.92, 1.12);
+      const base = new THREE.Mesh(cachedGeo('geo:liteTruckBase', () => new THREE.BoxGeometry(1.48, 0.32, 3.2)), darkMat);
+      base.position.set(0, 0.32, 0.15);
+      group.add(cargo, cab, base);
+    } else {
+      return createStyledCharacter({ color: o.color, prop: o.prop, hat: o.hat, scale: scale });
+    }
+    group.scale.setScalar(scale);
+    return group;
+  }
+
   function createGLBActor(key, opts) {
     const THREE = global.THREE;
     const o = opts || {};
@@ -124,9 +182,9 @@
     const scale = o.scale || 1;
 
     // Automatic Crowd LOD: for large crowds (>48 players), keep heroes/bosses as full .glb
-    // while switching crowd extras to lightweight shared-geometry stylized models for 60 FPS!
+    // while switching crowd extras to lightweight matching shared-geometry models for 60 FPS!
     if ((o.crowdTotal || 0) > 48 && !o.forceGLB && !o.forceAnimate) {
-      const lite = createStyledCharacter({
+      const lite = createThemedCrowdLite(key, {
         color: o.color,
         prop: o.prop,
         hat: o.hat,

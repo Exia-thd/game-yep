@@ -12,29 +12,27 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg-deep: #060714;
-      --bg-mid: #100c24;
-      --surface: rgba(255, 255, 255, 0.045);
-      --surface-strong: rgba(17, 21, 44, 0.82);
+      --bg-deep: #090c14;
+      --bg-mid: #0d111d;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-strong: #111625;
       --border: rgba(255, 255, 255, 0.1);
-      --gold: #fbbf24;
+      --gold: #f59e0b;
       --gold-soft: #fde68a;
-      --coral: #fb7185;
+      --coral: #ef4444;
       --cyan: #22d3ee;
       --violet: #a78bfa;
-      --emerald: #34d399;
+      --emerald: #10b981;
       --text: #f8fafc;
-      --muted: rgba(226, 232, 240, 0.62);
+      --muted: rgba(203, 213, 225, 0.68);
     }
 
     html { scroll-behavior: smooth; }
 
     body {
       background:
-        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(139, 92, 246, 0.25), transparent 65%),
-        radial-gradient(ellipse 60% 45% at 88% 12%, rgba(251, 191, 36, 0.14), transparent 60%),
-        radial-gradient(ellipse 60% 50% at 10% 85%, rgba(251, 113, 133, 0.12), transparent 60%),
-        linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #070816 100%);
+        radial-gradient(ellipse 70% 40% at 50% -8%, rgba(255, 255, 255, 0.05), transparent 65%),
+        var(--bg-deep);
       font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
       color: var(--text);
       min-height: 100vh;
@@ -47,18 +45,19 @@
       width: 100%;
       height: 100%;
       z-index: 0;
+      opacity: 0.25;
       pointer-events: none;
     }
 
     .page {
       position: relative;
       z-index: 5;
-      max-width: 1320px;
+      max-width: 1340px;
       margin: 0 auto;
-      padding: 0 22px 84px;
+      padding: 0 24px 88px;
     }
 
-    /* ── Top Command Navbar ── */
+    /* ── Minimalist Top Command Navbar ── */
     .topbar {
       position: sticky;
       top: 12px;
@@ -67,175 +66,167 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       margin-top: 14px;
-      padding: 10px 16px;
-      border-radius: 20px;
-      background: rgba(10, 12, 28, 0.78);
-      border: 1px solid rgba(251, 191, 36, 0.24);
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(13, 17, 29, 0.92);
+      border: 1px solid var(--border);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .brand-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
       display: grid;
       place-items: center;
-      font-size: 20px;
-      background: linear-gradient(135deg, #fbbf24, #fb7185);
-      box-shadow: 0 0 20px rgba(251, 191, 36, 0.45);
+      font-size: 18px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .brand-text strong {
       display: block;
       font-size: 15px;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      background: linear-gradient(90deg, #fef08a, #fbbf24, #fda4af);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #f8fafc;
     }
 
     .brand-text span {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 500;
     }
 
     .top-actions {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
     }
 
     .pill-stat {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.35);
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.32);
       color: #6ee7b7;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
     .nav-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 8px 13px;
-      border-radius: 999px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text);
       font: inherit;
-      font-size: 12.5px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background 0.16s, border-color 0.16s, transform 0.14s;
       white-space: nowrap;
     }
 
     .nav-btn:hover {
-      border-color: rgba(251, 191, 36, 0.6);
-      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.11);
       transform: translateY(-1px);
     }
 
     .nav-btn.gold {
-      background: linear-gradient(135deg, #fbbf24, #f97316);
-      color: #111827;
+      background: #f8fafc;
+      color: #090c14;
       border-color: transparent;
       font-weight: 800;
-      box-shadow: 0 4px 18px rgba(251, 191, 36, 0.32);
     }
 
     .nav-btn.gold:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.48);
+      background: #e2e8f0;
     }
 
     .nav-select {
-      padding: 8px 12px;
-      border-radius: 999px;
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.9);
-      color: var(--gold-soft);
+      background: #111625;
+      color: #f8fafc;
       font: inherit;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       outline: none;
     }
 
-    /* ── Hero Section ── */
+    /* ── Minimalist Hero Section ── */
     .hero {
       text-align: center;
-      padding: 40px 12px 26px;
+      padding: 36px 12px 24px;
     }
 
     .hero-kicker {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 16px;
-      border-radius: 999px;
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      color: var(--gold-soft);
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
       font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
       margin-bottom: 14px;
     }
 
     .hero-title {
-      font-size: clamp(2.1rem, 5.2vw, 3.8rem);
+      font-size: clamp(2rem, 4.4vw, 3.3rem);
       font-weight: 900;
-      line-height: 1.12;
-      letter-spacing: -0.02em;
-      background: linear-gradient(115deg, #ffffff 0%, #fef08a 30%, #fbbf24 55%, #fb7185 82%, #a78bfa 100%);
-      background-size: 240% 240%;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: shimmerText 7s ease infinite;
-    }
-
-    @keyframes shimmerText {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: #f8fafc;
     }
 
     .hero-sub {
       margin: 12px auto 0;
-      max-width: 680px;
+      max-width: 660px;
       color: var(--muted);
       font-size: 15px;
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     /* ── Shared Roster / Number Roll Command Panel ── */
     .roster-panel {
-      margin: 18px auto 30px;
-      border-radius: 24px;
+      margin: 16px auto 28px;
+      border-radius: 18px;
       background: var(--surface-strong);
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      backdrop-filter: blur(18px);
-      padding: 18px 20px;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.38);
+      border: 1px solid var(--border);
+      padding: 20px 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
 
     .roster-panel.collapsed .roster-body {
@@ -253,41 +244,42 @@
     .roster-head-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .roster-head h2 {
       font-size: 16px;
       font-weight: 800;
-      color: var(--gold-soft);
+      color: #f8fafc;
     }
 
     .mode-switch {
       display: inline-flex;
-      background: rgba(255, 255, 255, 0.06);
+      background: #090c14;
       border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px;
+      border-radius: 12px;
+      padding: 4px;
       gap: 4px;
     }
 
     .mode-btn {
-      padding: 6px 14px;
-      border-radius: 999px;
+      padding: 9px 18px;
+      border-radius: 9px;
       border: none;
       background: transparent;
       color: var(--muted);
       font: inherit;
-      font-size: 12.5px;
-      font-weight: 800;
+      font-size: 13.5px;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.16s;
     }
 
     .mode-btn.active {
-      background: linear-gradient(135deg, #fbbf24, #fb7185);
-      color: #111827;
+      background: #f8fafc;
+      color: #090c14;
+      font-weight: 800;
     }
 
     .roster-body {
@@ -381,22 +373,23 @@
     }
 
     .chip-btn {
-      padding: 6px 12px;
-      border-radius: 999px;
+      min-height: 38px;
+      padding: 8px 16px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text);
       font: inherit;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 13.5px;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.16s;
+      transition: background 0.15s, border-color 0.15s;
     }
 
     .chip-btn:hover, .chip-btn.active {
-      background: rgba(251, 191, 36, 0.22);
-      border-color: var(--gold);
-      color: var(--gold-soft);
+      background: #f8fafc;
+      border-color: transparent;
+      color: #090c14;
     }
 
     .preview-box {
@@ -479,60 +472,65 @@
     .filter-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 9px 16px;
-      border-radius: 999px;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
       font: inherit;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s;
-      backdrop-filter: blur(10px);
+      transition: background 0.16s, border-color 0.16s, color 0.16s;
     }
 
     .filter-btn:hover {
       color: #fff;
-      border-color: rgba(251, 191, 36, 0.45);
-      background: rgba(251, 191, 36, 0.1);
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .filter-btn.active {
-      color: #111827;
+      color: #090c14;
       border-color: transparent;
-      background: linear-gradient(135deg, #fde047, #fb923c);
-      box-shadow: 0 6px 22px rgba(251, 191, 36, 0.28);
+      background: #f8fafc;
+      font-weight: 800;
+    }
+
+    .filter-btn.elim-tab.active {
+      background: #ef4444;
+      color: #ffffff;
     }
 
     .filter-btn.arcade-tab.active {
-      background: linear-gradient(135deg, #38bdf8, #a78bfa);
-      color: #090d1f;
-      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.28);
+      background: #38bdf8;
+      color: #090c14;
     }
 
     .search-box {
       position: relative;
-      min-width: 240px;
-      flex: 0 1 280px;
+      min-width: 250px;
+      flex: 0 1 300px;
     }
 
     .search-box input {
       width: 100%;
-      padding: 10px 14px 10px 38px;
-      border-radius: 999px;
+      min-height: 44px;
+      padding: 10px 16px 10px 40px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.72);
+      background: #111625;
       color: #fff;
       font: inherit;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       outline: none;
     }
 
     .search-box input:focus {
-      border-color: var(--gold);
+      border-color: rgba(255, 255, 255, 0.35);
     }
 
     .search-box span {
@@ -544,54 +542,51 @@
       pointer-events: none;
     }
 
-    /* ── Game Grid & Cards ── */
+    /* ── Minimalist Game Grid & Cards ── */
     .section-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
-      font-size: 13px;
+      margin-bottom: 16px;
+      font-size: 14px;
       color: var(--muted);
       font-weight: 700;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
     }
 
     .card {
       position: relative;
       display: flex;
       flex-direction: column;
-      border-radius: 24px;
+      border-radius: 18px;
       overflow: hidden;
-      background: rgba(16, 20, 42, 0.74);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(16px);
+      background: #111625;
+      border: 1px solid rgba(255, 255, 255, 0.08);
       text-decoration: none;
       color: inherit;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.32s ease,
-                  border-color 0.32s ease;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
     .card:hover, .card.roulette-pick {
-      transform: translateY(-9px) scale(1.015);
-      border-color: var(--c1);
-      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), 0 0 38px -8px var(--c1);
+      transform: translateY(-5px);
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
 
     .card.roulette-pick {
-      outline: 3px solid #fde047;
+      outline: 2.5px solid #f59e0b;
     }
 
     .card.hidden { display: none; }
 
     .banner {
       position: relative;
-      height: 168px;
+      height: 152px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -601,38 +596,35 @@
 
     .banner-orb {
       position: absolute;
-      width: 190px;
-      height: 190px;
+      width: 150px;
+      height: 150px;
       border-radius: 50%;
-      background: radial-gradient(circle, var(--c1) 0%, transparent 70%);
-      opacity: 0.28;
-      filter: blur(8px);
-      transition: transform 0.4s ease, opacity 0.4s ease;
+      background: radial-gradient(circle, var(--c1) 0%, transparent 72%);
+      opacity: 0.16;
+      transition: opacity 0.3s ease;
     }
 
     .card:hover .banner-orb {
-      transform: scale(1.25);
-      opacity: 0.44;
+      opacity: 0.26;
     }
 
     .banner-svg {
       position: relative;
       z-index: 2;
-      width: 112px;
-      height: 112px;
-      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.48));
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 96px;
+      height: 96px;
+      transition: transform 0.28s ease;
     }
 
     .card:hover .banner-svg {
-      transform: scale(1.12) rotate(-3deg);
+      transform: scale(1.08);
     }
 
     .banner::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(to bottom, transparent 48%, rgba(16, 20, 42, 0.94));
+      background: linear-gradient(to bottom, transparent 52%, #111625);
       pointer-events: none;
     }
 
@@ -648,30 +640,41 @@
       gap: 6px;
     }
 
+    .badge-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .badge {
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 10.5px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
-      color: var(--c1);
-      background: rgba(6, 8, 20, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      background: rgba(9, 12, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(8px);
     }
 
     .badge.new-tag {
-      background: linear-gradient(135deg, #fbbf24, #fb7185);
-      color: #111827;
+      background: #f59e0b;
+      color: #090c14;
       border-color: transparent;
-      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4);
     }
 
     .badge.upgraded-tag {
-      background: rgba(52, 211, 153, 0.22);
-      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.45);
       color: #6ee7b7;
+    }
+
+    .badge.elim-tag {
+      background: #ef4444;
+      border-color: transparent;
+      color: #ffffff;
     }
 
     .card-body {
@@ -684,9 +687,9 @@
 
     .card-title {
       font-size: 18px;
-      font-weight: 900;
+      font-weight: 800;
       line-height: 1.3;
-      color: #fff;
+      color: #f8fafc;
     }
 
     .card-desc {
@@ -704,11 +707,11 @@
     }
 
     .meta-tag {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
       color: rgba(226, 232, 240, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
@@ -717,37 +720,39 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     .crowd-hint {
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: var(--gold-soft);
+      color: var(--muted);
     }
 
     .play-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 9px 18px;
-      border-radius: 999px;
+      min-height: 42px;
+      padding: 10px 20px;
+      border-radius: 11px;
       font: inherit;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
-      color: #0f172a;
-      background: linear-gradient(135deg, var(--c1), var(--c2));
+      color: #090c14;
+      background: #f8fafc;
       border: none;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-      transition: transform 0.2s, filter 0.2s;
+      transition: background 0.16s, transform 0.14s;
     }
 
     .play-btn:hover {
-      transform: scale(1.06);
-      filter: brightness(1.08);
+      background: #fde68a;
+      transform: translateY(-1px);
     }
 
     /* ── Winner History Modal Drawer ── */
@@ -870,7 +875,7 @@
 
     <div class="top-actions">
       <span class="pill-stat" id="topActiveStat">👥 50 người sẵn sàng</span>
-      <button type="button" class="nav-btn" id="toggleRosterBtn">⚙️ Danh sách / Số người</button>
+      <button type="button" class="nav-btn" id="toggleRosterBtn">⚙️ Danh sách</button>
       <button type="button" class="nav-btn" id="openWinnersBtn">🏆 Đã trúng (<span id="winnerCountBadge">0</span>)</button>
       <button type="button" class="nav-btn gold" id="randomGameBtn">🎲 Random Game</button>
       <select class="nav-select" id="globalQuality" title="Chất lượng đồ họa chung">
@@ -888,7 +893,7 @@
     <div class="hero-kicker">✨ Year End Party · Stage Lucky Draw Edition</div>
     <h1 class="hero-title">Chọn Game · Roll Cực Cháy · Rinh Quà Lớn</h1>
     <p class="hero-sub">
-      Cài đặt số lượng người hoặc danh sách 1 lần duy nhất — tự động đồng bộ vào toàn bộ 12 game quay số, đua tốc độ, sinh tồn &amp; bốc thăm 3D mượt 60 FPS!
+      Cài đặt số lượng người hoặc danh sách 1 lần duy nhất — tự động đồng bộ vào toàn bộ 26 game quay số, gacha, đua tốc độ, battle royale &amp; bốc thăm 3D mượt 60 FPS!
     </p>
   </header>
 
@@ -968,11 +973,12 @@
   <!-- Filter & Search -->
   <div class="controls-row">
     <div class="filter-bar" id="filterBar">
-      <button type="button" class="filter-btn active" data-filter="yep">🎉 Tất cả YEP (12)</button>
-      <button type="button" class="filter-btn" data-filter="draw">🎰 Quay Số &amp; Bốc Thăm (3)</button>
-      <button type="button" class="filter-btn" data-filter="racing">🏎️ Đua Tốc Độ (2)</button>
-      <button type="button" class="filter-btn" data-filter="battle">⚔️ Battle &amp; Sinh Tồn (3)</button>
-      <button type="button" class="filter-btn" data-filter="party">🥂 Party &amp; Văn Phòng (4)</button>
+      <button type="button" class="filter-btn active" data-filter="yep">🎉 Tất cả YEP (26)</button>
+      <button type="button" class="filter-btn elim-tab" data-filter="elimination">🔥 Loại Người (3)</button>
+      <button type="button" class="filter-btn" data-filter="draw">🎰 Quay Số &amp; Bốc Thăm (7)</button>
+      <button type="button" class="filter-btn" data-filter="racing">🏎️ Đua Tốc Độ (7)</button>
+      <button type="button" class="filter-btn" data-filter="battle">⚔️ Battle &amp; Sinh Tồn (7)</button>
+      <button type="button" class="filter-btn" data-filter="party">🥂 Party &amp; Văn Phòng (5)</button>
       <button type="button" class="filter-btn arcade-tab" data-filter="arcade">🕹️ Mini Arcade (4)</button>
     </div>
 
@@ -1089,6 +1095,312 @@
         <circle cx="75" cy="48" r="9" fill="#38bdf8"/><circle cx="54" cy="42" r="9" fill="#34d399"/>
         <rect x="34" y="80" width="52" height="28" rx="8" fill="#be123c" stroke="#fbbf24" stroke-width="3"/>
         <circle cx="60" cy="94" r="7" fill="#fde047"/>
+      </svg>`,
+    },
+
+    // === 10 BRAND-NEW YEP ROLL / GACHA / RACE 3D GAMES ===
+    {
+      id: 'duck_race',
+      href: 'duck_race_3d.html',
+      title: 'Đua Vịt Vàng 3D',
+      desc: 'Model Duck.glb thật đeo phao màu lướt sóng trên dòng suối cầu vồng — ai chạm Cúp Vàng đầu tiên rinh thưởng!',
+      group: 'yep',
+      category: 'racing',
+      badge: 'Đua 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fde047',
+      c2: '#38bdf8',
+      bg: 'linear-gradient(135deg,#07223a,#241f05)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <ellipse cx="58" cy="76" rx="34" ry="20" fill="#fde047"/>
+        <circle cx="76" cy="46" r="17" fill="#fde047"/>
+        <polygon points="91,44 108,49 91,54" fill="#f97316"/>
+        <circle cx="80" cy="42" r="3.5" fill="#0f172a"/>
+        <path d="M16 94 Q38 86 60 94 T104 94" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+      </svg>`,
+    },
+    {
+      id: 'fox_treasure',
+      href: 'fox_treasure_3d.html',
+      title: 'Cáo Rừng Săn Rương Báu 3D',
+      desc: 'Đàn cáo Fox.glb chạy xương thật xuyên rừng phát sáng truy tìm Rương Kho Báu Vàng bật nắp phun ánh kim!',
+      group: 'yep',
+      category: 'racing',
+      badge: 'Săn Quà 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fb923c',
+      c2: '#34d399',
+      bg: 'linear-gradient(135deg,#092418,#2b1305)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <polygon points="60,92 26,48 44,24 60,44 76,24 94,48" fill="#f97316" stroke="#fde047" stroke-width="3"/>
+        <polygon points="60,92 42,64 78,64" fill="#fff7ed"/>
+        <circle cx="48" cy="58" r="4" fill="#0f172a"/><circle cx="72" cy="58" r="4" fill="#0f172a"/>
+        <circle cx="60" cy="84" r="4.5" fill="#0f172a"/>
+      </svg>`,
+    },
+    {
+      id: 'sky_bird_race',
+      href: 'sky_bird_race_3d.html',
+      title: 'Đua Chim Thiên Đường 3D',
+      desc: 'Vẹt & Cò 3D (Parrot & Stork.glb) vỗ cánh bay qua các vòng cổng năng lượng hoàng hôn tới Đảo Vương Miện!',
+      group: 'yep',
+      category: 'racing',
+      badge: 'Đua Không Trung',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fb7185',
+      c2: '#fbbf24',
+      bg: 'linear-gradient(135deg,#2a0d38,#3a1520)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="60" r="40" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 6"/>
+        <path d="M22 66 Q48 34 62 56 Q78 30 98 52 Q76 74 60 66 Q44 82 22 66 Z" fill="#fb7185" stroke="#fde047" stroke-width="2.5"/>
+      </svg>`,
+    },
+    {
+      id: 'gift_truck_rally',
+      href: 'gift_truck_rally_3d.html',
+      title: 'Đua Xe Giao Quà Neon 3D',
+      desc: 'Đoàn xe tải CesiumMilkTruck.glb bật Nitro xanh-vàng đua cao tốc Cyber Gala ban đêm về cổng Finish!',
+      group: 'yep',
+      category: 'racing',
+      badge: 'Nitro 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#22d3ee',
+      c2: '#fbbf24',
+      bg: 'linear-gradient(135deg,#061529,#1b0e36)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="20" y="42" width="52" height="36" rx="6" fill="#22d3ee" stroke="#fff" stroke-width="2.5"/>
+        <path d="M72 52 H96 L104 66 V78 H72 Z" fill="#fbbf24"/>
+        <circle cx="38" cy="82" r="10" fill="#0f172a" stroke="#e2e8f0" stroke-width="3"/>
+        <circle cx="86" cy="82" r="10" fill="#0f172a" stroke="#e2e8f0" stroke-width="3"/>
+      </svg>`,
+    },
+    {
+      id: 'claw_machine',
+      href: 'claw_machine_3d.html',
+      title: 'Máy Gắp Thú Cẩu Quà 3D',
+      desc: 'Cần cẩu cơ khí 3 càng rà tìm trong bể 120 hộp quà neon, kẹp kéo hộp quà vàng đầy hồi hộp chọn 1–5 người trúng!',
+      group: 'yep',
+      category: 'draw',
+      badge: 'Gacha 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#f472b6',
+      c2: '#fde047',
+      bg: 'linear-gradient(135deg,#240a36,#140928)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <line x1="60" y1="12" x2="60" y2="42" stroke="#e2e8f0" stroke-width="4"/>
+        <path d="M60 42 L34 68 L44 82 M60 42 L86 68 L76 82" stroke="#fde047" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="44" y="68" width="32" height="30" rx="6" fill="#ec4899" stroke="#fde047" stroke-width="3"/>
+      </svg>`,
+    },
+    {
+      id: 'slot_jackpot',
+      href: 'slot_jackpot_3d.html',
+      title: 'Máy Quay Slot Gala 3D',
+      desc: 'Kéo cần gạt cơ khí 3D quay 3 trống Casino LED — dừng từng trống kịch tính nổ Jackpot 777 chọn 1–10 người!',
+      group: 'yep',
+      category: 'draw',
+      badge: 'Slot 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fde047',
+      c2: '#ef4444',
+      bg: 'linear-gradient(135deg,#2e0812,#1c0a2b)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="20" y="28" width="70" height="64" rx="12" fill="#991b1b" stroke="#fde047" stroke-width="4"/>
+        <rect x="30" y="44" width="14" height="32" rx="4" fill="#fff"/><rect x="48" y="44" width="14" height="32" rx="4" fill="#fff"/><rect x="66" y="44" width="14" height="32" rx="4" fill="#fff"/>
+        <line x1="90" y1="64" x2="104" y2="34" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="105" cy="30" r="8" fill="#ef4444"/>
+      </svg>`,
+    },
+    {
+      id: 'ufo_abduction',
+      href: 'ufo_abduction_3d.html',
+      title: 'Đĩa Bay UFO Bắt Người 3D',
+      desc: 'Đĩa bay UFO quét radar giữa bữa tiệc hàng trăm người rồi chiếu chùm tia Tractor Beam hút 1–5 người trúng lên trời!',
+      group: 'yep',
+      category: 'party',
+      badge: 'UFO 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#34d399',
+      c2: '#22d3ee',
+      bg: 'linear-gradient(135deg,#051e26,#0b132b)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <polygon points="44,52 76,52 96,104 24,104" fill="rgba(52,211,153,0.28)"/>
+        <ellipse cx="60" cy="46" rx="38" ry="12" fill="#94a3b8" stroke="#34d399" stroke-width="3"/>
+        <path d="M40 42 A20 16 0 0 1 80 42 Z" fill="#34d399"/>
+      </svg>`,
+    },
+    {
+      id: 'lucky_envelope',
+      href: 'lucky_envelope_3d.html',
+      title: 'Mưa Lì Xì Hoàng Kim 3D',
+      desc: 'Cơn lốc 140 bao Lì Xì đỏ-vàng xoay rực rỡ trên sân khấu → bao Hoàng Kim bật nắp công bố 1–10 chủ nhân khai lộc!',
+      group: 'yep',
+      category: 'draw',
+      badge: 'Lì Xì 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#ef4444',
+      c2: '#fde047',
+      bg: 'linear-gradient(135deg,#3b070e,#241404)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="30" y="18" width="60" height="84" rx="10" fill="#dc2626" stroke="#fde047" stroke-width="4"/>
+        <path d="M30 34 L60 54 L90 34" stroke="#fde047" stroke-width="3.5" fill="none"/>
+        <circle cx="60" cy="56" r="14" fill="#fde047"/>
+      </svg>`,
+    },
+    {
+      id: 'lotto_cage',
+      href: 'lotto_cage_3d.html',
+      title: 'Lồng Cầu Lô Tô 3D',
+      desc: 'Lồng quay vàng 3D khuấy đảo 110 quả bóng vật lý đầy kịch tính, thả bóng vàng lăn ra máng pha lê chọn 1–10 người!',
+      group: 'yep',
+      category: 'draw',
+      badge: 'Lô Tô 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fbbf24',
+      c2: '#38bdf8',
+      bg: 'linear-gradient(135deg,#0d1633,#291906)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="56" r="36" stroke="#fde047" stroke-width="4" stroke-dasharray="8 5"/>
+        <circle cx="48" cy="64" r="9" fill="#fb7185"/><circle cx="68" cy="62" r="10" fill="#38bdf8"/><circle cx="58" cy="46" r="9" fill="#fde047"/>
+        <line x1="28" y1="98" x2="92" y2="98" stroke="#fde047" stroke-width="6" stroke-linecap="round"/>
+      </svg>`,
+    },
+    {
+      id: 'rocket_moon_race',
+      href: 'rocket_moon_race_3d.html',
+      title: 'Đua Tên Lửa Lên Mặt Trăng 3D',
+      desc: 'Khởi phóng đồng loạt hàng trăm tên lửa 3D xuyên biển sao, bật Warp xanh lao tới Mặt Trăng Hoàng Kim đoạt giải!',
+      group: 'yep',
+      category: 'racing',
+      badge: 'Không Gian 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#a78bfa',
+      c2: '#38bdf8',
+      bg: 'linear-gradient(135deg,#060b24,#1d0f3d)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <path d="M60 16 C74 34 78 58 72 82 H48 C42 58 46 34 60 16 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="3"/>
+        <polygon points="48,68 32,86 48,84" fill="#a78bfa"/><polygon points="72,68 88,86 72,84" fill="#a78bfa"/>
+        <circle cx="60" cy="48" r="8" fill="#38bdf8"/>
+        <polygon points="52,84 68,84 60,108" fill="#f97316"/>
+      </svg>`,
+    },
+
+    // === 4 BRAND-NEW BATTLE ROYALE 3D GAMES ===
+    {
+      id: 'lava_hex_royale',
+      href: 'lava_hex_royale_3d.html',
+      title: 'Sàn Dung Nham Sụp Đổ 3D',
+      desc: 'Đấu trường 91 ô lục giác lơ lửng trên biển dung nham — từng vòng gạch nứt vỡ sụp xuống, ai đứng vững cuối cùng sẽ vô địch!',
+      group: 'yep',
+      category: 'battle',
+      badge: 'Royale 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#f97316',
+      c2: '#ef4444',
+      bg: 'linear-gradient(135deg,#2a0905,#180c1c)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <polygon points="60,18 92,36 92,72 60,90 28,72 28,36" fill="#334155" stroke="#f97316" stroke-width="4"/>
+        <polygon points="60,34 78,44 78,64 60,74 42,64 42,44" fill="#f97316" stroke="#fde047" stroke-width="3"/>
+        <path d="M22 98 Q42 86 60 98 T98 98" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+      </svg>`,
+    },
+    {
+      id: 'bumper_sumo_royale',
+      href: 'bumper_sumo_royale_3d.html',
+      title: 'Xe Đụng Sumo Royale 3D',
+      desc: 'Hàng trăm chiến xa lao vào võ đài trên không có vòng bo thu nhỏ, húc văng đối thủ khỏi sàn tìm ra Vua Xe Đụng!',
+      group: 'yep',
+      category: 'battle',
+      badge: 'Sumo 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fbbf24',
+      c2: '#38bdf8',
+      bg: 'linear-gradient(135deg,#121c34,#291206)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <ellipse cx="60" cy="84" rx="44" ry="14" fill="#1e293b" stroke="#fbbf24" stroke-width="4"/>
+        <rect x="30" y="46" width="42" height="28" rx="6" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/>
+        <path d="M72 52 H90 L96 64 V74 H72 Z" fill="#fbbf24"/>
+        <circle cx="42" cy="76" r="7" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>
+        <circle cx="80" cy="76" r="7" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>
+      </svg>`,
+    },
+    {
+      id: 'meteor_island_royale',
+      href: 'meteor_island_royale_3d.html',
+      title: 'Đảo Thiên Thạch Sinh Tồn 3D',
+      desc: 'Cơn mưa thiên thạch rực lửa giáng xuống hòn đảo thu bo — né vòng đỏ nổ tung để trở thành người sống sót duy nhất!',
+      group: 'yep',
+      category: 'battle',
+      badge: 'Royale 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fb923c',
+      c2: '#34d399',
+      bg: 'linear-gradient(135deg,#082032,#2b0d09)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <ellipse cx="60" cy="90" rx="42" ry="12" fill="#22c55e" stroke="#38bdf8" stroke-width="3"/>
+        <path d="M88 18 L54 58" stroke="#fde047" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="52" cy="60" r="14" fill="#f97316" stroke="#fde047" stroke-width="3"/>
+      </svg>`,
+    },
+    {
+      id: 'laser_tower_royale',
+      href: 'laser_tower_royale_3d.html',
+      title: 'Tháp Laser Quét Sàn 3D',
+      desc: 'Đấu trường Cyber với trụ lõi phát chùm tia Laser xoay 360° đảo chiều & Overdrive 4 tia — Robot trụ vững cuối cùng thắng giải!',
+      group: 'yep',
+      category: 'battle',
+      badge: 'Cyber 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#22d3ee',
+      c2: '#f43f5e',
+      bg: 'linear-gradient(135deg,#061326,#24081a)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <polygon points="60,22 94,40 94,80 60,98 26,80 26,40" fill="#0f172a" stroke="#22d3ee" stroke-width="3.5"/>
+        <line x1="16" y1="60" x2="104" y2="60" stroke="#f43f5e" stroke-width="6" stroke-linecap="round"/>
+        <line x1="60" y1="16" x2="60" y2="104" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+        <circle cx="60" cy="60" r="11" fill="#f43f5e" stroke="#fff" stroke-width="3"/>
       </svg>`,
     },
 
@@ -1376,19 +1688,24 @@
     },
   ];
 
+  const ELIM_IDS = new Set(['it_security', 'check_var', 'ufo_abduction']);
+
   /* ── Render Cards ── */
   const gridEl = document.getElementById('gameGrid');
   GAMES.forEach((g) => {
+    const isElim = ELIM_IDS.has(g.id);
     const a = document.createElement('a');
     a.className = 'card';
     a.href = g.href;
     a.dataset.group = g.group;
     a.dataset.category = g.category;
-    a.dataset.search = (g.title + ' ' + g.desc + ' ' + g.badge).toLowerCase();
+    a.dataset.elim = isElim ? '1' : '0';
+    a.dataset.search = (g.title + ' ' + g.desc + ' ' + g.badge + (isElim ? ' loại người elimination' : '')).toLowerCase();
     a.style.setProperty('--c1', g.c1);
     a.style.setProperty('--c2', g.c2);
     a.style.setProperty('--banner-bg', g.bg);
 
+    const elimBadge = isElim ? '<span class="badge elim-tag">🔥 Loại</span>' : '';
     const statusBadge = g.statusLabel
       ? `<span class="badge ${g.statusTag === 'new' ? 'new-tag' : 'upgraded-tag'}">${g.statusLabel}</span>`
       : '';
@@ -1398,7 +1715,7 @@
         <div class="banner-orb"></div>
         ${g.svg}
         <div class="badge-row">
-          <span class="badge">${g.badge}</span>
+          <span class="badge-group"><span class="badge">${g.badge}</span>${elimBadge}</span>
           ${statusBadge}
         </div>
       </div>
@@ -1407,10 +1724,11 @@
         <div class="card-desc">${g.desc}</div>
         <div class="card-meta">
           <span class="meta-tag">${g.engine}</span>
+          ${isElim ? '<span class="meta-tag" style="color:#fca5a5;border-color:rgba(239,68,68,0.35);">🔥 Chế độ Loại người</span>' : ''}
         </div>
         <div class="card-foot">
           <span class="crowd-hint">${g.crowd}</span>
-          <span class="play-btn">▶ Chơi ngay</span>
+          <span class="play-btn">▶ Chơi</span>
         </div>
       </div>
     `;
@@ -1425,12 +1743,13 @@
   const gridHeadingEl = document.getElementById('gridHeading');
 
   const HEADINGS = {
-    yep: '🎉 Bộ Game Year-End Party Roll & Lucky Draw (12 game)',
-    draw: '🎰 Game Quay Số, Thả Bi & Bốc Thăm Gacha (3 game mới)',
-    racing: '🏎️ Game Đua Tốc Độ Chọn Người Thắng',
-    battle: '⚔️ Game Đấu Trường Battle & Sinh Tồn',
-    party: '🥂 Game Party & Văn Phòng Vui Nhộn',
-    arcade: '🕹️ Mini Arcade (Game giải trí 1 người chơi)',
+    yep: '🎉 Bộ Game Year-End Party Roll & Gacha (26 game)',
+    elimination: '🔥 Game Loại Người (3 game)',
+    draw: '🎰 Game Quay Số, Thả Bi & Bốc Thăm Gacha (7 game)',
+    racing: '🏎️ Game Đua Tốc Độ Chọn Người Thắng (7 game)',
+    battle: '⚔️ Game Đấu Trường Battle Royale & Sinh Tồn (7 game)',
+    party: '🥂 Game Party & Văn Phòng (5 game)',
+    arcade: '🕹️ Mini Arcade (4 game giải trí 1 người)',
   };
 
   function applyFilter() {
@@ -1440,9 +1759,11 @@
       const catMatch =
         activeFilter === 'yep'
           ? card.dataset.group === 'yep'
-          : activeFilter === 'arcade'
-            ? card.dataset.group === 'arcade'
-            : card.dataset.category === activeFilter;
+          : activeFilter === 'elimination'
+            ? card.dataset.elim === '1'
+            : activeFilter === 'arcade'
+              ? card.dataset.group === 'arcade'
+              : card.dataset.category === activeFilter;
       const searchMatch = !q || card.dataset.search.includes(q);
       const visible = catMatch && searchMatch;
       card.classList.toggle('hidden', !visible);

@@ -13,12 +13,12 @@ html,body{
   color:#0b1020;
 }
 #ui{
-  position:fixed;top:52px;left:12px;width:380px;max-height:calc(100vh - 64px);overflow-y:auto;box-sizing:border-box;
-  background:rgba(255,255,255,.96);
-  border-radius:20px;padding:14px 16px;
-  box-shadow:0 15px 40px rgba(102,126,234,.5);
+  position:fixed;top:62px;left:14px;width:370px;max-height:calc(100vh - 76px);overflow-y:auto;box-sizing:border-box;
+  background:rgba(9,12,20,.92);color:#f8fafc;
+  border-radius:18px;padding:16px 18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.45);
   z-index:10;
-  border:3px solid #ffa500;
+  border:1px solid rgba(255,255,255,.14);
 }
 .form-group{
   margin-bottom:10px;
@@ -27,54 +27,55 @@ html,body{
   display:block;
   font-weight:700;
   margin-bottom:6px;
-  color:#764ba2;
-  font-size:15px;
+  color:#94a3b8;
+  font-size:13px;
 }
 textarea,input{
-  width:100%;padding:10px;
-  border-radius:12px;border:2px solid #667eea;
-  font-family:inherit;
-  transition:all 0.3s;
+  width:100%;padding:10px 12px;box-sizing:border-box;
+  border-radius:10px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(15,23,42,.85);color:#f8fafc;
+  font-family:inherit;font-size:13.5px;
+  transition:all 0.15s;
 }
 textarea:focus,input:focus{
   outline:none;
-  border-color:#ffd700;
-  box-shadow:0 0 0 3px rgba(255,215,0,0.2);
+  border-color:#f59e0b;
 }
 button{
-  width:100%;padding:14px;border-radius:12px;
-  border:none;font-weight:700;cursor:pointer;
-  background:linear-gradient(135deg,#ffa500,#ffb84d);
-  color:#764ba2;
+  width:100%;min-height:50px;padding:14px 18px;border-radius:12px;
+  border:none;font-weight:800;cursor:pointer;
+  background:#ef4444;
+  color:#fff;
   font-size:16px;
-  transition:all 0.3s;
-  box-shadow:0 5px 15px rgba(255,165,0,0.4);
+  transition:transform 0.15s, background 0.15s;
+  box-shadow:0 8px 20px rgba(0,0,0,0.3);
 }
 button:hover{
-  transform:translateY(-2px);
-  box-shadow:0 8px 20px rgba(255,165,0,0.6);
+  transform:translateY(-1px);
+  background:#dc2626;
 }
 #hud{
-  position:fixed;right:12px;top:12px;width:340px;
-  background:rgba(255,255,255,.95);
-  border-radius:20px;padding:16px;
-  box-shadow:0 15px 40px rgba(102,126,234,.4);
+  position:fixed;right:14px;top:14px;width:320px;
+  background:rgba(9,12,20,.92);color:#f8fafc;
+  border-radius:16px;padding:14px 16px;
+  box-shadow:0 14px 36px rgba(0,0,0,.45);
   z-index:20;
-  border:3px solid #667eea;
+  border:1px solid rgba(255,255,255,.14);
 }
 #status{
-  font-size:15px;
-  font-weight:600;
-  margin-bottom:10px;
-  color:#764ba2;
+  font-size:14.5px;
+  font-weight:700;
+  margin-bottom:8px;
+  color:#f8fafc;
 }
 #caughtList{
   font-size:13px;
-  line-height:1.7;
-  max-height:250px;
+  line-height:1.6;
+  max-height:240px;
   overflow-y:auto;
-  padding:10px;
-  background:rgba(102,126,234,0.08);
+  padding:8px 10px;
+  background:rgba(255,255,255,0.05);
+  color:#cbd5e1;
   border-radius:10px;
 }
 .drunk-item{
@@ -292,17 +293,17 @@ canvas{display:block}
 
 <body>
 <style>
-.hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
-  background:rgba(118,75,162,.85);color:#fff;border:1.5px solid rgba(200,150,255,.4);
-  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:.78rem;font-weight:700;
-  padding:6px 16px;border-radius:20px;
-  box-shadow:0 0 12px rgba(118,75,162,.4);transition:all .2s;}
-.hub-btn:hover{background:rgba(118,75,162,1);box-shadow:0 0 20px rgba(118,75,162,.6);}
+.hub-btn{position:fixed;top:14px;left:14px;z-index:9999;text-decoration:none;
+  display:inline-flex;align-items:center;min-height:40px;
+  background:rgba(9,12,20,.9);color:#f8fafc;border:1px solid rgba(255,255,255,.16);
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:13.5px;font-weight:700;
+  padding:8px 16px;border-radius:10px;backdrop-filter:blur(10px);transition:all .15s;}
+.hub-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.32);}
 </style>
 <a href="index.html" class="hub-btn">🍻 ← HUB</a>
 
 <div id="ui">
-  <h2 style="margin:0 0 15px 0;color:#764ba2;text-align:center;font-size:24px;">🍻 CHECK VAR SAY XỈN 🎉</h2>
+  <h2 style="margin:0 0 12px 0;color:#f8fafc;text-align:center;font-size:20px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">🍻 Check Var Say Xỉn <span class="yep-elim-badge">🔥 Loại</span></h2>
   
   <div class="form-group">
     <label>🎭 Danh sách Var tham gia party:</label>

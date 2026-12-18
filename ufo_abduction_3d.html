@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🛸 Đĩa Bay UFO Bắt Người 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #040914; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 24px; border-radius: 999px; background: rgba(4, 15, 28, 0.9);
+      border: 2px solid rgba(52, 211, 153, 0.7); backdrop-filter: blur(12px);
+      font-size: 16px; font-weight: 900; color: #6ee7b7; white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid rgba(52, 211, 153, 0.5);
+      background: rgba(4, 15, 28, 0.9); color: #6ee7b7; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sidebar {
+      position: fixed; top: 56px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 16px; border-radius: 22px; background: rgba(6, 15, 28, 0.93);
+      border: 1px solid rgba(52, 211, 153, 0.35); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 11px; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 900; background: linear-gradient(120deg, #34d399, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: rgba(226, 232, 240, 0.78); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(3, 8, 18, 0.9); color: #fff; font: inherit; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .field textarea { height: 150px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #34d399, #22d3ee); color: #05111e;
+      font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 10px 26px rgba(52, 211, 153, 0.42);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 10, 20, 0.82); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(620px, 94vw); max-height: 86vh; overflow-y: auto; padding: 30px 24px; border-radius: 28px; text-align: center;
+      background: linear-gradient(160deg, #061b26, #0f172a); border: 2px solid #34d399;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 60px rgba(52, 211, 153, 0.4);
+    }
+    .win-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 22px; }
+    .win-pill {
+      padding: 12px 20px; border-radius: 16px; background: linear-gradient(135deg, rgba(52, 211, 153, 0.25), rgba(34, 211, 238, 0.25));
+      border: 2px solid #6ee7b7; font-size: 18px; font-weight: 900; color: #fff;
+    }
+
+    /* Minimalist Dark Obsidian UI & Enlarged Controls */
+    .top-banner {
+      padding: 10px 22px; border-radius: 12px;
+      background: rgba(9, 12, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc; font-size: 15px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .panel-toggle {
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font-size: 13.5px; font-weight: 700; transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      top: 64px; padding: 18px; border-radius: 18px;
+      background: rgba(9, 12, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); gap: 12px;
+    }
+    .sidebar h1 {
+      font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+      background: none; -webkit-background-clip: initial; -webkit-text-fill-color: #f8fafc; color: #f8fafc;
+    }
+    .field label { font-size: 12.5px; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 13.5px;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .field textarea { height: 122px; }
+    .btn-primary {
+      min-height: 52px; padding: 14px 20px; border-radius: 12px;
+      font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 14px; font-weight: 700; transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .leader-box {
+      border-radius: 14px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .prog-wrap {
+      height: 12px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .modal-card {
+      border-radius: 22px; background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🛸 Đĩa Bay UFO Bắt Người 3D · Radar đang quét bữa tiệc!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">🛸 Đĩa Bay UFO Bắt Người <span class="yep-elim-badge">🔥 Loại</span></h1>
+  <div class="row-2">
+    <div class="field">
+      <label for="drawCount">Số người bị hút (1–5)</label>
+      <input type="number" id="drawCount" min="1" max="5" value="1" />
+    </div>
+    <div class="field">
+      <label for="prizeLabel">Tên giải</label>
+      <input type="text" id="prizeLabel" value="Người Được UFO Chọn" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🛸 BẬT RADAR UFO HÚT NGƯỜI!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:62px;">🛸✨</div>
+    <div id="winTitle" style="font-size:13px;font-weight:900;letter-spacing:2px;color:#6ee7b7;margin-top:6px;">UFO ĐÃ CHIẾU TIA CHỌN CHỦ NHÂN</div>
+    <div class="win-grid" id="winGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Hút tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const winModal = document.getElementById('winModal');
+  const winGrid = document.getElementById('winGrid');
+  const winTitle = document.getElementById('winTitle');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x050c1a, 80, 320);
+  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.2, 1200);
+  camera.position.set(0, 34, 48);
+  camera.lookAt(0, 4, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0x93c5fd, 0.65));
+  const moon = new THREE.DirectionalLight(0xe0f2fe, 1.2);
+  moon.position.set(40, 80, 40);
+  scene.add(moon);
+  const ufoLight = new THREE.PointLight(0x34d399, 2.6, 50);
+  scene.add(ufoLight);
+
+  YEP3D.createSkyDome(scene, 'moonlight');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  // Night Stage Arena + Neon Ring
+  const floorTex = YEP3D.getProceduralTexture('neonGrid', { repeat: [14, 14], line: 'rgba(52,211,153,0.28)' });
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(90, 48), new THREE.MeshStandardMaterial({ color: 0x0f172a, map: floorTex, roughness: 0.75 }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  YEP3D.addStageRing(scene, 38, 0x34d399, 0.12);
+  YEP3D.addStageRing(scene, 20, 0x22d3ee, 0.1);
+
+  // Build Sleek 3D UFO Saucer + Tractor Beam
+  const ufo = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 7.2, 1.8, 32), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.18 }));
+  const lowerHull = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 2.8, 1.1, 32), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 }));
+  lowerHull.position.y = -1.3;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(3.3, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.45, transparent: true, opacity: 0.72, roughness: 0.1 }));
+  dome.position.y = 0.85;
+  ufo.add(hull, lowerHull, dome);
+
+  const ufoRimLights = new THREE.Group();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x34d399 : 0xfde047 }));
+    bulb.position.set(Math.cos(a) * 6.8, -0.6, Math.sin(a) * 6.8);
+    ufoRimLights.add(bulb);
+  }
+  ufo.add(ufoRimLights);
+
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 7.5, 22, 24, 1, true), beamMat);
+  beam.position.y = -12;
+  ufo.add(beam);
+
+  ufo.position.set(0, 22, 0);
+  scene.add(ufo);
+
+  const GUEST_COLS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
+  let guests = [];
+  let targets = [];
+  let activeTargetIdx = 0;
+  let phase = 'IDLE'; // IDLE | SCAN | BEAM | DONE
+  let phaseT = 0;
+
+  YEP3D.preloadModels(['human']);
+
+  function clearGuests() {
+    guests.forEach((g) => scene.remove(g.mesh));
+    guests = [];
+    YEP3D.clearMixers();
+  }
+
+  function spawnCrowd(names) {
+    clearGuests();
+    const total = names.length;
+    names.forEach((name, i) => {
+      const ring = total > 60 ? (i % 5) : (i % 2);
+      const rad = 7 + ring * 6.4 + Math.random() * 2.2;
+      const angle = (i / Math.max(1, total)) * Math.PI * 2 * (total > 60 ? 5 : 2) + ring * 0.6;
+      const x = Math.cos(angle) * rad;
+      const z = Math.sin(angle) * rad;
+      const colHex = GUEST_COLS[i % GUEST_COLS.length];
+      const mesh = YEP3D.createGLBActor('human', {
+        color: colHex,
+        scale: 1.15,
+        animSpeed: 1.0 + (i % 4) * 0.15,
+        crowdTotal: total,
+      });
+      mesh.position.set(x, 0, z);
+      mesh.rotation.y = Math.random() * Math.PI * 2;
+      scene.add(mesh);
+      guests.push({ name, mesh, x, z, y: 0, phase: Math.random() * 6.28, colorHex: '#' + colHex.toString(16).padStart(6, '0'), abducted: false });
+    });
+  }
+
+  function startAbduction() {
+    if (phase === 'SCAN' || phase === 'BEAM') return;
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    bgm.start();
+    YEP.playSfx('start');
+
+    spawnCrowd(names);
+    const count = Math.max(1, Math.min(5, Number(document.getElementById('drawCount').value) || 1, guests.length));
+    const idxPool = guests.map((_, i) => i);
+    for (let i = idxPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxPool[i], idxPool[j]] = [idxPool[j], idxPool[i]];
+    }
+    targets = idxPool.slice(0, count).map((idx) => guests[idx]);
+    activeTargetIdx = 0;
+
+    phase = 'SCAN';
+    phaseT = 0;
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    topBanner.textContent = `🛸 UFO đang quét radar ${names.length} người để chọn ${count} mục tiêu...`;
+  }
+
+  function finishAbduction() {
+    phase = 'DONE';
+    startBtn.disabled = false;
+    const prize = (document.getElementById('prizeLabel').value || 'Người Được UFO Chọn').trim();
+    const names = targets.map((t) => t.name);
+    YEP.playSfx('win');
+    confetti.burst({ x: ufo.position.x, y: 14, z: ufo.position.z }, 260, 24);
+    YEP.recordWinners(names, 'Đĩa Bay UFO Bắt Người 3D', prize);
+    topBanner.textContent = `🛸 UFO đã chọn: ${names.join(', ')}!`;
+    winTitle.textContent = `🛸 ${prize.toUpperCase()} · ${names.length} NGƯỜI ĐƯỢC CHỌN`;
+    winGrid.innerHTML = names.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
+    setTimeout(() => winModal.classList.add('open'), 600);
+  }
+
+  startBtn.addEventListener('click', startAbduction);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    playerInput.value = YEP.getActivePlayers().join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startAbduction();
+  });
+
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    ufoRimLights.rotation.y += dt * 3.5;
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    // Crowd party dance bob
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      if (!g.abducted) {
+        g.mesh.position.y = Math.abs(Math.sin(t * 4.5 + g.phase)) * 0.35;
+      }
+    }
+
+    const curTarget = targets[activeTargetIdx] || null;
+    if (phase === 'SCAN' && curTarget) {
+      phaseT += dt;
+      const dur = activeTargetIdx === 0 ? 2.8 : 1.3;
+      const p = Math.min(1, phaseT / dur);
+      const orbitR = (1 - p) * 24;
+      ufo.position.x = curTarget.x + Math.cos(t * 3.2) * orbitR;
+      ufo.position.z = curTarget.z + Math.sin(t * 3.2) * orbitR;
+      ufo.position.y = 21 + Math.sin(t * 3) * 0.8;
+      beamMat.opacity = 0.08;
+      if (p >= 1) {
+        phase = 'BEAM';
+        phaseT = 0;
+        curTarget.abducted = true;
+        YEP.playSfx('tick');
+        topBanner.textContent = `⚡ CHIẾU TIA HÚT: ${curTarget.name}!`;
+      }
+    } else if (phase === 'BEAM' && curTarget) {
+      phaseT += dt;
+      const p = Math.min(1, phaseT / 1.9);
+      ufo.position.x += (curTarget.x - ufo.position.x) * Math.min(1, dt * 6);
+      ufo.position.z += (curTarget.z - ufo.position.z) * Math.min(1, dt * 6);
+      beamMat.opacity = 0.42 + Math.sin(t * 25) * 0.1;
+      curTarget.y = p * 17.5;
+      curTarget.mesh.position.y = curTarget.y;
+      curTarget.mesh.rotation.y += dt * 7;
+      if (p >= 1) {
+        activeTargetIdx++;
+        if (activeTargetIdx < targets.length) {
+          phase = 'SCAN';
+          phaseT = 0;
+        } else {
+          beamMat.opacity = 0;
+          finishAbduction();
+        }
+      }
+    } else {
+      ufo.position.set(Math.cos(t * 0.6) * 16, 22 + Math.sin(t * 2) * 1.0, Math.sin(t * 0.6) * 16);
+      beamMat.opacity = 0.06;
+    }
+
+    ufoLight.position.set(ufo.position.x, ufo.position.y - 4, ufo.position.z);
+    camera.position.x = Math.sin(t * 0.2) * 10;
+    camera.lookAt(ufo.position.x * 0.35, 6, ufo.position.z * 0.35);
+
+    labelItems.length = 0;
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      const isActive = g === curTarget && phase === 'BEAM';
+      const isWinner = targets.includes(g) && g.abducted;
+      labelItems.push({
+        name: g.name,
+        pos: g.mesh.position,
+        yOffset: 3.4,
+        color: isWinner ? '#34d399' : g.colorHex,
+        priority: isActive ? 25000 : (isWinner ? 15000 : 0),
+        highlight: isActive || isWinner,
+        alwaysShow: isActive || isWinner,
+      });
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

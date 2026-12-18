@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🕹️ Máy Gắp Thú Cẩu Quà 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #140826; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 24px; border-radius: 999px; background: rgba(20, 8, 38, 0.9);
+      border: 2px solid rgba(244, 114, 182, 0.7); backdrop-filter: blur(12px);
+      font-size: 16px; font-weight: 900; color: #fbcfe8; white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid rgba(244, 114, 182, 0.5);
+      background: rgba(20, 8, 38, 0.9); color: #fbcfe8; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sidebar {
+      position: fixed; top: 56px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 16px; border-radius: 22px; background: rgba(18, 9, 36, 0.92);
+      border: 1px solid rgba(244, 114, 182, 0.35); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 11px; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 900; background: linear-gradient(120deg, #f472b6, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: rgba(226, 232, 240, 0.78); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(8, 5, 20, 0.9); color: #fff; font: inherit; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .field textarea { height: 150px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #ec4899, #fbbf24); color: #0f172a;
+      font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 10px 26px rgba(236, 72, 153, 0.42);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(8, 3, 20, 0.82); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(620px, 94vw); max-height: 86vh; overflow-y: auto; padding: 30px 24px; border-radius: 28px; text-align: center;
+      background: linear-gradient(160deg, #1b0c34, #0f172a); border: 2px solid #f472b6;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 50px rgba(244, 114, 182, 0.35);
+    }
+    .win-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 22px; }
+    .win-pill {
+      padding: 12px 20px; border-radius: 16px; background: linear-gradient(135deg, rgba(244, 114, 182, 0.25), rgba(251, 191, 36, 0.25));
+      border: 2px solid #fde047; font-size: 18px; font-weight: 900; color: #fff;
+    }
+
+    /* Minimalist Dark Obsidian UI & Enlarged Controls */
+    .top-banner {
+      padding: 10px 22px; border-radius: 12px;
+      background: rgba(9, 12, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc; font-size: 15px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .panel-toggle {
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font-size: 13.5px; font-weight: 700; transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      top: 64px; padding: 18px; border-radius: 18px;
+      background: rgba(9, 12, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); gap: 12px;
+    }
+    .sidebar h1 {
+      font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+      background: none; -webkit-background-clip: initial; -webkit-text-fill-color: #f8fafc; color: #f8fafc;
+    }
+    .field label { font-size: 12.5px; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 13.5px;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .field textarea { height: 122px; }
+    .btn-primary {
+      min-height: 52px; padding: 14px 20px; border-radius: 12px;
+      font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 14px; font-weight: 700; transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .leader-box {
+      border-radius: 14px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .prog-wrap {
+      height: 12px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .modal-card {
+      border-radius: 22px; background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🕹️ Máy Gắp Thú Cẩu Quà 3D · Bấm GẮP QUÀ để tìm chủ nhân!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🕹️ Máy Gắp Thú Cẩu Quà 3D</h1>
+  <div class="row-2">
+    <div class="field">
+      <label for="drawCount">Số quà gắp (1–5)</label>
+      <input type="number" id="drawCount" min="1" max="5" value="1" />
+    </div>
+    <div class="field">
+      <label for="prizeLabel">Tên giải</label>
+      <input type="text" id="prizeLabel" value="Giải Gắp Quà" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🕹️ HẠ CẦN GẮP QUÀ NGAY!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:60px;">🕹️🎁</div>
+    <div id="winTitle" style="font-size:13px;font-weight:900;letter-spacing:2px;color:#fde68a;margin-top:6px;">GẮP TRÚNG QUÀ THÀNH CÔNG</div>
+    <div class="win-grid" id="winGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Gắp tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const winModal = document.getElementById('winModal');
+  const winGrid = document.getElementById('winGrid');
+  const winTitle = document.getElementById('winTitle');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.2, 1600);
+  camera.position.set(0, 12, 26);
+  camera.lookAt(0, 6.5, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xf5d0fe, 0.72));
+  const key = new THREE.DirectionalLight(0xfffbeb, 1.3);
+  key.position.set(16, 28, 22);
+  scene.add(key);
+  const pinkPt = new THREE.PointLight(0xec4899, 1.8, 35);
+  pinkPt.position.set(-10, 12, 10);
+  const cyanPt = new THREE.PointLight(0x22d3ee, 1.8, 35);
+  cyanPt.position.set(10, 12, 10);
+  scene.add(pinkPt, cyanPt);
+
+  YEP3D.createSkyDome(scene, 'gala');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+
+  // Arcade Claw Cabinet (Base + 4 Neon Pillars + Top Canopy + Glass Walls)
+  const cab = new THREE.Group();
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.35, metalness: 0.45 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.25, metalness: 0.85, roughness: 0.2 });
+  const neonPink = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(14, 3.6, 12), baseMat);
+  base.position.y = 1.8;
+  const topBox = new THREE.Mesh(new THREE.BoxGeometry(14.4, 2.2, 12.4), baseMat);
+  topBox.position.y = 14.5;
+  const topRim = new THREE.Mesh(new THREE.BoxGeometry(14.7, 0.35, 12.7), goldMat);
+  topRim.position.y = 13.4;
+  cab.add(base, topBox, topRim);
+
+  [[-6.7, -5.7], [6.7, -5.7], [-6.7, 5.7], [6.7, 5.7]].forEach(([px, pz]) => {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.65, 10.2, 0.65), goldMat);
+    col.position.set(px, 8.5, pz);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 9.8, 0.18), neonPink);
+    strip.position.set(px * 0.96, 8.5, pz * 0.96);
+    cab.add(col, strip);
+  });
+
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.14, roughness: 0.08, metalness: 0.2 });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(13.2, 9.8, 11.2), glassMat);
+  glass.position.y = 8.5;
+  cab.add(glass);
+
+  // Prize Drop Chute at front-left
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+  chute.position.set(-4.6, 4.9, 3.6);
+  cab.add(chute);
+  scene.add(cab);
+
+  // 120 Instanced Gift Boxes inside pit (1 draw call!)
+  const GIFT_COUNT = 120;
+  const giftGeo = new THREE.BoxGeometry(1.15, 1.15, 1.15);
+  const giftMat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.35 });
+  const giftInst = new THREE.InstancedMesh(giftGeo, giftMat, GIFT_COUNT);
+  const palette = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x34d399, 0xa855f7, 0xf97316, 0xec4899];
+  const dummy = new THREE.Object3D();
+  const cTmp = new THREE.Color();
+  for (let i = 0; i < GIFT_COUNT; i++) {
+    const gx = -5.2 + Math.random() * 10.4;
+    const gz = -4.2 + Math.random() * 8.4;
+    const gy = 4.2 + Math.random() * 2.1;
+    dummy.position.set(gx, gy, gz);
+    dummy.rotation.set(Math.random() * 1.4, Math.random() * 3, Math.random() * 1.4);
+    dummy.scale.setScalar(0.85 + Math.random() * 0.35);
+    dummy.updateMatrix();
+    giftInst.setMatrixAt(i, dummy.matrix);
+    cTmp.setHex(palette[i % palette.length]);
+    giftInst.setColorAt(i, cTmp);
+  }
+  giftInst.instanceMatrix.needsUpdate = true;
+  if (giftInst.instanceColor) giftInst.instanceColor.needsUpdate = true;
+  scene.add(giftInst);
+
+  // Mechanical 3-Prong Claw Gantry
+  const gantry = new THREE.Group();
+  const railBar = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.3, 0.35), goldMat);
+  railBar.position.y = 12.9;
+  const carriage = new THREE.Group();
+  carriage.position.set(0, 12.6, 0);
+  const motor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.25 }));
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 }));
+  const clawHead = new THREE.Group();
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.5, 0.65, 16), goldMat);
+  clawHead.add(hub);
+
+  const prongs = [];
+  const prongGeo = new THREE.BoxGeometry(0.18, 1.8, 0.22);
+  const prongMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9, roughness: 0.15 });
+  for (let i = 0; i < 3; i++) {
+    const pivot = new THREE.Group();
+    pivot.rotation.y = (i / 3) * Math.PI * 2;
+    const arm = new THREE.Mesh(prongGeo, prongMat);
+    arm.position.set(0.55, -0.85, 0);
+    arm.rotation.z = -0.35;
+    pivot.add(arm);
+    clawHead.add(pivot);
+    prongs.push(pivot);
+  }
+
+  // Golden Grabbed Prize Box attached to claw
+  const grabbedBox = new THREE.Group();
+  const gbMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.55, metalness: 0.75, roughness: 0.15 }));
+  const rib1 = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.3, 1.72), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+  grabbedBox.add(gbMesh, rib1);
+  grabbedBox.position.set(0, -1.65, 0);
+  grabbedBox.visible = false;
+  clawHead.add(grabbedBox);
+
+  carriage.add(motor, cable, clawHead);
+  gantry.add(railBar, carriage);
+  scene.add(gantry);
+
+  // Phase machine: IDLE | SEARCH | DROP | GRAB | LIFT | DELIVER | REVEAL
+  let phase = 'IDLE';
+  let phaseT = 0;
+  let targetX = 0, targetZ = 0;
+  let clawDrop = 1.2;
+  let clawOpen = 0.45;
+  let currentWinners = [];
+
+  function setClawDrop(len) {
+    clawDrop = len;
+    cable.scale.y = len;
+    cable.position.y = -len / 2;
+    clawHead.position.y = -len;
+  }
+  setClawDrop(1.4);
+
+  function startGrab() {
+    if (phase !== 'IDLE') return;
+    const all = YEP.parseNameLines(playerInput.value);
+    if (all.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    bgm.start();
+    YEP.playSfx('start');
+
+    const count = Math.max(1, Math.min(5, Number(document.getElementById('drawCount').value) || 1, all.length));
+    const pool = all.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    currentWinners = pool.slice(0, count);
+
+    targetX = -3.8 + Math.random() * 8.2;
+    targetZ = -3.2 + Math.random() * 6.4;
+    grabbedBox.visible = false;
+    phase = 'SEARCH';
+    phaseT = 0;
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    topBanner.textContent = `🕹️ Cần cẩu đang rà tìm ${count} hộp quà vàng trong ${all.length} người...`;
+  }
+
+  function revealWinners() {
+    const prize = (document.getElementById('prizeLabel').value || 'Giải Gắp Quà').trim();
+    YEP.playSfx('win');
+    confetti.burst({ x: 0, y: 12, z: 3 }, 260, 20);
+    YEP.recordWinners(currentWinners, 'Máy Gắp Thú Cẩu Quà 3D', prize);
+    winTitle.textContent = `🎁 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
+    winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
+    topBanner.textContent = `🎉 Gắp trúng: ${currentWinners.join(', ')}`;
+    winModal.classList.add('open');
+    phase = 'IDLE';
+    startBtn.disabled = false;
+  }
+
+  startBtn.addEventListener('click', startGrab);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    playerInput.value = YEP.getActivePlayers().join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startGrab();
+  });
+
+  const loop = YEP.createSafeLoop((dt, t) => {
+    confetti.update(dt);
+    pinkPt.intensity = 1.6 + Math.sin(t * 4) * 0.45;
+    cyanPt.intensity = 1.6 + Math.cos(t * 4) * 0.45;
+
+    if (phase !== 'IDLE') {
+      phaseT += dt;
+      if (phase === 'SEARCH') {
+        const p = Math.min(1, phaseT / 2.0);
+        const sx = Math.sin(t * 3.8) * (1 - p) * 4.5 + targetX * p;
+        const sz = Math.cos(t * 2.9) * (1 - p) * 3.2 + targetZ * p;
+        carriage.position.x = sx;
+        gantry.position.z = sz;
+        clawOpen = 0.55;
+        setClawDrop(1.4);
+        if (p >= 1) { phase = 'DROP'; phaseT = 0; YEP.playSfx('tick'); topBanner.textContent = '⬇️ Đang hạ càng gắp...'; }
+      } else if (phase === 'DROP') {
+        const p = Math.min(1, phaseT / 1.4);
+        setClawDrop(1.4 + p * 6.2);
+        clawOpen = 0.55;
+        if (p >= 1) { phase = 'GRAB'; phaseT = 0; YEP.playSfx('tick'); topBanner.textContent = '✊ Đang kẹp chặt hộp quà vàng!'; }
+      } else if (phase === 'GRAB') {
+        const p = Math.min(1, phaseT / 0.75);
+        clawOpen = 0.55 * (1 - p) + 0.05;
+        if (p >= 0.6) grabbedBox.visible = true;
+        if (p >= 1) { phase = 'LIFT'; phaseT = 0; topBanner.textContent = '⬆️ Đang kéo lên... cẩn thận đừng tuột!'; }
+      } else if (phase === 'LIFT') {
+        const p = Math.min(1, phaseT / 1.8);
+        setClawDrop(7.6 - p * 6.0);
+        // Suspenseful micro-shake!
+        clawHead.rotation.z = Math.sin(t * 24) * 0.14 * (1 - p * 0.6);
+        if (p >= 1) { clawHead.rotation.z = 0; phase = 'DELIVER'; phaseT = 0; topBanner.textContent = '🎁 Đang đưa quà về cửa trả thưởng!'; }
+      } else if (phase === 'DELIVER') {
+        const p = Math.min(1, phaseT / 1.35);
+        carriage.position.x += (-4.6 - carriage.position.x) * Math.min(1, dt * 4.5);
+        gantry.position.z += (3.6 - gantry.position.z) * Math.min(1, dt * 4.5);
+        if (p >= 1) {
+          clawOpen = 0.55;
+          grabbedBox.visible = false;
+          revealWinners();
+        }
+      }
+    } else {
+      carriage.position.x = Math.sin(t * 0.65) * 3.5;
+      gantry.position.z = Math.cos(t * 0.45) * 2.2;
+      clawOpen = 0.35 + Math.sin(t * 2) * 0.1;
+    }
+
+    prongs.forEach((pr) => { pr.children[0].rotation.z = -clawOpen; });
+    camera.position.x = Math.sin(t * 0.25) * 3.2;
+    camera.lookAt(0, 7.5, 0);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚚 Đua Xe Giao Quà Neon 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070919; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 24px; border-radius: 999px; background: rgba(9, 13, 31, 0.9);
+      border: 2px solid rgba(34, 211, 238, 0.7); backdrop-filter: blur(12px);
+      font-size: 16px; font-weight: 900; color: #67e8f9; white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid rgba(34, 211, 238, 0.5);
+      background: rgba(9, 13, 31, 0.9); color: #67e8f9; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sidebar {
+      position: fixed; top: 56px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 16px; border-radius: 22px; background: rgba(9, 13, 31, 0.93);
+      border: 1px solid rgba(34, 211, 238, 0.35); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 11px; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 900; background: linear-gradient(120deg, #22d3ee, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: rgba(226, 232, 240, 0.78); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 8, 20, 0.9); color: #fff; font: inherit; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .field textarea { height: 150px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #22d3ee, #3b82f6); color: #090d1f;
+      font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 10px 26px rgba(34, 211, 238, 0.42);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .leader-box {
+      position: fixed; top: 68px; left: 16px; width: 248px; z-index: 25;
+      padding: 12px 14px; border-radius: 16px; background: rgba(9, 13, 31, 0.9);
+      border: 1.5px solid rgba(34, 211, 238, 0.55); backdrop-filter: blur(10px); display: none;
+    }
+    .leader-box h3 { font-size: 13px; font-weight: 900; color: #67e8f9; margin-bottom: 8px; }
+    .leader-row { font-size: 12px; font-weight: 700; padding: 3px 0; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .leader-row:first-of-type { color: #fde047; font-weight: 900; }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 6, 18, 0.82); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(520px, 94vw); padding: 32px 26px; border-radius: 28px; text-align: center;
+      background: linear-gradient(160deg, #0b1120, #1e1b4b); border: 2px solid #22d3ee;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.7), 0 0 50px rgba(34, 211, 238, 0.4);
+    }
+    .win-name {
+      margin: 14px 0 22px; font-size: clamp(1.6rem, 4vw, 2.5rem); font-weight: 900;
+      background: linear-gradient(120deg, #fff, #67e8f9, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      word-break: break-word;
+    }
+
+    /* Minimalist Dark Obsidian UI & Enlarged Controls */
+    .top-banner {
+      padding: 10px 22px; border-radius: 12px;
+      background: rgba(9, 12, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc; font-size: 15px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .panel-toggle {
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font-size: 13.5px; font-weight: 700; transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      top: 64px; padding: 18px; border-radius: 18px;
+      background: rgba(9, 12, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); gap: 12px;
+    }
+    .sidebar h1 {
+      font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+      background: none; -webkit-background-clip: initial; -webkit-text-fill-color: #f8fafc; color: #f8fafc;
+    }
+    .field label { font-size: 12.5px; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 13.5px;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .field textarea { height: 122px; }
+    .btn-primary {
+      min-height: 52px; padding: 14px 20px; border-radius: 12px;
+      font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 14px; font-weight: 700; transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .leader-box {
+      border-radius: 14px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .prog-wrap {
+      height: 12px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .modal-card {
+      border-radius: 22px; background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🚚 Đua Xe Giao Quà Neon 3D · Bật Nitro cán đích!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<div class="leader-box" id="leaderBox">
+  <h3 id="leaderTitle">🏆 Top 8 Xe Dẫn Đầu</h3>
+  <div id="leaderRows"></div>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🚚 Đua Xe Giao Quà Neon</h1>
+  <div class="field">
+    <label for="raceDuration">⏱️ Thời gian đua (giây)</label>
+    <input type="number" id="raceDuration" min="8" max="90" value="20" />
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🏎️ ĐẠP GA NITRO!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:64px;">🚚🎁</div>
+    <div style="font-size:13px;font-weight:900;letter-spacing:2px;color:#67e8f9;margin-top:6px;">GIAO QUÀ THẦN TỐC VỀ ĐÍCH ĐẦU TIÊN</div>
+    <div class="win-name" id="winNameEl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Đua tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const leaderBox = document.getElementById('leaderBox');
+  const leaderTitle = document.getElementById('leaderTitle');
+  const leaderRows = document.getElementById('leaderRows');
+  const winModal = document.getElementById('winModal');
+  const winNameEl = document.getElementById('winNameEl');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x090b1d, 130, 580);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 1800);
+  camera.position.set(0, 24, 34);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xc7d2fe, 0.72));
+  const key = new THREE.DirectionalLight(0xfef08a, 1.35);
+  key.position.set(45, 95, 50);
+  scene.add(key);
+  scene.add(new THREE.HemisphereLight(0x38bdf8, 0x1e1b4b, 0.65));
+
+  const skyDome = YEP3D.createSkyDome(scene, 'moonlight');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  const ROAD_W = 58;
+  const TRACK_LEN = 420;
+  const gridTex = YEP3D.getProceduralTexture('neonGrid', { repeat: [12, 48] });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(360, TRACK_LEN + 240), new THREE.MeshStandardMaterial({ color: 0x0f172a, map: gridTex, roughness: 0.75 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -0.05, -TRACK_LEN / 2 + 40);
+  scene.add(floor);
+
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, TRACK_LEN + 140), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 }));
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.02, -TRACK_LEN / 2 + 30);
+  scene.add(road);
+
+  // Glowing side rails + neon highway arches
+  const railGeo = new THREE.BoxGeometry(0.6, 0.8, TRACK_LEN + 140);
+  const railL = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+  railL.position.set(-ROAD_W / 2, 0.4, -TRACK_LEN / 2 + 30);
+  const railR = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+  railR.position.set(ROAD_W / 2, 0.4, -TRACK_LEN / 2 + 30);
+  scene.add(railL, railR);
+
+  for (let i = 1; i <= 8; i++) {
+    const isFinish = i === 8;
+    const arch = new THREE.Mesh(
+      new THREE.TorusGeometry(ROAD_W / 2, isFinish ? 1.1 : 0.45, 10, 48, Math.PI),
+      new THREE.MeshBasicMaterial({ color: isFinish ? 0xfbbf24 : (i % 2 ? 0x22d3ee : 0xa855f7) })
+    );
+    arch.position.set(0, 0, -i * (TRACK_LEN / 8));
+    scene.add(arch);
+  }
+
+  const TRUCK_COLS = [0x22d3ee, 0xf43f5e, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x38bdf8];
+  const flameGeo = new THREE.ConeGeometry(0.45, 2.2, 8);
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+  let trucks = [];
+  let state = 'IDLE';
+  let raceDur = 20;
+  let startTime = 0;
+  let winnerTruck = null;
+  let uiTick = 0;
+
+  YEP3D.preloadModels(['truck']);
+
+  function clearTrucks() {
+    trucks.forEach((tr) => scene.remove(tr.mesh));
+    trucks = [];
+    YEP3D.clearMixers();
+  }
+
+  function startRace() {
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    clearTrucks();
+    bgm.start();
+    YEP.playSfx('start');
+
+    raceDur = Math.max(8, Math.min(90, Number(document.getElementById('raceDuration').value) || 20));
+    const total = names.length;
+    const cols = Math.min(18, total);
+    const laneStep = (ROAD_W - 8) / Math.max(1, cols);
+    const luckyIdx = Math.floor(Math.random() * total);
+
+    names.forEach((name, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = -(ROAD_W - 8) / 2 + laneStep * (col + 0.5);
+      const z = 8 + row * 5.2;
+      const colHex = TRUCK_COLS[i % TRUCK_COLS.length];
+      const useReal = total <= 44 || i < 28 || i === luckyIdx;
+      const mesh = YEP3D.createGLBActor('truck', {
+        color: colHex,
+        scale: 1.0,
+        animSpeed: 1.8,
+        forceGLB: useReal,
+        crowdTotal: total,
+      });
+      const nitro = new THREE.Mesh(flameGeo, flameMat);
+      nitro.rotation.x = -Math.PI / 2;
+      nitro.position.set(0, 0.7, -2.2);
+      nitro.visible = false;
+      mesh.add(nitro);
+
+      mesh.rotation.y = Math.PI; // face -Z
+      mesh.position.set(x, 0, z);
+      scene.add(mesh);
+
+      trucks.push({
+        name, mesh, nitro, x, z,
+        colorHex: '#' + colHex.toString(16).padStart(6, '0'),
+        baseSpeed: (TRACK_LEN / raceDur) * (0.86 + Math.random() * 0.24),
+        phase: Math.random() * Math.PI * 2,
+        boostUntil: 0,
+        isLucky: i === luckyIdx,
+      });
+    });
+
+    winnerTruck = null;
+    state = 'RACING';
+    startTime = performance.now();
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    leaderBox.style.display = 'block';
+    topBanner.textContent = `🚚 ${total} xe giao quà đã xuất phát!`;
+  }
+
+  function finishRace(winner) {
+    if (state !== 'RACING') return;
+    state = 'DONE';
+    winnerTruck = winner;
+    startBtn.disabled = false;
+    YEP.playSfx('win');
+    confetti.burst({ x: winner.mesh.position.x, y: 12, z: -TRACK_LEN }, 260, 24);
+    YEP.recordWinners(winner.name, 'Đua Xe Giao Quà Neon 3D');
+    topBanner.textContent = `🏆 VỀ ĐÍCH ĐẦU TIÊN: ${winner.name}!`;
+    winNameEl.textContent = winner.name;
+    setTimeout(() => winModal.classList.add('open'), 800);
+  }
+
+  startBtn.addEventListener('click', startRace);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    playerInput.value = YEP.getActivePlayers().join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startRace();
+  });
+
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    if (state === 'RACING' && trucks.length) {
+      const elapsed = (performance.now() - startTime) / 1000;
+      const pct = Math.min(1, elapsed / raceDur);
+      const rem = Math.max(0, Math.ceil(raceDur - elapsed));
+      let leader = trucks[0];
+
+      for (let i = 0; i < trucks.length; i++) {
+        const tr = trucks[i];
+        if (Math.random() < 0.01) tr.boostUntil = t + 1.5;
+        const boosting = t < tr.boostUntil;
+        let spd = tr.baseSpeed * (0.88 + Math.sin(t * 2.4 + tr.phase) * 0.14);
+        if (boosting) spd *= 1.42;
+        if (tr.isLucky && pct > 0.6) {
+          const needed = (tr.z - (-TRACK_LEN)) / Math.max(0.35, raceDur - elapsed);
+          spd = Math.max(spd, needed * 1.07);
+        } else if (!tr.isLucky && tr.z < -TRACK_LEN + 10 && pct < 0.98) {
+          spd *= 0.42;
+        }
+        tr.z -= spd * dt;
+        tr.mesh.position.set(tr.x, Math.sin(t * 18 + tr.phase) * 0.08, tr.z);
+        tr.nitro.visible = boosting || (tr.isLucky && pct > 0.65);
+        if (tr.nitro.visible) tr.nitro.scale.y = 0.8 + Math.random() * 0.8;
+        if (tr.z < leader.z) leader = tr;
+      }
+
+      topBanner.textContent = `🚚 Dẫn đầu: ${leader.name} · ⏱️ ${rem}s`;
+      camera.position.x += (leader.x * 0.35 - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (20 - camera.position.y) * Math.min(1, dt * 4);
+      camera.position.z += (leader.z + 32 - camera.position.z) * Math.min(1, dt * 4);
+      camera.lookAt(leader.x * 0.25, 2.5, leader.z - 20);
+
+      if (++uiTick % 8 === 0) {
+        const top8 = [...trucks].sort((a, b) => a.z - b.z).slice(0, 8);
+        leaderTitle.textContent = `🏆 Top 8 Xe Dẫn Đầu (${trucks.length})`;
+        leaderRows.innerHTML = top8.map((d, idx) => `<div class="leader-row">${idx + 1}. ${d.name}</div>`).join('');
+      }
+
+      if (leader.z <= -TRACK_LEN + 2 || elapsed >= raceDur + 1.2) {
+        finishRace(leader);
+      }
+    } else if (state === 'DONE' && winnerTruck) {
+      const w = winnerTruck.mesh.position;
+      camera.position.x += (w.x + Math.sin(t * 0.8) * 16 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (10 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (w.z + 18 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(w.x, 3, w.z);
+    } else {
+      camera.position.set(Math.sin(t * 0.24) * 14, 22, 34);
+      camera.lookAt(0, 2, -28);
+    }
+
+    skyDome.position.copy(camera.position);
+
+    labelItems.length = 0;
+    if (state !== 'IDLE') {
+      for (let i = 0; i < trucks.length; i++) {
+        const tr = trucks[i];
+        const isWin = winnerTruck === tr;
+        if (state === 'DONE' && !isWin) continue;
+        const boost = t < tr.boostUntil;
+        labelItems.push({
+          name: tr.name,
+          pos: tr.mesh.position,
+          yOffset: 3.4,
+          color: tr.colorHex,
+          priority: -tr.z * 20 + (boost ? 3000 : 0),
+          highlight: isWin || boost,
+          alwaysShow: isWin,
+        });
+      }
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

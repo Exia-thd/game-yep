@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚡ Tháp Laser Quét Sàn 3D · YEP Battle Royale</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090c14; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 22px; border-radius: 12px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px);
+      font-size: 15px; font-weight: 800; color: #f8fafc; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(9, 12, 20, 0.92);
+      color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); }
+    .sidebar {
+      position: fixed; top: 64px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 18px; border-radius: 18px; background: rgba(9, 12, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: #22d3ee; }
+    .field textarea { height: 122px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; min-height: 52px; padding: 14px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #22d3ee, #3b82f6); color: #090c14;
+      font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); }
+    .battle-hud {
+      position: fixed; top: 68px; left: 16px; width: 264px; z-index: 25;
+      padding: 14px; border-radius: 16px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px); display: none;
+    }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+    .stat-val { font-size: 16px; font-weight: 900; color: #34d399; }
+    .stat-val.out { color: #f43f5e; }
+    .feed-list { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .feed-item { font-size: 12px; font-weight: 600; color: #67e8f9; padding: 4px 8px; border-radius: 8px; background: rgba(34, 211, 238, 0.1); }
+    .prog-wrap {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); width: min(500px, 82vw);
+      height: 12px; border-radius: 999px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16); overflow: hidden; z-index: 25; display: none;
+    }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22d3ee, #f43f5e, #fbbf24); transition: width 0.12s linear; }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 8, 22, 0.78); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(520px, 94vw); padding: 32px 26px; border-radius: 22px; text-align: center;
+      background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .win-name { margin: 14px 0 22px; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900; color: #fde047; word-break: break-word; }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">⚡ Tháp Laser Quét Sàn 3D · Kích hoạt đấu trường Cyber!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<div class="battle-hud" id="battleHud">
+  <div class="stat-row"><span>🟢 Robot còn trụ</span><span class="stat-val" id="aliveVal">0</span></div>
+  <div class="stat-row"><span>⚡ Bị quét Laser</span><span class="stat-val out" id="outVal">0</span></div>
+  <div class="stat-row"><span>🌀 Chế độ Laser</span><span class="stat-val" style="color:#22d3ee;font-size:13.5px;" id="modeVal">2 Tia Chuẩn</span></div>
+  <div class="feed-list" id="feedList"></div>
+</div>
+<div class="prog-wrap" id="progWrap"><div class="prog-fill" id="progFill"></div></div>
+
+<aside class="sidebar" id="sidebar">
+  <h1>⚡ Tháp Laser Quét Sàn 3D</h1>
+  <div class="field">
+    <label for="battleDuration">⏱️ Thời lượng đấu trường (giây)</label>
+    <input type="number" id="battleDuration" min="10" max="90" value="25" />
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">⚡ KHỞI ĐỘNG THÁP LASER!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:64px;">⚡🏆</div>
+    <div style="font-size:13px;font-weight:900;letter-spacing:2px;color:#67e8f9;margin-top:6px;">CHIẾN BINH CYBER SỐNG SÓT CUỐI CÙNG</div>
+    <div class="win-name" id="winNameEl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Đấu tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const battleHud = document.getElementById('battleHud');
+  const aliveVal = document.getElementById('aliveVal');
+  const outVal = document.getElementById('outVal');
+  const modeVal = document.getElementById('modeVal');
+  const feedList = document.getElementById('feedList');
+  const progWrap = document.getElementById('progWrap');
+  const progFill = document.getElementById('progFill');
+  const winModal = document.getElementById('winModal');
+  const winNameEl = document.getElementById('winNameEl');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050918, 0.0046);
+  const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.3, 1600);
+  camera.position.set(0, 38, 50);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xcffafe, 0.6));
+  const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+  dir.position.set(35, 80, 40);
+  scene.add(dir);
+  const coreLight = new THREE.PointLight(0xf43f5e, 2.4, 90);
+  coreLight.position.set(0, 6, 0);
+  scene.add(coreLight);
+
+  const skyDome = YEP3D.createSkyDome(scene, 'night');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  // Cyber Octagon Floor
+  const ARENA_R = 27;
+  const gridCanvas = document.createElement('canvas');
+  gridCanvas.width = 512; gridCanvas.height = 512;
+  const gctx = gridCanvas.getContext('2d');
+  gctx.fillStyle = '#0b1120';
+  gctx.fillRect(0, 0, 512, 512);
+  gctx.strokeStyle = 'rgba(34, 211, 238, 0.28)';
+  gctx.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 32) {
+    gctx.beginPath(); gctx.moveTo(i, 0); gctx.lineTo(i, 512); gctx.stroke();
+    gctx.beginPath(); gctx.moveTo(0, i); gctx.lineTo(512, i); gctx.stroke();
+  }
+  const gridTex = new THREE.CanvasTexture(gridCanvas);
+  gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping;
+  gridTex.repeat.set(2, 2);
+
+  const platform = new THREE.Mesh(
+    new THREE.CylinderGeometry(ARENA_R, ARENA_R + 1.2, 2.8, 8),
+    [
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 }),
+      new THREE.MeshStandardMaterial({ map: gridTex, roughness: 0.35, metalness: 0.35 }),
+      new THREE.MeshStandardMaterial({ color: 0x050918 }),
+    ]
+  );
+  platform.position.y = -1.4;
+  scene.add(platform);
+
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(ARENA_R, 0.45, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.8 })
+  );
+  rim.rotation.x = Math.PI / 2;
+  rim.rotation.z = Math.PI / 8;
+  rim.position.y = 0.08;
+  scene.add(rim);
+
+  // Central Laser Pylon + Rotating Beams
+  const pylon = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 3.1, 11, 8),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.25 })
+  );
+  pylon.position.y = 5.5;
+  scene.add(pylon);
+
+  const orbCore = new THREE.Mesh(
+    new THREE.OctahedronGeometry(2.3, 1),
+    new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.4, roughness: 0.15 })
+  );
+  orbCore.position.y = 12.6;
+  scene.add(orbCore);
+
+  const laserHub = new THREE.Group();
+  laserHub.position.y = 2.1;
+  scene.add(laserHub);
+
+  function makeBeam(rotY, colorHex) {
+    const g = new THREE.Group();
+    g.rotation.y = rotY;
+    const core = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, ARENA_R * 2.02, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    core.rotation.z = Math.PI / 2;
+    const sheath = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.05, ARENA_R * 2.04, 14),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.62 })
+    );
+    sheath.rotation.z = Math.PI / 2;
+    const tipGeo = new THREE.SphereGeometry(1.25, 10, 10);
+    const tipMat = new THREE.MeshBasicMaterial({ color: colorHex });
+    const tipL = new THREE.Mesh(tipGeo, tipMat); tipL.position.x = -ARENA_R;
+    const tipR = new THREE.Mesh(tipGeo, tipMat); tipR.position.x = ARENA_R;
+    g.add(core, sheath, tipL, tipR);
+    return g;
+  }
+
+  const beamPrimary = makeBeam(0, 0xf43f5e);
+  const beamOverdrive = makeBeam(Math.PI / 2, 0x22d3ee);
+  beamOverdrive.visible = false;
+  laserHub.add(beamPrimary, beamOverdrive);
+
+  // Zap burst flashes
+  const zaps = [];
+  const zapGeo = new THREE.SphereGeometry(1.1, 10, 10);
+  function spawnZap(x, z) {
+    const m = new THREE.Mesh(zapGeo, new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.95 }));
+    m.position.set(x, 1.8, z);
+    scene.add(m);
+    zaps.push({ mesh: m, life: 0.35 });
+  }
+
+  const COLORS = [0x38bdf8, 0xfbbf24, 0x34d399, 0xf472b6, 0xa78bfa, 0xfb923c, 0x22d3ee, 0x4ade80];
+  let bots = [];
+  let state = 'IDLE';
+  let battleDur = 25;
+  let startTime = 0;
+  let winnerBot = null;
+  let feedItems = [];
+  let spinDir = 1;
+  let nextFlipAt = 8;
+
+  YEP3D.preloadModels(['robot']);
+
+  function clearBots() {
+    bots.forEach((b) => scene.remove(b.mesh));
+    bots = [];
+    YEP3D.clearMixers();
+  }
+
+  function pushFeed(text) {
+    feedItems.unshift(text);
+    if (feedItems.length > 14) feedItems.length = 14;
+    feedList.innerHTML = feedItems.map((s) => `<div class="feed-item">${s}</div>`).join('');
+  }
+
+  function startBattle() {
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    clearBots();
+    feedItems = [];
+    feedList.innerHTML = '';
+    beamOverdrive.visible = false;
+    spinDir = 1;
+    nextFlipAt = 7;
+    bgm.start();
+    YEP.playSfx('start');
+
+    battleDur = Math.max(10, Math.min(90, Number(document.getElementById('battleDuration').value) || 25));
+    const total = names.length;
+    const luckyIdx = Math.floor(Math.random() * total);
+
+    const order = [];
+    for (let i = 0; i < total; i++) if (i !== luckyIdx) order.push(i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const elimTimeMap = new Float32Array(total);
+    elimTimeMap[luckyIdx] = 99999;
+    for (let k = 0; k < order.length; k++) {
+      const remAfter = order.length - k;
+      const tFrac = (remAfter <= 5 && order.length > 6)
+        ? 0.80 + ((6 - remAfter) / 5.4) * 0.19
+        : 0.08 + Math.pow((k + 1) / (order.length + 1), 0.84) * 0.72;
+      elimTimeMap[order[k]] = Math.max(1.2, tFrac * battleDur);
+    }
+
+    names.forEach((name, i) => {
+      const ang = (i / total) * Math.PI * 2;
+      const rad = 6 + Math.sqrt(Math.random()) * (ARENA_R - 8.5);
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad;
+      const colHex = COLORS[i % COLORS.length];
+      const useReal = total <= 48 || i < 32 || i === luckyIdx;
+      const mesh = YEP3D.createGLBActor('robot', {
+        color: colHex,
+        scale: 0.88,
+        shadow: false,
+        forceGLB: useReal,
+        crowdTotal: total,
+      });
+      mesh.position.set(x, 0.05, z);
+      scene.add(mesh);
+
+      bots.push({
+        name, mesh, x, z, y: 0.05,
+        vx: (Math.random() - 0.5) * 6,
+        vz: (Math.random() - 0.5) * 6,
+        vy: 0,
+        alive: true,
+        zapped: false,
+        elimAt: elimTimeMap[i],
+        isLucky: i === luckyIdx,
+        colorHex: '#' + colHex.toString(16).padStart(6, '0'),
+        phase: Math.random() * Math.PI * 2,
+      });
+    });
+
+    winnerBot = null;
+    state = 'BATTLE';
+    startTime = performance.now();
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    battleHud.style.display = 'block';
+    progWrap.style.display = 'block';
+    aliveVal.textContent = String(total);
+    outVal.textContent = '0';
+    modeVal.textContent = '2 Tia Chuẩn';
+    topBanner.textContent = `⚡ ${total} chiến binh Robot nhảy né tia Laser!`;
+  }
+
+  function finishBattle(winner) {
+    if (state !== 'BATTLE') return;
+    state = 'DONE';
+    winnerBot = winner;
+    startBtn.disabled = false;
+    YEP.playSfx('win');
+    confetti.burst({ x: winner.x, y: 12, z: winner.z }, 240, 22);
+    YEP.recordWinners(winner.name, 'Tháp Laser Quét Sàn 3D');
+    topBanner.textContent = `🏆 VÔ ĐỊCH CYBER LASER: ${winner.name}!`;
+    winNameEl.textContent = winner.name;
+    setTimeout(() => winModal.classList.add('open'), 750);
+  }
+
+  startBtn.addEventListener('click', startBattle);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    const rem = YEP.getActivePlayers();
+    playerInput.value = rem.join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startBattle();
+  });
+
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    orbCore.rotation.y += dt * 2.2;
+    orbCore.rotation.x += dt * 1.1;
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    for (let i = zaps.length - 1; i >= 0; i--) {
+      const z = zaps[i];
+      z.life -= dt;
+      z.mesh.scale.setScalar(1 + (0.35 - z.life) * 6);
+      z.mesh.material.opacity = Math.max(0, z.life / 0.35);
+      if (z.life <= 0) {
+        scene.remove(z.mesh);
+        z.mesh.material.dispose();
+        zaps.splice(i, 1);
+      }
+    }
+
+    if (state === 'BATTLE') {
+      const elapsed = (performance.now() - startTime) / 1000;
+      const pct = Math.min(1, elapsed / battleDur);
+      progFill.style.width = (pct * 100).toFixed(1) + '%';
+
+      const overdrive = pct >= 0.58;
+      if (overdrive && !beamOverdrive.visible) {
+        beamOverdrive.visible = true;
+        modeVal.textContent = '🔥 OVERDRIVE 4 TIA';
+        pushFeed('⚡ KÍCH HOẠT OVERDRIVE 4 TIA LASER!');
+      }
+      if (elapsed >= nextFlipAt) {
+        spinDir *= -1;
+        nextFlipAt = elapsed + 5.5 + Math.random() * 3.5;
+        pushFeed('🔄 THÁP LASER ĐẢO CHIỀU BẤT NGỜ!');
+      }
+
+      const spinSpeed = (1.2 + pct * 2.1) * spinDir;
+      laserHub.rotation.y += spinSpeed * dt;
+      const beamAngle = laserHub.rotation.y;
+
+      let aliveCount = 0;
+      let lastSurvivor = null;
+      let zappedNow = [];
+
+      for (let i = 0; i < bots.length; i++) {
+        const b = bots[i];
+        if (b.alive) {
+          if (!b.isLucky && elapsed >= b.elimAt) {
+            b.alive = false;
+            b.zapped = true;
+            const outAng = Math.atan2(b.z, b.x) || Math.random() * Math.PI * 2;
+            b.vx = Math.cos(outAng) * 20;
+            b.vz = Math.sin(outAng) * 20;
+            b.vy = 12 + Math.random() * 5;
+            if (zappedNow.length < 3) spawnZap(b.x, b.z);
+            zappedNow.push(b.name);
+            continue;
+          }
+          aliveCount++;
+          lastSurvivor = b;
+
+          if (Math.random() < 0.03) {
+            const ang = Math.random() * Math.PI * 2;
+            const r = 5.2 + Math.random() * (ARENA_R - 7.5);
+            const tx = Math.cos(ang) * r, tz = Math.sin(ang) * r;
+            const dx = tx - b.x, dz = tz - b.z;
+            const d = Math.hypot(dx, dz) || 1;
+            const spd = 5.5 + Math.random() * 4.5;
+            b.vx = (dx / d) * spd;
+            b.vz = (dz / d) * spd;
+          }
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+          const dist = Math.hypot(b.x, b.z);
+          if (dist < 4.8) {
+            b.x = (b.x / (dist || 1)) * 4.8;
+            b.z = (b.z / (dist || 1)) * 4.8;
+            b.vx *= -0.9; b.vz *= -0.9;
+          } else if (dist > ARENA_R - 2) {
+            b.x = (b.x / dist) * (ARENA_R - 2);
+            b.z = (b.z / dist) * (ARENA_R - 2);
+            b.vx *= -0.9; b.vz *= -0.9;
+          }
+
+          // Jump cleanly over approaching laser beam!
+          const botAng = Math.atan2(b.z, b.x);
+          const diff1 = Math.abs(Math.sin(botAng + beamAngle));
+          const diff2 = overdrive ? Math.abs(Math.cos(botAng + beamAngle)) : 1;
+          const nearBeam = Math.min(diff1, diff2) < 0.28;
+          const targetY = nearBeam ? 2.6 : 0.05;
+          b.y += (targetY - b.y) * Math.min(1, dt * 14);
+          b.mesh.position.set(b.x, b.y, b.z);
+          b.mesh.rotation.y = Math.atan2(b.vx, b.vz);
+        } else if (b.zapped) {
+          b.vy -= 28 * dt;
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+          b.y += b.vy * dt;
+          b.mesh.position.set(b.x, b.y, b.z);
+          b.mesh.rotation.x += dt * 8;
+          b.mesh.rotation.z += dt * 6;
+          if (b.y < -22) {
+            b.zapped = false;
+            b.mesh.visible = false;
+          }
+        }
+      }
+
+      if (zappedNow.length > 0) {
+        YEP.playSfx('tick');
+        if (zappedNow.length === 1) pushFeed(`⚡ ${zappedNow[0]} dính tia Laser!`);
+        else pushFeed(`⚡ ${zappedNow[0]} và ${zappedNow.length - 1} robot bị quét văng!`);
+      }
+
+      aliveVal.textContent = String(aliveCount);
+      outVal.textContent = String(bots.length - aliveCount);
+      const remSec = Math.max(0, Math.ceil(battleDur - elapsed));
+      topBanner.textContent = aliveCount <= 5
+        ? `⚡ TOP ${aliveCount} VƯỢT LASER OVERDRIVE · ⏱️ ${remSec}s`
+        : `⚡ Còn ${aliveCount}/${bots.length} robot trụ sàn · ⏱️ ${remSec}s`;
+
+      const camRad = 32 + (aliveCount > 5 ? 16 : 0);
+      const camH = 22 + (aliveCount > 5 ? 14 : 0);
+      const camAng = t * 0.22;
+      camera.position.x += (Math.sin(camAng) * camRad - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (camH - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (Math.cos(camAng) * camRad - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(0, 2, 0);
+
+      if (aliveCount <= 1 && lastSurvivor) {
+        finishBattle(lastSurvivor);
+      }
+    } else if (state === 'DONE' && winnerBot) {
+      laserHub.rotation.y += dt * 0.4;
+      const w = winnerBot.mesh.position;
+      camera.position.x += (w.x + Math.sin(t) * 11 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (8 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (w.z + 11 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(w.x, 2.2, w.z);
+    } else {
+      laserHub.rotation.y += dt * 0.85;
+      camera.position.set(Math.sin(t * 0.2) * 48, 34, Math.cos(t * 0.2) * 48);
+      camera.lookAt(0, 2, 0);
+    }
+
+    skyDome.position.copy(camera.position);
+
+    labelItems.length = 0;
+    if (state !== 'IDLE') {
+      let aliveCount = 0;
+      for (let i = 0; i < bots.length; i++) if (bots[i].alive) aliveCount++;
+      for (let i = 0; i < bots.length; i++) {
+        const b = bots[i];
+        if (!b.alive && !b.zapped) continue;
+        const isWin = winnerBot === b;
+        if (state === 'DONE' && !isWin) continue;
+        labelItems.push({
+          name: b.name,
+          pos: b.mesh.position,
+          yOffset: 3.3,
+          color: b.zapped ? '#f43f5e' : b.colorHex,
+          priority: (b.alive ? 1000 : 150) + (b.isLucky ? 500 : 0) - Math.hypot(b.x, b.z) * 10,
+          highlight: isWin || aliveCount <= 5,
+          alwaysShow: isWin || aliveCount <= 8,
+        });
+      }
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

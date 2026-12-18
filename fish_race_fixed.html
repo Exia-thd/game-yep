@@ -24,47 +24,43 @@
 
     .setup-panel{
       position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-      background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(240,248,255,0.96));
-      padding:22px 28px;border-radius:26px;
-      box-shadow:0 20px 80px rgba(0,0,0,0.4), 0 0 40px rgba(102,126,234,0.3), inset 0 1px 0 rgba(255,255,255,0.8);
-      pointer-events:all;max-width:560px;width:92%;
-      max-height:92vh;overflow-y:auto;
-      backdrop-filter:blur(20px);border:3px solid rgba(255,255,255,0.85);
+      background:rgba(9,12,20,0.94);color:#f8fafc;
+      padding:24px 26px;border-radius:18px;
+      box-shadow:0 22px 54px rgba(0,0,0,0.55);
+      pointer-events:all;max-width:540px;width:92%;
+      max-height:90vh;overflow-y:auto;
+      backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.14);
       display:flex;flex-direction:column;
     }
     .setup-panel h1{
-      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;color:#667eea;font-size:34px;text-align:center;
-      margin-bottom:4px;text-shadow:3px 3px 0 rgba(118,75,162,0.3), 0 0 20px rgba(102,126,234,0.5);letter-spacing:1px;
+      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:800;color:#f8fafc;font-size:26px;text-align:center;
+      margin-bottom:6px;letter-spacing:-0.02em;
+      display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
     }
-    .setup-panel p{text-align:center;color:#666;margin-bottom:12px;font-size:14px;font-weight:600;}
+    .setup-panel p{text-align:center;color:#94a3b8;margin-bottom:14px;font-size:13.5px;font-weight:500;}
 
     .player-input-area{margin-bottom:12px;flex-shrink:0;}
-    .player-input-area label{display:block;color:#764ba2;font-weight:700;margin-bottom:6px;font-size:14.5px;}
+    .player-input-area label{display:block;color:#94a3b8;font-weight:700;margin-bottom:6px;font-size:13px;}
     #playerInput{
-      width:100%;padding:10px 12px;border:2.5px solid #667eea;border-radius:14px;
-      font-size:14.5px;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:600;
-      background:#fff;height:130px;min-height:100px;max-height:240px;resize:vertical;line-height:1.5;
-      transition:border-color .2s ease, box-shadow .2s ease;
+      width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,0.14);border-radius:10px;
+      font-size:13.5px;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:600;
+      background:rgba(15,23,42,0.85);color:#f8fafc;height:126px;min-height:100px;max-height:220px;resize:vertical;line-height:1.5;
+      transition:border-color .15s ease;
     }
     #playerInput:focus{
-      outline:none;border-color:#764ba2;box-shadow:0 0 0 3px rgba(118,75,162,0.2);
+      outline:none;border-color:#f59e0b;
     }
 
     .btn{
-      width:100%;padding:15px;font-size:19px;font-weight:700;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;
-      border:none;border-radius:15px;cursor:pointer;transition:all .25s ease;
-      letter-spacing:0.5px;box-shadow:0 6px 20px rgba(0,0,0,0.2);
+      width:100%;min-height:54px;padding:15px 20px;font-size:17px;font-weight:800;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;
+      border:none;border-radius:12px;cursor:pointer;transition:transform .15s ease, background .15s ease;
+      letter-spacing:0.3px;box-shadow:0 8px 20px rgba(0,0,0,0.35);
       pointer-events:all;flex-shrink:0;
       display:flex;align-items:center;justify-content:center;
       text-align:center;
     }
-    .btn-start{background:linear-gradient(135deg,#667eea 0%,#764ba2 50%,#f093fb 100%);color:#fff;margin-top:6px;
-      background-size:200% 100%;animation:gradientSlide 3s ease infinite;position:relative;overflow:hidden;}
-    .btn-start::before{content:'';position:absolute;top:50%;left:50%;width:0;height:0;
-      background:rgba(255,255,255,0.3);border-radius:50%;transform:translate(-50%,-50%);
-      pointer-events:none;transition:width 0.6s, height 0.6s;}
-    .btn-start:hover:not(:disabled)::before{width:300%;height:300%;}
-    .btn-start:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 15px 40px rgba(102,126,234,0.6), 0 0 20px rgba(118,75,162,0.4);}
+    .btn-start{background:#ef4444;color:#fff;margin-top:6px;position:relative;overflow:hidden;}
+    .btn-start:hover:not(:disabled){transform:translateY(-1px);background:#dc2626;}
     @keyframes gradientSlide{
       0%, 100%{background-position:0% 50%;}
       50%{background-position:100% 50%;}
@@ -188,12 +184,12 @@
 
 <body>
 <style>
-.hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
-  background:rgba(0,0,0,.45);color:#e8cfff;border:1.5px solid rgba(200,140,255,.5);
-  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:700;font-size:.78rem;
-  padding:6px 14px;border-radius:20px;backdrop-filter:blur(8px);
-  box-shadow:0 0 12px rgba(118,75,162,.3);transition:all .2s;}
-.hub-btn:hover{background:rgba(118,75,162,.6);box-shadow:0 0 18px rgba(118,75,162,.5);}
+.hub-btn{position:fixed;top:14px;left:14px;z-index:9999;text-decoration:none;
+  display:inline-flex;align-items:center;min-height:40px;
+  background:rgba(9,12,20,.9);color:#f8fafc;border:1px solid rgba(255,255,255,.16);
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:700;font-size:13.5px;
+  padding:8px 16px;border-radius:10px;backdrop-filter:blur(10px);transition:all .15s;}
+.hub-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.32);}
 </style>
 <a href="index.html" class="hub-btn">🏠 ← HUB</a>
   <canvas id="gameCanvas"></canvas>
@@ -213,8 +209,8 @@ Lê Văn C"></textarea>
       <div class="player-input-area">
         <label for="raceDuration">⏱️ Thời gian đua (giây, tối thiểu 1s):</label>
         <input type="number" id="raceDuration" min="1" value="30"
-          style="width:100%; padding:10px 12px; border:2.5px solid #667eea; border-radius:14px;
-                 font-size:15px; font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif; font-weight:600;">
+          style="width:100%; padding:10px 12px; border:1px solid rgba(255,255,255,0.14); border-radius:10px;
+                 background:rgba(15,23,42,0.85); color:#f8fafc; font-size:15px; font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif; font-weight:600;">
       </div>
 
       <button class="btn btn-start" id="startBtn">🏁 Bắt Đầu Đua!</button>

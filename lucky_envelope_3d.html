@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧧 Mưa Lì Xì Hoàng Kim 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #26050b; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 26px; border-radius: 999px; background: rgba(48, 8, 16, 0.9);
+      border: 2px solid rgba(251, 191, 36, 0.8); backdrop-filter: blur(12px);
+      font-size: 16px; font-weight: 900; color: #fde047; white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(48, 8, 16, 0.9); color: #fde68a; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sidebar {
+      position: fixed; top: 56px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 16px; border-radius: 22px; background: rgba(38, 7, 14, 0.93);
+      border: 1px solid rgba(251, 191, 36, 0.38); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 11px; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 900; background: linear-gradient(120deg, #fde047, #fb7185); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: rgba(254, 240, 138, 0.82); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(251, 191, 36, 0.25);
+      background: rgba(18, 4, 8, 0.9); color: #fff; font: inherit; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .field textarea { height: 150px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #fde047, #f59e0b); color: #450a0a;
+      font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 10px 26px rgba(251, 191, 36, 0.45);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(24, 3, 8, 0.84); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(640px, 94vw); max-height: 86vh; overflow-y: auto; padding: 30px 24px; border-radius: 28px; text-align: center;
+      background: linear-gradient(160deg, #450a0a, #1c0512); border: 2px solid #fbbf24;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 60px rgba(251, 191, 36, 0.45);
+    }
+    .win-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 22px; }
+    .win-pill {
+      padding: 12px 20px; border-radius: 16px; background: linear-gradient(135deg, #b91c1c, #dc2626);
+      border: 2px solid #fde047; font-size: 18px; font-weight: 900; color: #fef08a;
+      box-shadow: 0 6px 20px rgba(251, 191, 36, 0.3);
+    }
+
+    /* Minimalist Dark Obsidian UI & Enlarged Controls */
+    .top-banner {
+      padding: 10px 22px; border-radius: 12px;
+      background: rgba(9, 12, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc; font-size: 15px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .panel-toggle {
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font-size: 13.5px; font-weight: 700; transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      top: 64px; padding: 18px; border-radius: 18px;
+      background: rgba(9, 12, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); gap: 12px;
+    }
+    .sidebar h1 {
+      font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+      background: none; -webkit-background-clip: initial; -webkit-text-fill-color: #f8fafc; color: #f8fafc;
+    }
+    .field label { font-size: 12.5px; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 13.5px;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .field textarea { height: 122px; }
+    .btn-primary {
+      min-height: 52px; padding: 14px 20px; border-radius: 12px;
+      font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 14px; font-weight: 700; transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .leader-box {
+      border-radius: 14px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .prog-wrap {
+      height: 12px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .modal-card {
+      border-radius: 22px; background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🧧 Mưa Lì Xì Hoàng Kim 3D · Khai Lộc Tất Niên!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🧧 Mưa Lì Xì Hoàng Kim</h1>
+  <div class="row-2">
+    <div class="field">
+      <label for="drawCount">Số bao lì xì (1–10)</label>
+      <input type="number" id="drawCount" min="1" max="10" value="3" />
+    </div>
+    <div class="field">
+      <label for="prizeLabel">Tên lộc / giải</label>
+      <input type="text" id="prizeLabel" value="Lì Xì Hoàng Kim" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🧧 MỞ CƠN LỐC LÌ XÌ!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:64px;">🧧✨</div>
+    <div id="winTitle" style="font-size:13px;font-weight:900;letter-spacing:2px;color:#fde68a;margin-top:6px;">CHÚC MỪNG CHỦ NHÂN LÌ XÌ HOÀNG KIM</div>
+    <div class="win-grid" id="winGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Rút tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const winModal = document.getElementById('winModal');
+  const winGrid = document.getElementById('winGrid');
+  const winTitle = document.getElementById('winTitle');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.2, 1600);
+  camera.position.set(0, 6, 26);
+  camera.lookAt(0, 4, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xfef08a, 0.75));
+  const key = new THREE.DirectionalLight(0xfffbeb, 1.4);
+  key.position.set(14, 24, 20);
+  scene.add(key);
+  const goldPt = new THREE.PointLight(0xfbbf24, 2.5, 45);
+  goldPt.position.set(0, 8, 8);
+  scene.add(goldPt);
+
+  YEP3D.createSkyDome(scene, 'gala');
+  const confetti = YEP3D.createInstancedConfetti(scene, 300);
+
+  // Build crisp Red-Gold Lì Xì Texture
+  function createEnvTex(isGold) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 384;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 256, 384);
+    if (isGold) {
+      gr.addColorStop(0, '#fde047'); gr.addColorStop(0.5, '#f59e0b'); gr.addColorStop(1, '#b45309');
+    } else {
+      gr.addColorStop(0, '#dc2626'); gr.addColorStop(0.6, '#b91c1c'); gr.addColorStop(1, '#7f1d1d');
+    }
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 384);
+    g.strokeStyle = '#fde047'; g.lineWidth = 10; g.strokeRect(12, 12, 232, 360);
+    g.beginPath(); g.arc(128, 175, 58, 0, Math.PI * 2);
+    g.fillStyle = isGold ? '#991b1b' : '#fde047'; g.fill();
+    g.font = '900 54px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+    g.fillStyle = isGold ? '#fde047' : '#991b1b';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('LỘC', 128, 178);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // 140 Swirling Instanced Lì Xì Envelopes (1 draw call!)
+  const ENV_COUNT = 140;
+  const envGeo = new THREE.BoxGeometry(1.4, 2.2, 0.12);
+  const envMat = new THREE.MeshStandardMaterial({ map: createEnvTex(false), roughness: 0.3, metalness: 0.25 });
+  const envInst = new THREE.InstancedMesh(envGeo, envMat, ENV_COUNT);
+  const envData = Array.from({ length: ENV_COUNT }, (_, i) => ({
+    angle: (i / ENV_COUNT) * Math.PI * 10,
+    radius: 6 + (i % 10) * 1.45,
+    y: -6 + (i / ENV_COUNT) * 22,
+    speed: 0.65 + Math.random() * 0.65,
+    rotSpd: 1.5 + Math.random() * 2.5,
+  }));
+  scene.add(envInst);
+
+  // Hero Giant Golden Lì Xì Envelope with Opening Flap
+  const heroEnv = new THREE.Group();
+  const heroBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, 6.8, 0.32), new THREE.MeshStandardMaterial({ map: createEnvTex(true), emissive: 0xd97706, emissiveIntensity: 0.32, metalness: 0.6, roughness: 0.2 }));
+  const flapPivot = new THREE.Group();
+  flapPivot.position.set(0, 3.4, 0.16);
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.8, 0.12), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.4, metalness: 0.75, roughness: 0.18 }));
+  flap.position.y = -0.9;
+  flapPivot.add(flap);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.18, 12, 48), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+  heroEnv.add(heroBody, flapPivot, halo);
+  heroEnv.visible = false;
+  scene.add(heroEnv);
+
+  let phase = 'IDLE'; // IDLE | SWIRL | HERO_OPEN | DONE
+  let phaseT = 0;
+  let currentWinners = [];
+
+  function startDraw() {
+    if (phase === 'SWIRL' || phase === 'HERO_OPEN') return;
+    const all = YEP.parseNameLines(playerInput.value);
+    if (all.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    bgm.start();
+    YEP.playSfx('start');
+
+    const count = Math.max(1, Math.min(10, Number(document.getElementById('drawCount').value) || 3, all.length));
+    const pool = all.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    currentWinners = pool.slice(0, count);
+
+    heroEnv.visible = false;
+    flapPivot.rotation.x = 0;
+    phase = 'SWIRL';
+    phaseT = 0;
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    topBanner.textContent = `🧧 Cơn lốc lì xì đang xoáy chọn ${count} chủ nhân trong ${all.length} người...`;
+  }
+
+  function finishDraw() {
+    phase = 'DONE';
+    startBtn.disabled = false;
+    const prize = (document.getElementById('prizeLabel').value || 'Lì Xì Hoàng Kim').trim();
+    YEP.playSfx('win');
+    confetti.burst({ x: 0, y: 6, z: 8 }, 300, 24);
+    YEP.recordWinners(currentWinners, 'Mưa Lì Xì Hoàng Kim 3D', prize);
+    topBanner.textContent = `🎉 KHAI LỘC: ${currentWinners.join(', ')}`;
+    winTitle.textContent = `🧧 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
+    winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
+    winModal.classList.add('open');
+  }
+
+  startBtn.addEventListener('click', startDraw);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    playerInput.value = YEP.getActivePlayers().join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startDraw();
+  });
+
+  const dummy = new THREE.Object3D();
+  const loop = YEP.createSafeLoop((dt, t) => {
+    confetti.update(dt);
+    const mult = phase === 'SWIRL' ? 5.2 : 1.0;
+
+    for (let i = 0; i < ENV_COUNT; i++) {
+      const e = envData[i];
+      e.angle += dt * e.speed * mult;
+      e.y += dt * (phase === 'SWIRL' ? 4.5 : 1.2);
+      if (e.y > 16) e.y = -6;
+      const rad = phase === 'SWIRL' ? e.radius * 0.72 : e.radius;
+      dummy.position.set(Math.cos(e.angle) * rad, e.y, Math.sin(e.angle) * rad);
+      dummy.rotation.set(t * e.rotSpd * 0.6, e.angle + Math.PI / 2, Math.sin(t + i) * 0.4);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      envInst.setMatrixAt(i, dummy.matrix);
+    }
+    envInst.instanceMatrix.needsUpdate = true;
+
+    if (phase === 'SWIRL') {
+      phaseT += dt;
+      if (phaseT >= 2.6) {
+        phase = 'HERO_OPEN';
+        phaseT = 0;
+        heroEnv.visible = true;
+        YEP.playSfx('tick');
+        topBanner.textContent = '✨ Bao Lì Xì Hoàng Kim đang mở nắp!';
+      }
+    } else if (phase === 'HERO_OPEN') {
+      phaseT += dt;
+      const p = Math.min(1, phaseT / 1.5);
+      const ease = 1 - Math.pow(1 - p, 3);
+      heroEnv.position.set(0, 4.5, -6 + ease * 19);
+      heroEnv.rotation.y = (1 - ease) * Math.PI * 4;
+      heroEnv.scale.setScalar(0.2 + ease * 0.9);
+      halo.rotation.z = t * 3;
+      if (p > 0.65) {
+        flapPivot.rotation.x = -((p - 0.65) / 0.35) * 2.4;
+      }
+      if (p >= 1) finishDraw();
+    } else if (phase === 'DONE') {
+      heroEnv.rotation.y = Math.sin(t * 1.4) * 0.25;
+      halo.rotation.z = t * 2;
+    }
+
+    camera.position.x = Math.sin(t * 0.3) * 2.5;
+    camera.lookAt(0, 4.5, 0);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

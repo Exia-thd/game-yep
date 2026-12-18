@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌋 Sàn Dung Nham Sụp Đổ 3D · YEP Battle Royale</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090c14; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 22px; border-radius: 12px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px);
+      font-size: 15px; font-weight: 800; color: #f8fafc; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(9, 12, 20, 0.92);
+      color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); }
+    .sidebar {
+      position: fixed; top: 64px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 18px; border-radius: 18px; background: rgba(9, 12, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f97316; }
+    .field textarea { height: 122px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; min-height: 52px; padding: 14px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #f97316, #ef4444); color: #ffffff;
+      font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.07); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); }
+    .battle-hud {
+      position: fixed; top: 68px; left: 16px; width: 262px; z-index: 25;
+      padding: 14px; border-radius: 16px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px); display: none;
+    }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+    .stat-val { font-size: 16px; font-weight: 900; color: #34d399; }
+    .stat-val.out { color: #f87171; }
+    .feed-list { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .feed-item { font-size: 12px; font-weight: 600; color: #fca5a5; padding: 4px 8px; border-radius: 8px; background: rgba(239, 68, 68, 0.1); }
+    .prog-wrap {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); width: min(500px, 82vw);
+      height: 12px; border-radius: 999px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16); overflow: hidden; z-index: 25; display: none;
+    }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, #ef4444, #fbbf24); transition: width 0.12s linear; }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 8, 22, 0.78); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(520px, 94vw); padding: 32px 26px; border-radius: 22px; text-align: center;
+      background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .win-name { margin: 14px 0 22px; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900; color: #fde047; word-break: break-word; }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🌋 Sàn Dung Nham Sụp Đổ 3D · Sẵn sàng sinh tồn!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<div class="battle-hud" id="battleHud">
+  <div class="stat-row"><span>🟢 Còn sống</span><span class="stat-val" id="aliveVal">0</span></div>
+  <div class="stat-row"><span>🌋 Đã rơi dung nham</span><span class="stat-val out" id="outVal">0</span></div>
+  <div class="stat-row"><span>🧱 Ô sàn an toàn</span><span class="stat-val" style="color:#fbbf24;" id="tileVal">91</span></div>
+  <div class="feed-list" id="feedList"></div>
+</div>
+<div class="prog-wrap" id="progWrap"><div class="prog-fill" id="progFill"></div></div>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🌋 Sàn Dung Nham Sụp Đổ 3D</h1>
+  <div class="field">
+    <label for="battleDuration">⏱️ Thời lượng trận đấu (giây)</label>
+    <input type="number" id="battleDuration" min="10" max="90" value="25" />
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🌋 BẮT ĐẦU SINH TỒN!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:64px;">🌋👑</div>
+    <div style="font-size:13px;font-weight:900;letter-spacing:2px;color:#fdba74;margin-top:6px;">NGƯỜI SỐNG SÓT CUỐI CÙNG</div>
+    <div class="win-name" id="winNameEl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Đấu tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const battleHud = document.getElementById('battleHud');
+  const aliveVal = document.getElementById('aliveVal');
+  const outVal = document.getElementById('outVal');
+  const tileVal = document.getElementById('tileVal');
+  const feedList = document.getElementById('feedList');
+  const progWrap = document.getElementById('progWrap');
+  const progFill = document.getElementById('progFill');
+  const winModal = document.getElementById('winModal');
+  const winNameEl = document.getElementById('winNameEl');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x1f0a06, 0.0055);
+  const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.3, 1600);
+  camera.position.set(0, 38, 48);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xffedd5, 0.55));
+  const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.15);
+  keyLight.position.set(35, 70, 40);
+  scene.add(keyLight);
+  const lavaGlow = new THREE.PointLight(0xff4500, 2.2, 140);
+  lavaGlow.position.set(0, -4, 0);
+  scene.add(lavaGlow);
+  scene.add(new THREE.HemisphereLight(0xfdba74, 0x991b1b, 0.6));
+
+  const skyDome = YEP3D.createSkyDome(scene, 'sunset');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  // Procedural glowing magma sea
+  const lavaCanvas = document.createElement('canvas');
+  lavaCanvas.width = 256; lavaCanvas.height = 256;
+  const lctx = lavaCanvas.getContext('2d');
+  lctx.fillStyle = '#7c1306';
+  lctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 65; i++) {
+    const gx = Math.random() * 256, gy = Math.random() * 256, gr = 12 + Math.random() * 34;
+    const grad = lctx.createRadialGradient(gx, gy, 2, gx, gy, gr);
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.45, '#f97316');
+    grad.addColorStop(1, 'rgba(124,19,6,0)');
+    lctx.fillStyle = grad;
+    lctx.beginPath(); lctx.arc(gx, gy, gr, 0, Math.PI * 2); lctx.fill();
+  }
+  const lavaTex = new THREE.CanvasTexture(lavaCanvas);
+  lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping;
+  lavaTex.repeat.set(10, 10);
+  const lavaSea = new THREE.Mesh(
+    new THREE.PlaneGeometry(420, 420),
+    new THREE.MeshBasicMaterial({ map: lavaTex })
+  );
+  lavaSea.rotation.x = -Math.PI / 2;
+  lavaSea.position.y = -11;
+  scene.add(lavaSea);
+
+  // Build 91 Hexagonal tiles (axial rings 0..5)
+  const HEX_R = 2.65;
+  const hexGeo = new THREE.CylinderGeometry(HEX_R * 0.94, HEX_R * 0.9, 1.35, 6);
+  const tileGroup = new THREE.Group();
+  scene.add(tileGroup);
+
+  const tiles = [];
+  const RINGS = 5;
+  for (let q = -RINGS; q <= RINGS; q++) {
+    const r1 = Math.max(-RINGS, -q - RINGS);
+    const r2 = Math.min(RINGS, -q + RINGS);
+    for (let r = r1; r <= r2; r++) {
+      const ring = Math.max(Math.abs(q), Math.abs(r), Math.abs(-q - r));
+      const x = HEX_R * Math.sqrt(3) * (q + r / 2);
+      const z = HEX_R * 1.5 * r;
+      const baseColor = ring === 0 ? 0xf59e0b : ring <= 2 ? 0x334155 : 0x1e293b;
+      const mat = new THREE.MeshStandardMaterial({
+        color: baseColor,
+        roughness: 0.45,
+        metalness: 0.25,
+        emissive: 0x000000,
+        emissiveIntensity: 0,
+      });
+      const mesh = new THREE.Mesh(hexGeo, mat);
+      mesh.position.set(x, 0, z);
+      tileGroup.add(mesh);
+      tiles.push({
+        mesh, mat, x, z, ring, baseColor,
+        state: 'SOLID', // SOLID | WARN | FALLING | GONE
+        warnTimer: 0,
+        vy: 0,
+        rx: 0, rz: 0,
+      });
+    }
+  }
+
+  // Rising lava sparks
+  const sparkCount = 90;
+  const sparkGeo = new THREE.SphereGeometry(0.24, 6, 6);
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+  const sparks = new THREE.InstancedMesh(sparkGeo, sparkMat, sparkCount);
+  const sparkData = [];
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < sparkCount; i++) {
+    sparkData.push({
+      x: (Math.random() - 0.5) * 65,
+      y: -10 + Math.random() * 24,
+      z: (Math.random() - 0.5) * 65,
+      vy: 2.5 + Math.random() * 5,
+      s: 0.5 + Math.random() * 1.1,
+    });
+  }
+  scene.add(sparks);
+
+  // Actors
+  const COLORS = [0x38bdf8, 0xfbbf24, 0x34d399, 0xf472b6, 0xa78bfa, 0xfb923c, 0x22d3ee, 0x4ade80];
+  let actors = [];
+  let state = 'IDLE'; // IDLE | BATTLE | DONE
+  let battleDur = 25;
+  let startTime = 0;
+  let winnerActor = null;
+  let feedItems = [];
+  let nextWaveAt = 0;
+
+  YEP3D.preloadModels(['human']);
+
+  function resetTiles() {
+    for (const tile of tiles) {
+      tile.state = 'SOLID';
+      tile.warnTimer = 0;
+      tile.vy = 0;
+      tile.mesh.visible = true;
+      tile.mesh.position.set(tile.x, 0, tile.z);
+      tile.mesh.rotation.set(0, 0, 0);
+      tile.mat.color.setHex(tile.baseColor);
+      tile.mat.emissive.setHex(0x000000);
+      tile.mat.emissiveIntensity = 0;
+    }
+    tileVal.textContent = String(tiles.length);
+  }
+
+  function clearActors() {
+    actors.forEach((a) => scene.remove(a.mesh));
+    actors = [];
+    YEP3D.clearMixers();
+  }
+
+  function pushFeed(text) {
+    feedItems.unshift(text);
+    if (feedItems.length > 14) feedItems.length = 14;
+    feedList.innerHTML = feedItems.map((s) => `<div class="feed-item">${s}</div>`).join('');
+  }
+
+  function startBattle() {
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    clearActors();
+    resetTiles();
+    feedItems = [];
+    feedList.innerHTML = '';
+    bgm.start();
+    YEP.playSfx('start');
+
+    battleDur = Math.max(10, Math.min(90, Number(document.getElementById('battleDuration').value) || 25));
+    const total = names.length;
+    const luckyIdx = Math.floor(Math.random() * total);
+
+    // Pre-assign elimination timestamps (smooth curve: faster early waves, tense finale for last 5)
+    const order = [];
+    for (let i = 0; i < total; i++) if (i !== luckyIdx) order.push(i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+
+    const elimTimeMap = new Float32Array(total);
+    elimTimeMap[luckyIdx] = 99999;
+    const elimCount = order.length;
+    for (let k = 0; k < elimCount; k++) {
+      const progress = (k + 1) / (elimCount + 1);
+      // Compress bulk eliminations into 12%..82% of duration, stretch final 5 across 82%..99%
+      const remAfter = elimCount - k;
+      let tFrac;
+      if (remAfter <= 5 && elimCount > 6) {
+        tFrac = 0.80 + ((6 - remAfter) / 5.4) * 0.19;
+      } else {
+        tFrac = 0.08 + Math.pow(progress, 0.82) * 0.74;
+      }
+      elimTimeMap[order[k]] = Math.max(1.2, tFrac * battleDur);
+    }
+
+    names.forEach((name, i) => {
+      const ang = (i / total) * Math.PI * 2 + Math.random() * 0.4;
+      const rad = Math.sqrt(Math.random()) * 20;
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad;
+      const colHex = COLORS[i % COLORS.length];
+      const useReal = total <= 48 || i < 34 || i === luckyIdx;
+      const mesh = YEP3D.createGLBActor('human', {
+        color: colHex,
+        scale: 0.92,
+        shadow: false,
+        forceGLB: useReal,
+        crowdTotal: total,
+      });
+      mesh.position.set(x, 0.72, z);
+      scene.add(mesh);
+
+      actors.push({
+        name,
+        mesh,
+        x,
+        z,
+        y: 0.72,
+        vx: (Math.random() - 0.5) * 6,
+        vz: (Math.random() - 0.5) * 6,
+        vy: 0,
+        alive: true,
+        falling: false,
+        elimAt: elimTimeMap[i],
+        isLucky: i === luckyIdx,
+        colorHex: '#' + colHex.toString(16).padStart(6, '0'),
+        phase: Math.random() * Math.PI * 2,
+      });
+    });
+
+    winnerActor = null;
+    state = 'BATTLE';
+    startTime = performance.now();
+    nextWaveAt = 0.6;
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    battleHud.style.display = 'block';
+    progWrap.style.display = 'block';
+    aliveVal.textContent = String(total);
+    outVal.textContent = '0';
+    topBanner.textContent = `🌋 ${total} chiến binh trên sàn dung nham!`;
+  }
+
+  function finishBattle(winner) {
+    if (state !== 'BATTLE') return;
+    state = 'DONE';
+    winnerActor = winner;
+    startBtn.disabled = false;
+    YEP.playSfx('win');
+    confetti.burst({ x: winner.x, y: 11, z: winner.z }, 240, 22);
+    YEP.recordWinners(winner.name, 'Sàn Dung Nham Sụp Đổ 3D');
+    topBanner.textContent = `👑 NGƯỜI SỐNG SÓT CUỐI CÙNG: ${winner.name}!`;
+    winNameEl.textContent = winner.name;
+    setTimeout(() => winModal.classList.add('open'), 750);
+  }
+
+  startBtn.addEventListener('click', startBattle);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    const rem = YEP.getActivePlayers();
+    playerInput.value = rem.join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startBattle();
+  });
+
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    lavaTex.offset.x += dt * 0.06;
+    lavaTex.offset.y += dt * 0.04;
+    lavaGlow.intensity = 2.0 + Math.sin(t * 5) * 0.45;
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    for (let i = 0; i < sparkCount; i++) {
+      const sp = sparkData[i];
+      sp.y += sp.vy * dt;
+      if (sp.y > 16) {
+        sp.y = -10.5;
+        sp.x = (Math.random() - 0.5) * 64;
+        sp.z = (Math.random() - 0.5) * 64;
+      }
+      dummy.position.set(sp.x, sp.y, sp.z);
+      dummy.scale.setScalar(sp.s * (0.7 + Math.sin(t * 8 + i) * 0.3));
+      dummy.updateMatrix();
+      sparks.setMatrixAt(i, dummy.matrix);
+    }
+    sparks.instanceMatrix.needsUpdate = true;
+
+    if (state === 'BATTLE') {
+      const elapsed = (performance.now() - startTime) / 1000;
+      const pct = Math.min(1, elapsed / battleDur);
+      progFill.style.width = (pct * 100).toFixed(1) + '%';
+
+      // Collapse hex rings progressively from ring 5 inward to ring 1 (keep ring 0 intact!)
+      const safeRadius = Math.max(4.5, 22.5 * (1 - pct * 0.82));
+      if (elapsed >= nextWaveAt) {
+        nextWaveAt = elapsed + 0.55;
+        const candidates = tiles.filter((tl) => tl.state === 'SOLID' && tl.ring > 0);
+        if (candidates.length > 0) {
+          // Prefer outermost remaining ring
+          let maxRing = 1;
+          for (const c of candidates) if (c.ring > maxRing) maxRing = c.ring;
+          const ringTiles = candidates.filter((c) => c.ring === maxRing);
+          const batch = Math.max(2, Math.ceil(ringTiles.length * 0.28));
+          for (let b = 0; b < batch && ringTiles.length > 0; b++) {
+            const pick = ringTiles.splice(Math.floor(Math.random() * ringTiles.length), 1)[0];
+            pick.state = 'WARN';
+            pick.warnEndAt = performance.now() + 700;
+          }
+        }
+      }
+
+      let solidCount = 0;
+      const nowMs = performance.now();
+      for (const tile of tiles) {
+        if (tile.state === 'SOLID') {
+          solidCount++;
+        } else if (tile.state === 'WARN') {
+          solidCount++;
+          tile.mat.color.setHex(0xf97316);
+          tile.mat.emissive.setHex(0xef4444);
+          tile.mat.emissiveIntensity = 0.65 + Math.sin(t * 28) * 0.35;
+          tile.mesh.position.x = tile.x + (Math.random() - 0.5) * 0.22;
+          tile.mesh.position.z = tile.z + (Math.random() - 0.5) * 0.22;
+          if (nowMs >= tile.warnEndAt) {
+            tile.state = 'FALLING';
+            tile.vy = -4.5;
+            tile.rx = (Math.random() - 0.5) * 2.4;
+            tile.rz = (Math.random() - 0.5) * 2.4;
+          }
+        } else if (tile.state === 'FALLING') {
+          tile.vy -= 26 * dt;
+          tile.mesh.position.y += tile.vy * dt;
+          tile.mesh.rotation.x += tile.rx * dt;
+          tile.mesh.rotation.z += tile.rz * dt;
+          if (tile.mesh.position.y < -12) {
+            tile.state = 'GONE';
+            tile.mesh.visible = false;
+          }
+        }
+      }
+      tileVal.textContent = String(solidCount);
+
+      let aliveCount = 0;
+      let lastSurvivor = null;
+      let newlyElim = [];
+
+      for (let i = 0; i < actors.length; i++) {
+        const a = actors[i];
+        if (a.alive) {
+          if (!a.isLucky && elapsed >= a.elimAt) {
+            a.alive = false;
+            a.falling = true;
+            // Push toward outer lava edge
+            const ang = Math.atan2(a.z, a.x) || Math.random() * Math.PI * 2;
+            a.vx = Math.cos(ang) * 9;
+            a.vz = Math.sin(ang) * 9;
+            a.vy = 7.5;
+            newlyElim.push(a.name);
+            continue;
+          }
+          aliveCount++;
+          lastSurvivor = a;
+
+          // Keep survivors scrambling inside safeRadius
+          if (Math.random() < 0.03) {
+            const ang = Math.random() * Math.PI * 2;
+            const r = Math.random() * Math.max(2.2, safeRadius - 1.5);
+            const tx = Math.cos(ang) * r;
+            const tz = Math.sin(ang) * r;
+            const dx = tx - a.x, dz = tz - a.z;
+            const len = Math.hypot(dx, dz) || 1;
+            const spd = 4.5 + Math.random() * 3.5;
+            a.vx = (dx / len) * spd;
+            a.vz = (dz / len) * spd;
+          }
+          a.x += a.vx * dt;
+          a.z += a.vz * dt;
+          const dist = Math.hypot(a.x, a.z);
+          const limit = Math.max(2.2, safeRadius - 0.8);
+          if (dist > limit) {
+            a.x = (a.x / dist) * limit;
+            a.z = (a.z / dist) * limit;
+            a.vx *= -0.8;
+            a.vz *= -0.8;
+          }
+          const hop = Math.abs(Math.sin(t * 7.5 + a.phase)) * 0.45;
+          a.mesh.position.set(a.x, 0.72 + hop, a.z);
+          a.mesh.rotation.y = Math.atan2(a.vx, a.vz);
+        } else if (a.falling) {
+          a.vy -= 28 * dt;
+          a.x += a.vx * dt;
+          a.z += a.vz * dt;
+          a.y += a.vy * dt;
+          a.mesh.position.set(a.x, a.y, a.z);
+          a.mesh.rotation.x += dt * 6;
+          a.mesh.rotation.z += dt * 4;
+          if (a.y < -12) {
+            a.falling = false;
+            a.mesh.visible = false;
+          }
+        }
+      }
+
+      if (newlyElim.length > 0) {
+        YEP.playSfx('tick');
+        if (newlyElim.length === 1) pushFeed(`🌋 ${newlyElim[0]} rơi xuống dung nham!`);
+        else pushFeed(`🌋 ${newlyElim[0]} và ${newlyElim.length - 1} người khác bị loại!`);
+      }
+
+      aliveVal.textContent = String(aliveCount);
+      outVal.textContent = String(actors.length - aliveCount);
+      const remSec = Math.max(0, Math.ceil(battleDur - elapsed));
+      topBanner.textContent = aliveCount <= 5
+        ? `🔥 TOP ${aliveCount} QUYẾT ĐẤU TRÊN TÂM ĐẢO · ⏱️ ${remSec}s`
+        : `🌋 Còn ${aliveCount}/${actors.length} người sống sót · ⏱️ ${remSec}s`;
+
+      // Dynamic camera: zoom in smoothly as arena shrinks
+      const camRad = 18 + (safeRadius / 22.5) * 32;
+      const camH = 14 + (safeRadius / 22.5) * 24;
+      const camAng = t * 0.22;
+      camera.position.x += (Math.sin(camAng) * camRad - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (camH - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (Math.cos(camAng) * camRad - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(0, 1.5, 0);
+
+      if (aliveCount <= 1 && lastSurvivor) {
+        finishBattle(lastSurvivor);
+      }
+    } else if (state === 'DONE' && winnerActor) {
+      const w = winnerActor.mesh.position;
+      camera.position.x += (w.x + Math.sin(t) * 11 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (8 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (w.z + 11 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(w.x, 2.4, w.z);
+      winnerActor.mesh.position.y = 0.72 + Math.abs(Math.sin(t * 7)) * 1.1;
+    } else {
+      camera.position.set(Math.sin(t * 0.2) * 44, 34, Math.cos(t * 0.2) * 44);
+      camera.lookAt(0, 0, 0);
+    }
+
+    skyDome.position.copy(camera.position);
+
+    labelItems.length = 0;
+    if (state !== 'IDLE') {
+      let aliveCount = 0;
+      for (let i = 0; i < actors.length; i++) if (actors[i].alive) aliveCount++;
+      for (let i = 0; i < actors.length; i++) {
+        const a = actors[i];
+        if (!a.alive && !a.falling) continue;
+        const isWin = winnerActor === a;
+        if (state === 'DONE' && !isWin) continue;
+        labelItems.push({
+          name: a.name,
+          pos: a.mesh.position,
+          yOffset: 3.1,
+          color: a.falling ? '#f87171' : a.colorHex,
+          priority: (a.alive ? 1000 : 200) + (a.isLucky ? 500 : 0) - Math.hypot(a.x, a.z) * 10,
+          highlight: isWin || aliveCount <= 5,
+          alwaysShow: isWin || aliveCount <= 8,
+        });
+      }
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>
