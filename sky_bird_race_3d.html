@@ -338,10 +338,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 18, z: -TRACK_LEN }, 260, 24);
-    YEP.recordWinners(winner.name, 'Đua Chim Thiên Đường 3D');
     topBanner.textContent = `👑 ĐOẠT VƯƠNG MIỆN: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1650);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '👑 CHIM THIÊN ĐƯỜNG VÔ ĐỊCH 3D',
+        game: 'Đua Chim Thiên Đường 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🦜 Bay vòng tiếp theo',
+        onReplay: startRace,
+      });
+    }, 1650);
   }
 
   startBtn.addEventListener('click', startRace);

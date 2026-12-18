@@ -375,10 +375,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: winner.x, y: 12, z: winner.z }, 240, 22);
-    YEP.recordWinners(winner.name, 'Tháp Laser Quét Sàn 3D');
     topBanner.textContent = `🏆 VÔ ĐỊCH CYBER LASER: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1350);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '⚡ VÔ ĐỊCH THÁP LASER 3D',
+        game: 'Tháp Laser Quét Sàn 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '⚡ Đấu vòng tiếp theo',
+        onReplay: startBattle,
+      });
+    }, 1350);
   }
 
   startBtn.addEventListener('click', startBattle);

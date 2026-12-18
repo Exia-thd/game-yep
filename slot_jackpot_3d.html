@@ -344,12 +344,22 @@
     const prize = (document.getElementById('prizeLabel').value || 'Jackpot 777').trim();
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 10, z: 5 }, 260, 22);
-    YEP.recordWinners(currentWinners, 'Máy Quay Slot Gala 3D', prize);
     tickerName.textContent = currentWinners.length === 1 ? `🏆 ${currentWinners[0]}` : `🏆 ${currentWinners.length} người trúng giải!`;
     topBanner.textContent = `🎉 JACKPOT: ${currentWinners.join(', ')}`;
     winTitle.textContent = `🎰 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    setTimeout(() => winModal.classList.add('open'), 1150);
+    const picked = currentWinners.slice();
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🎰 ${prize.toUpperCase()} · ${picked.length} NGƯỜI TRÚNG`,
+        game: 'Máy Quay Slot Gala 3D',
+        prize,
+        names: picked,
+        textarea: playerInput,
+        replayLabel: '🎰 Quay vòng tiếp theo',
+        onReplay: startSpin,
+      });
+    }, 1150);
   }
 
   startBtn.addEventListener('click', startSpin);

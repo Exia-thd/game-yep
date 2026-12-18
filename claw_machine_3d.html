@@ -350,11 +350,21 @@
     const prize = (document.getElementById('prizeLabel').value || 'Giải Gắp Quà').trim();
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 12, z: 3 }, 260, 20);
-    YEP.recordWinners(currentWinners, 'Máy Gắp Thú Cẩu Quà 3D', prize);
     winTitle.textContent = `🎁 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
     topBanner.textContent = `🎉 Gắp trúng: ${currentWinners.join(', ')}`;
-    setTimeout(() => winModal.classList.add('open'), 850);
+    const picked = currentWinners.slice();
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🎁 ${prize.toUpperCase()} · ${picked.length} NGƯỜI TRÚNG`,
+        game: 'Máy Gắp Thú Cẩu Quà 3D',
+        prize,
+        names: picked,
+        textarea: playerInput,
+        replayLabel: '🕹️ Gắp vòng tiếp theo',
+        onReplay: startGrab,
+      });
+    }, 850);
     phase = 'IDLE';
     startBtn.disabled = false;
   }

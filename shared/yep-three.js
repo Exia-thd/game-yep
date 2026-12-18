@@ -25,6 +25,7 @@
     parrot: { url: 'assets/models/Parrot.glb', height: 2.0, rotY: 0, clipPref: [''] },
     stork: { url: 'assets/models/Stork.glb', height: 2.1, rotY: 0, clipPref: [''] },
     truck: { url: 'assets/models/CesiumMilkTruck.glb', height: 2.5, rotY: 0, clipPref: [''] },
+    horse: { url: 'assets/models/Horse.glb', height: 2.75, rotY: 0, clipPref: [''] },
   };
 
   function preloadModel(key) {
@@ -168,6 +169,26 @@
       const base = new THREE.Mesh(cachedGeo('geo:liteTruckBase', () => new THREE.BoxGeometry(1.48, 0.32, 3.2)), darkMat);
       base.position.set(0, 0.32, 0.15);
       group.add(cargo, cab, base);
+    } else if (key === 'horse') {
+      const coatMat = cachedMat('lite:horseCoat:' + colHex, () => new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.55, metalness: 0.08 }));
+      const saddleMat = cachedMat('lite:horseSaddle:' + (o.saddleColor || 0xef4444), () => new THREE.MeshStandardMaterial({ color: o.saddleColor || 0xef4444, roughness: 0.35 }));
+      const torso = new THREE.Mesh(cachedGeo('geo:liteHorseTorso', () => new THREE.BoxGeometry(0.76, 0.82, 2.15)), coatMat);
+      torso.position.set(0, 1.48, 0);
+      const neck = new THREE.Mesh(cachedGeo('geo:liteHorseNeck', () => new THREE.BoxGeometry(0.42, 0.95, 0.52)), coatMat);
+      neck.position.set(0, 2.08, 0.95); neck.rotation.x = 0.42;
+      const head = new THREE.Mesh(cachedGeo('geo:liteHorseHead', () => new THREE.BoxGeometry(0.36, 0.38, 0.85)), coatMat);
+      head.position.set(0, 2.42, 1.42); head.rotation.x = 0.25;
+      const tail = new THREE.Mesh(cachedGeo('geo:liteHorseTail', () => new THREE.ConeGeometry(0.18, 0.95, 6)), darkMat);
+      tail.position.set(0, 1.42, -1.32); tail.rotation.x = -0.8;
+      const saddle = new THREE.Mesh(cachedGeo('geo:liteHorseSaddle', () => new THREE.BoxGeometry(0.84, 0.28, 0.85)), saddleMat);
+      saddle.position.set(0, 1.85, -0.05);
+      const legGeo = cachedGeo('geo:liteHorseLeg', () => new THREE.BoxGeometry(0.18, 1.12, 0.2));
+      const fL = new THREE.Mesh(legGeo, coatMat); fL.position.set(-0.24, 0.56, 0.78);
+      const fR = new THREE.Mesh(legGeo, coatMat); fR.position.set(0.24, 0.56, 0.78);
+      const bL = new THREE.Mesh(legGeo, coatMat); bL.position.set(-0.24, 0.56, -0.78);
+      const bR = new THREE.Mesh(legGeo, coatMat); bR.position.set(0.24, 0.56, -0.78);
+      group.add(torso, neck, head, tail, saddle, fL, fR, bL, bR);
+      group.userData.horseLegs = [fL, fR, bL, bR];
     } else {
       return createStyledCharacter({ color: o.color, prop: o.prop, hat: o.hat, scale: scale });
     }
@@ -253,8 +274,9 @@
             const m = baseMat.clone();
             if (m.color) {
               // Gentle tint blend so textured soldiers/humans keep full detail + distinct player color!
-              m.color.lerp(tintColor, key === 'robot' ? 0.52 : 0.34);
+              m.color.lerp(tintColor, key === 'horse' ? 0.62 : key === 'robot' ? 0.52 : 0.34);
             }
+            if (node.morphTargetInfluences) m.morphTargets = true;
             node.material = m;
           }
         }

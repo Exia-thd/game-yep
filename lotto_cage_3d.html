@@ -304,11 +304,21 @@
     const prize = (document.getElementById('prizeLabel').value || 'Giải Lô Tô Gala').trim();
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 6, z: 10 }, 280, 22);
-    YEP.recordWinners(currentWinners, 'Lồng Cầu Lô Tô 3D', prize);
     topBanner.textContent = `🎉 KẾT QUẢ LÔ TÔ: ${currentWinners.join(', ')}`;
     winTitle.textContent = `🎱 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    setTimeout(() => winModal.classList.add('open'), 950);
+    const picked = currentWinners.slice();
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🎱 ${prize.toUpperCase()} · ${picked.length} NGƯỜI TRÚNG`,
+        game: 'Lồng Cầu Lô Tô 3D',
+        prize,
+        names: picked,
+        textarea: playerInput,
+        replayLabel: '🎱 Quay vòng tiếp theo',
+        onReplay: startSpin,
+      });
+    }, 950);
   }
 
   startBtn.addEventListener('click', startSpin);

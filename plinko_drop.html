@@ -444,11 +444,20 @@
       running = false;
       startBtn.disabled = false;
       playerInput.disabled = false;
-      YEP.recordWinners(winners, 'Thả Bi Bắt Giải (Plinko)');
-      modalWinners.innerHTML = winners
-        .map((w, i) => `<div class="modal-pill">#${i + 1} · ${w}</div>`)
-        .join('');
-      setTimeout(() => resultModal.classList.add('open'), 1050);
+      const picked = winners.slice();
+      setTimeout(() => {
+        YEP.showResultModal({
+          title: `🔮 KẾT QUẢ THẢ BI PLINKO (${picked.length} NGƯỜI)`,
+          game: 'Thả Bi Bắt Giải (Plinko)',
+          names: picked,
+          textarea: playerInput,
+          onSyncRoster: (active) => {
+            arenaBanner.textContent = `🔮 Còn ${active.length} người · Bấm THẢ BI NGAY cho vòng tiếp theo!`;
+          },
+          replayLabel: '🔮 Thả bi vòng mới',
+          onReplay: startDrop,
+        });
+      }, 1050);
     }
   }
 
@@ -663,7 +672,19 @@
   }
 
   startBtn.addEventListener('click', startDrop);
-  document.getElementById('resetBtn').addEventListener('click', () => {
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    if (running || balls.length > 0 || winners.length > 0) {
+      const ok = await YEP.confirm({
+        title: '↺ Dọn bàn Plinko?',
+        message: running
+          ? 'Vòng thả bi đang chạy! Bạn có chắc muốn dừng và dọn sạch bàn không?'
+          : 'Dọn sạch kết quả hiển thị trên bàn Plinko hiện tại?',
+        confirmText: '↺ Xác nhận dọn bàn',
+        cancelText: 'Hủy',
+        danger: running,
+      });
+      if (ok !== true) return;
+    }
     running = false;
     startBtn.disabled = false;
     playerInput.disabled = false;

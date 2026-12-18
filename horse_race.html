@@ -3,1478 +3,582 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🐴 Đua Ngựa Bắt Cúp</title>
-
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap');
-    *{margin:0;padding:0;box-sizing:border-box;}
-    body{
-      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;
-      overflow:hidden;
-      background:linear-gradient(135deg,#87CEEB 0%,#98D8E8 50%,#B0E8F5 100%);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      min-height:100vh;
-    }
-    #gameCanvas{
-      display:block;
-      background:linear-gradient(to bottom, #87CEEB 0%, #f0f8ff 30%, #90EE90 100%);
-      border:5px solid #fff;
-      box-shadow:0 10px 40px rgba(0,0,0,0.3);
-      border-radius:15px;
-      max-width:95vw;
-      max-height:90vh;
-    }
-
-    .ui-overlay{position:fixed;inset:0;pointer-events:none;z-index:10;}
-
-    .setup-panel{
-      position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-      background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(255,248,240,0.96));
-      padding:20px 26px;border-radius:26px;
-      box-shadow:0 20px 80px rgba(0,0,0,0.4), 0 0 40px rgba(245,87,108,0.3), inset 0 1px 0 rgba(255,255,255,0.8);
-      pointer-events:all;max-width:560px;width:92%;
-      max-height:92vh;overflow-y:auto;
-      backdrop-filter:blur(20px);border:3px solid rgba(255,255,255,0.85);
-      display:flex;flex-direction:column;
-    }
-    .setup-panel h1{
-      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;color:#f5576c;font-size:34px;text-align:center;
-      margin-bottom:4px;text-shadow:3px 3px 0 rgba(255,215,0,0.3), 0 0 20px rgba(245,87,108,0.5);letter-spacing:1px;
-    }
-    .setup-panel p{text-align:center;color:#666;margin-bottom:10px;font-size:14px;font-weight:600;}
-
-    .player-input-area{margin-bottom:10px;flex-shrink:0;}
-    .player-input-area label{display:block;color:#f5576c;font-weight:700;margin-bottom:6px;font-size:14.5px;}
-    #playerInput{
-      width:100%;padding:10px 12px;border:2.5px solid #f5576c;border-radius:14px;
-      font-size:14.5px;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:600;
-      background:#fff;height:120px;min-height:96px;max-height:220px;resize:vertical;line-height:1.5;
-      transition:border-color .2s ease, box-shadow .2s ease;
-    }
-    #playerInput:focus{
-      outline:none;border-color:#ffd700;box-shadow:0 0 0 3px rgba(255,215,0,0.2);
-    }
-
-    .btn{
-      width:100%;padding:14px;font-size:18px;font-weight:700;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;
-      border:none;border-radius:15px;cursor:pointer;transition:all .25s ease;
-      letter-spacing:0.5px;box-shadow:0 6px 20px rgba(0,0,0,0.2);
-      pointer-events:all;flex-shrink:0;
-      display:flex;align-items:center;justify-content:center;
-      text-align:center;
-    }
-    .btn-start{background:linear-gradient(135deg,#f093fb 0%,#f5576c 50%,#ffd700 100%);color:#fff;margin-top:6px;
-      background-size:200% 100%;animation:gradientSlide 3s ease infinite;position:relative;overflow:hidden;}
-    .btn-start::before{content:'';position:absolute;top:50%;left:50%;width:0;height:0;
-      background:rgba(255,255,255,0.3);border-radius:50%;transform:translate(-50%,-50%);
-      pointer-events:none;transition:width 0.6s, height 0.6s;}
-    .btn-start:hover:not(:disabled)::before{width:300%;height:300%;}
-    .btn-start:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 15px 40px rgba(245,87,108,0.6), 0 0 20px rgba(255,215,0,0.4);}
-    @keyframes gradientSlide{
-      0%, 100%{background-position:0% 50%;}
-      50%{background-position:100% 50%;}
-    }
-    .btn-start:disabled{opacity:.5;cursor:not-allowed;}
-
-    .btn-random{
-      background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
-      color:#fff;
-      background-size:200% 100%;
-      animation:gradientSlide 3s ease infinite;
-    }
-    .btn-random:hover{
-      transform:translateY(-2px);
-      box-shadow:0 10px 30px rgba(102,126,234,0.5);
-    }
-
-    .race-info{
-      position:fixed;top:30px;left:50%;transform:translateX(-50%);
-      background:linear-gradient(145deg,rgba(255,255,255,0.95),rgba(255,248,240,0.95));
-      padding:18px 36px;border-radius:20px;
-      box-shadow:0 10px 40px rgba(0,0,0,0.4), 0 0 30px rgba(245,87,108,0.3);
-      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;font-size:28px;color:#f5576c;text-align:center;
-      border:3px solid rgba(255,255,255,0.8);backdrop-filter:blur(20px);
-      display:none;pointer-events:all;z-index:9998;
-      animation:infoPulse 2s ease-in-out infinite;
-    }
-    @keyframes infoPulse{
-      0%, 100%{box-shadow:0 10px 40px rgba(0,0,0,0.4), 0 0 30px rgba(245,87,108,0.3);}
-      50%{box-shadow:0 10px 40px rgba(0,0,0,0.4), 0 0 40px rgba(245,87,108,0.6), 0 0 60px rgba(245,87,108,0.2);}
-    }
-
-    .winner-announcement{
-      position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
-      background:linear-gradient(145deg,#ffd700,#ffed4e,#ffd700);
-      background-size:200% 200%;animation:rainbowShift 3s ease infinite;
-      padding:60px;border-radius:30px;
-      box-shadow:0 30px 100px rgba(0,0,0,0.5), 0 0 60px rgba(255,215,0,0.8), 0 0 100px rgba(255,215,0,0.4);
-      text-align:center;border:5px solid #fff;
-      z-index:9999;transition:transform .5s cubic-bezier(0.68,-0.55,0.265,1.55);
-      pointer-events:all;
-    }
-    @keyframes rainbowShift{
-      0%, 100%{background-position:0% 50%;filter:hue-rotate(0deg);}
-      50%{background-position:100% 50%;filter:hue-rotate(20deg);}
-    }
-    .winner-announcement.show{transform:translate(-50%,-50%) scale(1);}
-    .winner-announcement h2{
-      font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:900;font-size:48px;color:#d63031;margin-bottom:18px;
-      text-shadow:3px 3px 0 rgba(0,0,0,0.1);animation:pulse 1s infinite;
-    }
-    .winner-announcement .winner-name{
-      font-size:56px;font-weight:700;color:#2d3436;margin:20px 0;
-      text-shadow:2px 2px 0 rgba(255,255,255,0.8);word-break:break-word;
-    }
-    .winner-announcement .trophy{font-size:100px;animation:bounce .8s infinite;
-      filter:drop-shadow(0 10px 20px rgba(255,215,0,0.6));}
-    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
-
-    .btn-restart{background:linear-gradient(135deg,#00b894,#00cec9);color:#fff;margin-top:26px;}
-    .btn-restart:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,184,148,0.4);}
-    .hidden{display:none !important;}
-  </style>
-  <link rel="stylesheet" href="shared/yep-ui.css">
+  <title>🐎 Đua Ngựa Bắt Cúp 3D · YEP Derby Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
   <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090c14; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 22px; border-radius: 12px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px);
+      font-size: 15px; font-weight: 800; color: #f8fafc; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(9, 12, 20, 0.92);
+      color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); }
+    .sidebar {
+      position: fixed; top: 64px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 18px; border-radius: 18px; background: rgba(9, 12, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .field textarea { height: 122px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; min-height: 52px; padding: 14px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #090c14;
+      font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); }
+    .leader-box {
+      position: fixed; top: 68px; left: 16px; width: 256px; z-index: 25;
+      padding: 13px 15px; border-radius: 16px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(10px); display: none;
+    }
+    .leader-box h3 { font-size: 13.5px; font-weight: 800; color: #fde047; margin-bottom: 8px; }
+    .leader-row { font-size: 12.5px; font-weight: 700; padding: 3px 0; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .leader-row:first-of-type { color: #fde047; font-weight: 900; }
+    .prog-wrap {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); width: min(520px, 84vw);
+      height: 12px; border-radius: 999px; background: rgba(9, 12, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16); overflow: hidden; z-index: 25; display: none;
+    }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, #fbbf24, #fde047); transition: width 0.12s linear; }
+    .modal-ov {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 8, 22, 0.78); backdrop-filter: blur(10px); padding: 18px;
+    }
+    .modal-ov.open { display: flex; }
+    .modal-card {
+      width: min(520px, 94vw); padding: 32px 26px; border-radius: 22px; text-align: center;
+      background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .win-name { margin: 14px 0 22px; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900; color: #fde047; word-break: break-word; }
+  </style>
 </head>
-
 <body>
-<style>
-.hub-btn{position:fixed;top:12px;left:12px;z-index:9999;text-decoration:none;
-  background:rgba(255,255,255,.88);color:#2980b9;border:1.5px solid #7ec8e3;
-  font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-weight:700;font-size:.78rem;
-  padding:6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.12);
-  transition:all .2s;}
-.hub-btn:hover{background:#e8f4fd;box-shadow:0 3px 12px rgba(0,0,0,.18);}
-</style>
-<a href="index.html" class="hub-btn">🏠 ← HUB</a>
-  <canvas id="gameCanvas"></canvas>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🐎 Đua Ngựa Bắt Cúp 3D · Trường đua Derby đã sẵn sàng!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
 
-  <div class="ui-overlay">
-    <div id="setupPanel" class="setup-panel">
-      <h1>🐴 Đua Ngựa Bắt Cúp</h1>
-      <p>Nhập danh sách người chơi để bắt đầu cuộc đua!</p>
+<div class="leader-box" id="leaderBox">
+  <h3 id="leaderTitle">🏆 Top 8 Ngựa Dẫn Đầu</h3>
+  <div id="leaderRows"></div>
+</div>
+<div class="prog-wrap" id="progWrap"><div class="prog-fill" id="progFill"></div></div>
 
-      <div class="player-input-area">
-        <label for="playerInput">Danh sách người chơi (mỗi dòng 1 người):</label>
-        <textarea id="playerInput" placeholder="Nguyễn Văn A
-Trần Thị B
-Lê Văn C"></textarea>
-        <button class="btn btn-random" id="randomBtn" style="margin-top:10px; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; padding:12px; font-size:16px;">
-          🔀 Random Danh Sách
-        </button>
-      </div>
+<aside class="sidebar" id="sidebar">
+  <h1>🐎 Đua Ngựa Bắt Cúp 3D</h1>
+  <div class="field">
+    <label for="raceDuration">⏱️ Thời gian đua (giây)</label>
+    <input type="number" id="raceDuration" min="6" max="90" value="20" />
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🏁 PHẤT CỜ XUẤT PHÁT!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
 
-      <div class="player-input-area">
-        <label for="raceDuration">⏱️ Thời gian đua (giây, tối thiểu 1s):</label>
-        <input type="number" id="raceDuration" min="1" value="120"
-          style="width:100%; padding:10px 12px; border:2.5px solid #f5576c; border-radius:14px;
-                 font-size:15px; font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif; font-weight:600;">
-      </div>
-
-      <button class="btn btn-start" id="startBtn">🏁 Bắt Đầu Đua!</button>
-    </div>
-
-    <div id="raceInfo" class="race-info">
-      🏁 Cuộc đua đang diễn ra! 🏁<br>
-      <span id="timeRemaining" style="font-size:20px;color:#ff6b6b;">⏱️ 30s</span>
-    </div>
-
-    <div id="winnerPanel" class="winner-announcement hidden">
-      <div class="trophy">🏆</div>
-      <h2>🎉 Người Thắng Cuộc 🎉</h2>
-      <div class="winner-name" id="winnerName"></div>
-      <button class="btn btn-restart" id="restartBtn">🔄 Chơi Lại</button>
+<div class="modal-ov" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:64px;">🐎🏆</div>
+    <div style="font-size:13px;font-weight:900;letter-spacing:2px;color:#fde68a;margin-top:6px;">CHIẾN MÃ VÔ ĐỊCH DERBY 3D</div>
+    <div class="win-name" id="winNameEl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="btn-primary" style="width:auto;padding:12px 24px;" id="excludeReplayBtn">✅ Loại người trúng &amp; Đua tiếp</button>
+      <button type="button" class="btn-sec" id="closeModalBtn">Đóng</button>
     </div>
   </div>
+</div>
 
-  <script>
-    'use strict';
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const leaderBox = document.getElementById('leaderBox');
+  const leaderTitle = document.getElementById('leaderTitle');
+  const leaderRows = document.getElementById('leaderRows');
+  const progWrap = document.getElementById('progWrap');
+  const progFill = document.getElementById('progFill');
+  const winModal = document.getElementById('winModal');
+  const winNameEl = document.getElementById('winNameEl');
 
-    // ===== Canvas Setup =====
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
 
-    // Set canvas size
-    function resizeCanvas() {
-      const maxWidth = window.innerWidth * 0.95;
-      const maxHeight = window.innerHeight * 0.85;
-      const aspectRatio = 16 / 9;
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
 
-      let width = maxWidth;
-      let height = width / aspectRatio;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x7dd3fc, 140, 620);
+  // Broadcast Side-Track TV Camera (Left -> Right just like real Derby broadcasts!)
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.2, 1600);
+  camera.position.set(44, 16, 6);
 
-      if (height > maxHeight) {
-        height = maxHeight;
-        width = height * aspectRatio;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xfffbeb, 0.72));
+  const sun = new THREE.DirectionalLight(0xfff7ed, 1.38);
+  sun.position.set(60, 110, 45);
+  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xbae6fd, 0x15803d, 0.65));
+
+  const skyDome = YEP3D.createSkyDome(scene, 'daylight');
+  const confetti = YEP3D.createInstancedConfetti(scene, 280);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  // ── 3D Derby Racetrack Stadium ──
+  const TRACK_W = 40;
+  const TRACK_LEN = 400;
+
+  // Lush green meadow & infield
+  const grassTex = YEP3D.getProceduralTexture('grass', { repeat: [22, 48] });
+  const meadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(360, TRACK_LEN + 240),
+    new THREE.MeshStandardMaterial({ color: 0x22c55e, map: grassTex, roughness: 0.9 })
+  );
+  meadow.rotation.x = -Math.PI / 2;
+  meadow.position.set(0, -0.08, -TRACK_LEN / 2 + 40);
+  scene.add(meadow);
+
+  // Dirt racing track with subtle lane markings
+  const trackCanvas = document.createElement('canvas');
+  trackCanvas.width = 512; trackCanvas.height = 512;
+  const tctx = trackCanvas.getContext('2d');
+  tctx.fillStyle = '#9a6b43';
+  tctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 600; i++) {
+    tctx.fillStyle = i % 2 === 0 ? 'rgba(120,76,42,0.28)' : 'rgba(186,138,94,0.22)';
+    tctx.fillRect(Math.random() * 512, Math.random() * 512, 6 + Math.random() * 14, 3 + Math.random() * 8);
+  }
+  tctx.strokeStyle = 'rgba(255,255,255,0.26)';
+  tctx.lineWidth = 4;
+  tctx.setLineDash([28, 28]);
+  for (let lane = 1; lane <= 4; lane++) {
+    const lx = (512 * lane) / 5;
+    tctx.beginPath(); tctx.moveTo(lx, 0); tctx.lineTo(lx, 512); tctx.stroke();
+  }
+  const trackTex = new THREE.CanvasTexture(trackCanvas);
+  trackTex.wrapS = trackTex.wrapT = THREE.RepeatWrapping;
+  trackTex.repeat.set(1, 22);
+
+  const track = new THREE.Mesh(
+    new THREE.PlaneGeometry(TRACK_W, TRACK_LEN + 140),
+    new THREE.MeshStandardMaterial({ map: trackTex, roughness: 0.92 })
+  );
+  track.rotation.x = -Math.PI / 2;
+  track.position.set(0, 0.02, -TRACK_LEN / 2 + 30);
+  scene.add(track);
+
+  // White wooden stadium paddock rail strictly on far (-X) side (so +X camera is 100% clear!)
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, TRACK_LEN + 150), whiteMat);
+  railTop.position.set(-TRACK_W / 2 - 1.2, 2.3, -TRACK_LEN / 2 + 30);
+  const railMid = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, TRACK_LEN + 150), whiteMat);
+  railMid.position.set(-TRACK_W / 2 - 1.2, 1.35, -TRACK_LEN / 2 + 30);
+  scene.add(railTop, railMid);
+
+  // Fence posts (1 InstancedMesh draw call!)
+  const postCount = 64;
+  const postInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 2.7, 0.42), whiteMat, postCount);
+  const pd = new THREE.Object3D();
+  for (let i = 0; i < postCount; i++) {
+    pd.position.set(-TRACK_W / 2 - 1.2, 1.35, 60 - i * ((TRACK_LEN + 140) / postCount));
+    pd.updateMatrix();
+    postInst.setMatrixAt(i, pd.matrix);
+  }
+  postInst.instanceMatrix.needsUpdate = true;
+  scene.add(postInst);
+
+  // Scenic Stadium Grandstands & Pine Trees on far (-X) backdrop
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+  for (let s = 0; s < 5; s++) {
+    const sg = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(12, 8, 42), standMat);
+    base.position.y = 4;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(15, 1.2, 44), roofMat);
+    roof.position.set(1.5, 11, 0);
+    roof.rotation.z = -0.15;
+    sg.add(base, roof);
+    sg.position.set(-TRACK_W / 2 - 19, 0, -25 - s * 88);
+    scene.add(sg);
+  }
+
+  const treePos = [];
+  for (let i = 0; i < 90; i++) {
+    treePos.push({
+      x: -(TRACK_W / 2 + 30 + Math.random() * 70),
+      z: 60 - Math.random() * (TRACK_LEN + 140),
+      scale: 1.4 + Math.random() * 1.9,
+    });
+  }
+  YEP3D.createInstancedTrees(scene, treePos, { leafColor: 0x15803d });
+
+  // 3D Checkered Finish Arch + Giant Golden Derby Cup at -TRACK_LEN
+  const finishGroup = new THREE.Group();
+  const checkerCanvas = document.createElement('canvas');
+  checkerCanvas.width = 256; checkerCanvas.height = 64;
+  const cctx = checkerCanvas.getContext('2d');
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 8; c++) {
+      cctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#0f172a';
+      cctx.fillRect(c * 32, r * 32, 32, 32);
+    }
+  }
+  const checkerTex = new THREE.CanvasTexture(checkerCanvas);
+  checkerTex.wrapS = checkerTex.wrapT = THREE.RepeatWrapping;
+  checkerTex.repeat.set(3, 1);
+
+  const finishStrip = new THREE.Mesh(
+    new THREE.PlaneGeometry(TRACK_W, 3.6),
+    new THREE.MeshBasicMaterial({ map: checkerTex })
+  );
+  finishStrip.rotation.x = -Math.PI / 2;
+  finishStrip.position.y = 0.08;
+
+  const postGoldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.78, roughness: 0.2 });
+  const fPostFar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 18, 12), postGoldMat);
+  fPostFar.position.set(-TRACK_W / 2 - 1, 9, 0);
+  const fBanner = new THREE.Mesh(
+    new THREE.BoxGeometry(TRACK_W + 2, 2.8, 0.9),
+    new THREE.MeshStandardMaterial({ map: checkerTex })
+  );
+  fBanner.position.set(0, 17, 0);
+
+  // Golden Derby Trophy Cup (descends onto winner at finish!)
+  const cupGroup = new THREE.Group();
+  const cupBowl = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 1.4, 4.6, 18), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.88, roughness: 0.14 }));
+  cupBowl.position.y = 3.2;
+  const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.4, 1.6, 16), new THREE.MeshStandardMaterial({ color: 0x78350f, metalness: 0.5, roughness: 0.35 }));
+  cupBase.position.y = 0.6;
+  cupGroup.add(cupBowl, cupBase);
+  cupGroup.position.set(0, 10, 0);
+
+  finishGroup.add(finishStrip, fPostFar, fBanner, cupGroup);
+  finishGroup.position.set(0, 0, -TRACK_LEN);
+  scene.add(finishGroup);
+
+  // Hoof dust puff particles (1 InstancedMesh draw call!)
+  const DUST_COUNT = 120;
+  const dustInst = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.55, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xd6b892, transparent: true, opacity: 0.55 }),
+    DUST_COUNT
+  );
+  const dustPool = [];
+  for (let i = 0; i < DUST_COUNT; i++) dustPool.push({ x: 0, y: -99, z: 0, vy: 0, life: 0 });
+  let dustCursor = 0;
+  scene.add(dustInst);
+  function spawnDust(x, z) {
+    const d = dustPool[dustCursor];
+    dustCursor = (dustCursor + 1) % DUST_COUNT;
+    d.x = x + (Math.random() - 0.5) * 1.4;
+    d.y = 0.45;
+    d.z = z + 2.2;
+    d.vy = 1.6 + Math.random() * 1.6;
+    d.life = 0.55;
+  }
+
+  // Thoroughbred Coat Palette + Bright Racing Saddle Colors
+  const COAT_COLORS = [0x9a4d22, 0xc87d32, 0x5c3317, 0xd4a373, 0x7c2d12, 0x3b2820, 0xe5e7eb, 0xb45309, 0x854d0e, 0x451a03];
+  const SILK_COLORS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
+  const saddleGeo = new THREE.BoxGeometry(0.68, 0.16, 0.72);
+
+  let horses = [];
+  let state = 'IDLE'; // IDLE | RACING | DONE
+  let raceDur = 20;
+  let startTime = 0;
+  let winnerHorse = null;
+  let uiTick = 0;
+
+  YEP3D.preloadModels(['horse']);
+
+  function clearHorses() {
+    horses.forEach((h) => scene.remove(h.mesh));
+    horses = [];
+    YEP3D.clearMixers();
+  }
+
+  function startRace() {
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    clearHorses();
+    bgm.start();
+    YEP.playSfx('start');
+
+    raceDur = Math.max(6, Math.min(90, Number(document.getElementById('raceDuration').value) || 20));
+    const total = names.length;
+    const cols = Math.min(20, total);
+    const laneStep = (TRACK_W - 6) / Math.max(1, cols);
+
+    // Fair shuffled starting gate positions
+    const gridOrder = names.map((_, idx) => idx);
+    for (let i = gridOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [gridOrder[i], gridOrder[j]] = [gridOrder[j], gridOrder[i]];
+    }
+
+    cupGroup.position.set(0, 10, 0);
+    cupGroup.scale.setScalar(1);
+
+    names.forEach((name, i) => {
+      const slot = gridOrder[i];
+      const col = slot % cols;
+      const row = Math.floor(slot / cols);
+      const x = -(TRACK_W - 6) / 2 + laneStep * (col + 0.5) + (row % 2 ? laneStep * 0.24 : 0);
+      const z = 4 + row * 1.9;
+      const coatHex = COAT_COLORS[i % COAT_COLORS.length];
+      const silkHex = SILK_COLORS[i % SILK_COLORS.length];
+      const useReal = total <= 48 || slot < 36;
+
+      const mesh = YEP3D.createGLBActor('horse', {
+        color: coatHex,
+        saddleColor: silkHex,
+        scale: 1.9,
+        shadow: true,
+        animSpeed: 1.35 + (i % 4) * 0.12,
+        forceGLB: useReal,
+        crowdTotal: total,
+      });
+      if (useReal) {
+        const silk = new THREE.Mesh(saddleGeo, new THREE.MeshStandardMaterial({ color: silkHex, roughness: 0.3 }));
+        silk.position.set(0, 1.60, -0.04);
+        mesh.add(silk);
       }
+      // Face -Z (so from +X broadcast camera, horses gallop Left -> Right!)
+      mesh.rotation.y = Math.PI;
+      mesh.position.set(x, 0.05, z);
+      scene.add(mesh);
 
-      canvas.width = Math.min(1400, width);
-      canvas.height = Math.min(800, height);
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    // ===== Helpers =====
-    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const rand  = (a, b) => a + Math.random() * (b - a);
-    const pick  = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-    // Helper to make color darker/lighter
-    function shadeColor(color, percent) {
-      let R = parseInt(color.substring(1,3), 16);
-      let G = parseInt(color.substring(3,5), 16);
-      let B = parseInt(color.substring(5,7), 16);
-
-      R = Math.max(0, Math.min(255, R + percent));
-      G = Math.max(0, Math.min(255, G + percent));
-      B = Math.max(0, Math.min(255, B + percent));
-
-      const RR = R.toString(16).padStart(2, '0');
-      const GG = G.toString(16).padStart(2, '0');
-      const BB = B.toString(16).padStart(2, '0');
-
-      return "#" + RR + GG + BB;
-    }
-
-    // ===== UI =====
-    const setupPanel = document.getElementById('setupPanel');
-    const playerInput = document.getElementById('playerInput');
-    const startBtn = document.getElementById('startBtn');
-    const randomBtn = document.getElementById('randomBtn');
-    const raceDurationInput = document.getElementById('raceDuration');
-    const raceInfo = document.getElementById('raceInfo');
-    const winnerPanel = document.getElementById('winnerPanel');
-    const winnerNameEl = document.getElementById('winnerName');
-    const restartBtn = document.getElementById('restartBtn');
-
-    // ===== State =====
-    let players = [];
-    let horses = [];
-    let clouds = [];
-    let trees = [];
-    let obstacles = [];
-
-    let eliminatedHorses = [];
-    let totalPlayers = 0;
-
-    // Horse sorting cache
-    let sortedHorsesCache = [];
-    let lastSortFrame = -1;
-
-    // Pre-rendered horse canvases for better performance (avoid filter on every frame)
-    const horseCanvasCache = new Map();
-
-    // Performance settings based on player count
-    let perfSettings = {
-      drawShadows: true,
-      drawParticles: true,
-      drawComplexAura: true,
-      drawTrees: true,
-      drawClouds: true,
-      simplifiedNameTags: false
-    };
-
-    // Load new 8-frame 3D-shaded galloping thoroughbred sprite sheet (baked from Horse.glb)
-    const HORSE_FRAMES = 8;
-    const HORSE_FW = 256;
-    const HORSE_FH = 220;
-    const horseImg = new Image();
-    horseImg.src = 'assets/sprites/horse_sheet.png';
-    let horseImgLoaded = false;
-    horseImg.onload = () => {
-      horseImgLoaded = true;
-    };
-
-    function getTintedHorseSheet(hexColor) {
-      if (!horseImgLoaded) return null;
-      if (horseCanvasCache.has(hexColor)) return horseCanvasCache.get(hexColor);
-      const c = document.createElement('canvas');
-      c.width = HORSE_FW * HORSE_FRAMES;
-      c.height = HORSE_FH;
-      const g = c.getContext('2d');
-      g.drawImage(horseImg, 0, 0);
-      // Tint the pearl-shaded 3D horse with rich horse coat / racing color
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = hexColor;
-      g.fillRect(0, 0, c.width, c.height);
-      g.globalCompositeOperation = 'destination-in';
-      g.drawImage(horseImg, 0, 0);
-      g.globalCompositeOperation = 'source-over';
-      horseCanvasCache.set(hexColor, c);
-      return c;
-    }
-
-    let raceDuration = 120;
-    let raceStartTime = 0;
-    let winner = null;
-
-    const MODE = { SETUP:'SETUP', RACING:'RACING', WIN_CINEMATIC:'WIN_CINEMATIC', ENDED:'ENDED' };
-    let mode = MODE.SETUP;
-
-    // ===== Background Music =====
-    let backgroundMusic = new Audio();
-    backgroundMusic.volume = 1.0;
-
-    const musicTracks = [
-      'Music/edm-gaming-music-335408.mp3',
-      'Music/level-up-energetic-gaming-rock-music-251284.mp3',
-      'Music/victory-awaits-in-the-gaming-universe_astronaut-265184.mp3',
-      'Music/gaming-game-minecraft-background-music-372242.mp3',
-      'Music/retro-game-402454.mp3'
-    ];
-
-    let currentTrackIndex = -1;
-
-    function playRandomMusic() {
-      if (musicTracks.length === 0) return;
-      let newIndex;
-      do {
-        newIndex = Math.floor(Math.random() * musicTracks.length);
-      } while (newIndex === currentTrackIndex && musicTracks.length > 1);
-
-      currentTrackIndex = newIndex;
-      backgroundMusic.src = musicTracks[currentTrackIndex];
-      backgroundMusic.play().catch(err => console.log('Music play failed:', err));
-    }
-
-    function stopMusic() {
-      backgroundMusic.pause();
-      backgroundMusic.currentTime = 0;
-    }
-
-    function playVictoryMusic() {
-      backgroundMusic.src = 'Music/gaming-game-minecraft-background-music-387000.mp3';
-      backgroundMusic.currentTime = 0;
-      backgroundMusic.play().catch(err => console.log('Victory music play failed:', err));
-    }
-
-    // Auto play next track when current ends
-    backgroundMusic.addEventListener('ended', () => {
-      if (mode === MODE.RACING) {
-        playRandomMusic();
-      }
+      const avgSpd = (TRACK_LEN + z) / raceDur;
+      horses.push({
+        name,
+        mesh,
+        x,
+        z,
+        colorHex: '#' + silkHex.toString(16).padStart(6, '0'),
+        baseSpeed: avgSpd * (0.93 + Math.random() * 0.14),
+        lastSpeed: avgSpd,
+        phase: Math.random() * Math.PI * 2,
+        phase2: Math.random() * Math.PI * 2,
+        freq: 0.9 + Math.random() * 0.8,
+        boostUntil: 0,
+      });
     });
 
-    // Winner cinematic
-    let winCine = { active: false, horse: null, phase: 'SPRINT', startAt: 0, finishAt: 0 };
-    let cameraOffset = 0; // For scrolling background
+    winnerHorse = null;
+    state = 'RACING';
+    startTime = performance.now();
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    leaderBox.style.display = 'block';
+    progWrap.style.display = 'block';
+    topBanner.textContent = `🐎 ${total} chiến mã đã rời vạch xuất phát!`;
+  }
 
-    // Obstacle scheduler
-    const maxEliminationPercent = 0.30;
-    let nextObstacleAt = 0;
-    let obstacleInProgress = false;
-    const OBSTACLE_GAP_MIN = 5000;
-    const OBSTACLE_GAP_MAX = 12000;
+  function finishRace(winner) {
+    if (state !== 'RACING') return;
+    state = 'DONE';
+    winnerHorse = winner;
+    startBtn.disabled = false;
+    YEP.playSfx('win');
+    confetti.burst({ x: winner.mesh.position.x, y: 12, z: -TRACK_LEN }, 260, 24);
+    topBanner.textContent = `🏆 VÔ ĐỊCH DERBY: ${winner.name}!`;
+    winNameEl.textContent = winner.name;
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '🏆 VÔ ĐỊCH DERBY 3D',
+        game: 'Đua Ngựa Bắt Cúp 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🏇 Đua vòng tiếp theo',
+        onReplay: startRace,
+      });
+    }, 1650);
+  }
 
-    // Overtake drama
-    let nextOvertakeAt = 0;
-    const OVERTAKE_GAP_MIN = 3000; // Reduced from 5000 for more frequent boosts
-    const OVERTAKE_GAP_MAX = 5000; // Reduced from 6500 for more frequent boosts
+  startBtn.addEventListener('click', startRace);
+  document.getElementById('closeModalBtn').addEventListener('click', () => winModal.classList.remove('open'));
+  document.getElementById('excludeReplayBtn').addEventListener('click', () => {
+    winModal.classList.remove('open');
+    playerInput.value = YEP.getActivePlayers().join('\n');
+    playerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    startRace();
+  });
 
-    // Animation frame counter
-    let frameCount = 0;
+  const labelItems = [];
+  const dObj = new THREE.Object3D();
+  const loop = YEP.createSafeLoop((dt, t) => {
+    cupGroup.rotation.y += dt * 1.9;
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
 
-    // Frame rate limiting for better performance
-    let lastFrameTime = 0;
-    const TARGET_FPS = 60;
-    let targetFrameTime = 1000 / TARGET_FPS;
-
-    // ===== Drawing Functions (Upgraded Gala Stadium 2.5D) =====
-    let cachedSkyGrad = null;
-    let cachedSkyH = 0;
-    function drawSky() {
-      const skyH = canvas.height * 0.28;
-      if (!cachedSkyGrad || cachedSkyH !== skyH) {
-        cachedSkyH = skyH;
-        cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, skyH);
-        cachedSkyGrad.addColorStop(0, '#1e1b4b');
-        cachedSkyGrad.addColorStop(0.55, '#4338ca');
-        cachedSkyGrad.addColorStop(1, '#fb923c');
-      }
-      ctx.fillStyle = cachedSkyGrad;
-      ctx.fillRect(0, 0, canvas.width, skyH);
-
-      // Distant parallax stadium stands & gala bunting
-      const standBaseY = skyH;
-      const standSpan = 260;
-      const offset = (cameraOffset * 0.25) % standSpan;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-      for (let x = -offset - standSpan; x < canvas.width + standSpan; x += standSpan) {
-        ctx.beginPath();
-        ctx.moveTo(x, standBaseY);
-        ctx.lineTo(x + 28, standBaseY - 46);
-        ctx.lineTo(x + 210, standBaseY - 46);
-        ctx.lineTo(x + 238, standBaseY);
-        ctx.closePath();
-        ctx.fill();
-        // Stadium floodlight poles
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
-        ctx.fillRect(x + 114, standBaseY - 64, 14, 6);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-      }
-    }
-
-    function drawGround() {
-      const skyHeight = canvas.height * 0.28;
-      const grassH = canvas.height * 0.08;
-
-      // Striped emerald turf infield
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(0, skyHeight, canvas.width, grassH);
-      const stripeW = 48;
-      const stripeOffset = (cameraOffset * 0.75) % (stripeW * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      for (let x = -stripeOffset - stripeW * 2; x < canvas.width + stripeW * 2; x += stripeW * 2) {
-        ctx.fillRect(x, skyHeight, stripeW, grassH);
-      }
-
-      // Rich layered race dirt track
-      const trackY = canvas.height * 0.35;
-      const trackHeight = canvas.height * 0.65;
-      const trackGrad = ctx.createLinearGradient(0, trackY, 0, trackY + trackHeight);
-      trackGrad.addColorStop(0, '#9a744f');
-      trackGrad.addColorStop(0.5, '#866343');
-      trackGrad.addColorStop(1, '#6d4e34');
-      ctx.fillStyle = trackGrad;
-      ctx.fillRect(0, trackY, canvas.width, trackHeight);
-
-      // Subtle dashed lane guides
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([18, 22]);
-      ctx.lineDashOffset = cameraOffset * 0.9;
-      for (let lane = 1; lane <= 3; lane++) {
-        const ly = trackY + (trackHeight * lane) / 4;
-        ctx.beginPath();
-        ctx.moveTo(0, ly);
-        ctx.lineTo(canvas.width, ly);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      // White wooden stadium rail & fence posts
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, trackY - 6, canvas.width, 5);
-      const postSpacing = 70;
-      const postOff = (cameraOffset * 0.9) % postSpacing;
-      for (let x = -postOff; x < canvas.width + postSpacing; x += postSpacing) {
-        ctx.fillRect(x, trackY - 14, 5, 16);
-      }
-      ctx.fillRect(0, trackY + trackHeight - 4, canvas.width, 4);
-    }
-
-    function drawCloud(cloud) {
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      const x = cloud.x - cameraOffset * 0.3; // Parallax effect
-      ctx.beginPath();
-      ctx.arc(x, cloud.y, 35, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function drawTree(tree) {
-      const x = tree.x - cameraOffset * 0.5; // Parallax effect
-      // Simplified tree (emoji-style)
-      ctx.fillStyle = '#228B22';
-      ctx.beginPath();
-      ctx.arc(x, tree.y, 22, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function drawFinishLine() {
-      const finishLineWorldX = winCine.finishX || 3000;
-      const x = finishLineWorldX - cameraOffset + canvas.width * 0.2;
-
-      if (x < -100 || x > canvas.width + 100) return;
-
-      const trackY = canvas.height * 0.35;
-      const trackHeight = canvas.height * 0.65;
-
-      // Checkered flag pattern
-      const squareSize = 15;
-      for (let row = 0; row < Math.ceil(trackHeight / squareSize); row++) {
-        for (let col = 0; col < 3; col++) {
-          const isWhite = (row + col) % 2 === 0;
-          ctx.fillStyle = isWhite ? '#fff' : '#000';
-          ctx.fillRect(x + col * squareSize, trackY + row * squareSize, squareSize, squareSize);
-        }
-      }
-
-      // Golden Finish Banner & Trophy at top
-      ctx.font = '900 42px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🏆', x + 22, trackY - 22);
-    }
-
-    function drawHorse(horse, laneIndex, skipLabel) {
-      if (eliminatedHorses.includes(horse.name)) return;
-      // Don't skip if image not loaded - draw placeholder instead
-
-      const trackY = canvas.height * 0.35;
-      const trackHeight = canvas.height * 0.65;
-
-      // All horses run on the same track area with depth offset
-      const centerY = trackY + trackHeight * 0.5 + horse.depthOffset;
-
-      // Keep real world-space position so winning horse crosses the checkered finish line visibly!
-      const x = horse.position - cameraOffset + canvas.width * 0.2;
-
-      const y = centerY;
-
-      // Enlarged stage-projector horse sprite dimensions
-      const drawW = 128;
-      const drawH = 110;
-      const horseWidth = drawW;
-      const horseHeight = drawH;
-      const scale = 0.15;
-      const baseScale = 0.15;
-
-      // VIEWPORT CULLING
-      const isWinnerInCinematic = (mode === MODE.WIN_CINEMATIC && horse.isWinner);
-      if (!isWinnerInCinematic && (x < -drawW * 1.6 || x > canvas.width + drawW * 1.6)) {
-        return;
-      }
-
-      // Gallop animation (gentle bounce)
-      const gallopPhase = frameCount * 0.3 * (horse.speed / 2);
-      let gallopOffset = Math.abs(Math.sin(gallopPhase)) * (5 * scale / baseScale);
-
-      // Athletic boost lunge (crisp natural surge instead of floating 150px in the sky)
-      const boostCheckTime = Date.now();
-      if (boostCheckTime < horse.scriptedBoostUntil && mode === MODE.RACING) {
-        const boostDuration = 2200;
-        const elapsed = boostDuration - (horse.scriptedBoostUntil - boostCheckTime);
-        const progress = Math.max(0, Math.min(1, elapsed / boostDuration));
-        const jumpHeight = Math.sin(progress * Math.PI) * 24 + Math.abs(Math.sin(frameCount * 0.45)) * 8;
-        gallopOffset += jumpHeight;
-      }
-
-      const horseY = y - gallopOffset;
-
-      // Body bounce (minimal tilt)
-      const bodyTilt = Math.sin(gallopPhase) * 0.015;
-
-      ctx.save();
-      ctx.translate(x, horseY);
-      ctx.rotate(bodyTilt);
-
-      // Render 8-frame 3D-shaded galloping thoroughbred sprite sheet (with per-horse tint!)
-      const tintedSheet = getTintedHorseSheet(horse.coatColor || horse.color);
-      // Soft ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(0, 34 + gallopOffset * 0.35, 34, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (tintedSheet) {
-        const fIdx = Math.floor((frameCount * 0.28 * Math.max(0.7, horse.speed / 2) + (horse.id || 0)) % HORSE_FRAMES);
-        ctx.drawImage(
-          tintedSheet,
-          fIdx * HORSE_FW, 0, HORSE_FW, HORSE_FH,
-          -drawW / 2, -drawH / 2, drawW, drawH
-        );
-        // Vibrant racing saddle silk stripe + gold trim
-        ctx.fillStyle = horse.color;
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(-12, -14, 20, 12, 4) : ctx.rect(-12, -14, 20, 12);
-        ctx.fill();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+    // Update hoof dust puffs
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const d = dustPool[i];
+      if (d.life > 0) {
+        d.life -= dt;
+        d.y += d.vy * dt;
+        const s = Math.max(0.01, (d.life / 0.55) * 1.4);
+        dObj.position.set(d.x, d.y, d.z);
+        dObj.scale.setScalar(s);
       } else {
-        ctx.fillStyle = horse.color;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 28, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
+        dObj.position.set(0, -99, 0);
+        dObj.scale.setScalar(0.001);
       }
+      dObj.updateMatrix();
+      dustInst.setMatrixAt(i, dObj.matrix);
+    }
+    dustInst.instanceMatrix.needsUpdate = true;
 
-      ctx.restore();
+    if (state === 'RACING' && horses.length) {
+      const elapsed = (performance.now() - startTime) / 1000;
+      const rem = Math.max(0, Math.ceil(raceDur - elapsed));
+      let leader = horses[0];
 
-      // Boost aura - show when horse is in scripted boost
-      const now = Date.now();
-      if (now < horse.scriptedBoostUntil && mode === MODE.RACING) {
-        ctx.save();
+      for (let i = 0; i < horses.length; i++) {
+        const h = horses[i];
+        if (Math.random() < 0.009) h.boostUntil = t + 1.5;
+        const boosting = t < h.boostUntil;
+        const wave = 1 + Math.sin(t * h.freq + h.phase) * 0.12 + Math.cos(t * 0.72 + h.phase2) * 0.08;
+        let spd = h.baseSpeed * wave;
+        if (boosting) spd *= 1.3;
+        h.lastSpeed = spd;
 
-        if (perfSettings.drawComplexAura) {
-          // Complex aura for low player counts
-          ctx.globalAlpha = 0.7 + Math.sin(frameCount * 0.3) * 0.3;
+        h.z -= spd * dt;
+        const bounce = h.mesh.userData.isCrowdLite ? Math.abs(Math.sin(t * 13 + h.phase)) * 0.45 : Math.abs(Math.sin(t * 12 + h.phase)) * 0.18;
+        h.mesh.position.set(h.x, 0.05 + bounce, h.z);
 
-          // Golden aura around boosting horse
-          const gradient = ctx.createRadialGradient(x, y, 0, x, y, horseWidth * 1.2);
-          gradient.addColorStop(0, 'rgba(255, 215, 0, 0.95)');
-          gradient.addColorStop(0.5, 'rgba(255, 165, 0, 0.6)');
-          gradient.addColorStop(1, 'rgba(255, 215, 0, 0)');
-          ctx.fillStyle = gradient;
-          ctx.beginPath();
-          ctx.arc(x, y, horseWidth * 1.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Lightning bolts - only draw every other frame for performance
-          if (frameCount % 2 === 0) {
-            ctx.strokeStyle = 'rgba(255, 255, 0, 1)';
-            ctx.lineWidth = 4;
-            for (let i = 0; i < 4; i++) {
-              const angle = (frameCount * 0.15 + i * Math.PI * 2 / 4);
-              const boltX = x + Math.cos(angle) * horseWidth * 0.7;
-              const boltY = y + Math.sin(angle) * horseWidth * 0.7;
-              ctx.beginPath();
-              ctx.moveTo(boltX, boltY);
-              ctx.lineTo(boltX + Math.cos(angle) * 20, boltY + Math.sin(angle) * 20);
-              ctx.stroke();
-            }
-          }
-        } else {
-          // Simple glow for high player counts (MUCH faster!)
-          ctx.globalAlpha = 0.6;
-          ctx.fillStyle = '#FFD700';
-          ctx.beginPath();
-          ctx.arc(x, y, horseWidth * 0.8, 0, Math.PI * 2);
-          ctx.fill();
+        if (h.mesh.userData.horseLegs) {
+          const swing = Math.sin(t * 16 + h.phase) * 0.72;
+          const [fL, fR, bL, bR] = h.mesh.userData.horseLegs;
+          fL.rotation.x = swing;
+          fR.rotation.x = -swing;
+          bL.rotation.x = -swing;
+          bR.rotation.x = swing;
         }
-
-        ctx.restore();
+        if ((boosting || i < 12) && Math.random() < 0.12) spawnDust(h.x, h.z);
+        if (h.z < leader.z) leader = h;
       }
 
-      // Name tag drawn in dedicated anti-overlap pass when skipLabel is true
-      if (!skipLabel) {
-        drawSingleHorseLabel(horse, x, horseY);
+      const progressPct = Math.max(0, Math.min(100, ((-leader.z) / TRACK_LEN) * 100));
+      progFill.style.width = progressPct.toFixed(1) + '%';
+      topBanner.textContent = `🐎 Dẫn đầu: ${leader.name} · ⏱️ ${rem}s`;
+
+      // Broadcast Side-Track TV Camera (Left -> Right!)
+      const focusZ = leader.z + 8;
+      camera.position.x += (44 - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (16 - camera.position.y) * Math.min(1, dt * 4);
+      camera.position.z += (focusZ - camera.position.z) * Math.min(1, dt * 4);
+      camera.lookAt(0, 2.8, focusZ - 2);
+
+      if (++uiTick % 8 === 0) {
+        const top8 = [...horses].sort((a, b) => a.z - b.z).slice(0, 8);
+        leaderTitle.textContent = `🏆 Top 8 Ngựa Dẫn Đầu (${horses.length})`;
+        leaderRows.innerHTML = top8.map((d, idx) => `<div class="leader-row">${idx + 1}. ${d.name}</div>`).join('');
       }
 
-      // Speed indicator (dust particles) - only draw when performance allows
-      if (perfSettings.drawParticles && horse.speed > 3 && frameCount % 5 === 0) {
-        for (let i = 0; i < 1; i++) {
-          ctx.fillStyle = `rgba(139, 115, 85, ${0.4 - i * 0.1})`;
-          ctx.beginPath();
-          const dustX = x - (50 * scale) - i * 12 - (frameCount % 20);
-          const dustY = y + (15 * scale) + Math.sin(frameCount * 0.2 + i) * 4;
-          const dustSize = (5 - i) * scale;
-          ctx.arc(dustX, dustY, dustSize, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      if (leader.z <= -TRACK_LEN + 1.5 || elapsed >= raceDur * 1.65) {
+        finishRace(leader);
       }
+    } else if (state === 'DONE' && winnerHorse) {
+      // Smooth inertia coast past finish line + Golden Derby Cup descends onto champion!
+      for (let i = 0; i < horses.length; i++) {
+        const h = horses[i];
+        h.lastSpeed *= Math.pow(0.18, dt);
+        h.z -= h.lastSpeed * dt;
+        const hop = h === winnerHorse ? Math.abs(Math.sin(t * 8)) * 0.9 : 0;
+        h.mesh.position.set(h.x, 0.05 + hop, h.z);
+      }
+      const w = winnerHorse.mesh.position;
+      cupGroup.position.x += (w.x - cupGroup.position.x) * Math.min(1, dt * 4);
+      cupGroup.position.y += (5.8 + Math.sin(t * 4) * 0.35 - cupGroup.position.y) * Math.min(1, dt * 4);
+      cupGroup.position.z += (w.z - finishGroup.position.z - cupGroup.position.z) * Math.min(1, dt * 4);
+      cupGroup.scale.setScalar(0.85 + Math.sin(t * 5) * 0.06);
+
+      camera.position.x += (w.x + 24 + Math.sin(t * 0.8) * 5 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (11 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (w.z + 6 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(w.x, 3.8, w.z);
+    } else {
+      camera.position.set(44, 17, 6 + Math.sin(t * 0.25) * 6);
+      camera.lookAt(0, 2.8, -8);
     }
 
-    function drawSingleHorseLabel(horse, x, horseY, rank) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const isTop = rank === 1 || horse.isWinner;
-      const baseFs = horses.length > 50 ? 15 : horses.length > 25 ? 16 : 18;
-      const fontSize = isTop ? baseFs + 2 : baseFs;
-      const raw = String(horse.name || '');
-      const clean = raw.length > 24 ? raw.slice(0, 23) + '…' : raw;
-      const text = rank ? `#${rank} ${clean}` : clean;
-      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-      const nameWidth = ctx.measureText(text).width + 24;
-      const tagX = Math.round(x - nameWidth / 2);
-      const tagY = Math.round(horseY - 62);
-      const tagHeight = fontSize + 12;
+    skyDome.position.copy(camera.position);
 
-      ctx.fillStyle = isTop ? '#fbbf24' : 'rgba(9, 12, 20, 0.94)';
-      ctx.strokeStyle = isTop ? '#ffffff' : horse.color;
-      ctx.lineWidth = isTop ? 3.2 : 2.5;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(tagX, tagY, Math.ceil(nameWidth), tagHeight, tagHeight / 2);
-      else ctx.rect(tagX, tagY, Math.ceil(nameWidth), tagHeight);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = isTop ? '#090d1f' : '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, Math.round(x), Math.round(tagY + tagHeight / 2) + 0.5);
-      ctx.restore();
-    }
-
-    // Dedicated anti-overlap label pass + Live Top 8 Leaderboard (crystal clear even at 300 horses!)
-    function drawHorseLabelsAndLeaderboard(sortedList) {
-      if (!sortedList || !sortedList.length) return;
-      const total = sortedList.length;
-      const useCull = total > 20;
-      const now = Date.now();
-      const placed = [];
-      const pad = 6;
-      const fontSize = total > 50 ? 15 : total > 25 ? 16 : 18;
-      const trackY = canvas.height * 0.35;
-      const trackHeight = canvas.height * 0.65;
-
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-
-      const leadersFirst = [];
-      for (let i = sortedList.length - 1; i >= 0; i--) {
-        const h = sortedList[i];
-        if (eliminatedHorses.includes(h.name)) continue;
-        leadersFirst.push(h);
-      }
-
-      const toDraw = [];
-      for (let rankIdx = 0; rankIdx < leadersFirst.length; rankIdx++) {
-        if (useCull && toDraw.length >= 22) break;
-        const h = leadersFirst[rankIdx];
-        const x = h.position - cameraOffset + canvas.width * 0.2;
-        if (x < -100 || x > canvas.width + 100) continue;
-        const hy = trackY + trackHeight * 0.5 + h.depthOffset;
-        const rank = rankIdx < 3 ? rankIdx + 1 : 0;
-        const raw = String(h.name || '');
-        const clean = raw.length > 24 ? raw.slice(0, 23) + '…' : raw;
-        const text = rank ? `#${rank} ${clean}` : clean;
-        const pw = Math.ceil(ctx.measureText(text).width + 24);
-        const ph = fontSize + 12;
-        const rx = Math.round(x - pw / 2);
-        const ry = Math.round(hy - 62);
-
-        if (useCull) {
-          let overlaps = false;
-          for (let j = 0; j < placed.length; j++) {
-            const b = placed[j];
-            if (rx < b.x2 + pad && rx + pw + pad > b.x1 && ry < b.y2 + pad && ry + ph + pad > b.y1) {
-              overlaps = true;
-              break;
-            }
-          }
-          if (overlaps && rank !== 1 && !h.isWinner && !(now < h.scriptedBoostUntil && rankIdx < 10)) continue;
-          placed.push({ x1: rx, y1: ry, x2: rx + pw, y2: ry + ph });
-        }
-        toDraw.push({ h, x, hy, rank });
-      }
-      ctx.restore();
-
-      for (let i = toDraw.length - 1; i >= 0; i--) {
-        drawSingleHorseLabel(toDraw[i].h, toDraw[i].x, toDraw[i].hy, toDraw[i].rank);
-      }
-
-      // Live Top 8 Leaderboard on right side when racing > 20 horses
-      if (total > 20 && mode === MODE.RACING && leadersFirst.length) {
-        const topN = leadersFirst.slice(0, 8);
-        const boxW = 248;
-        const rowH = 24;
-        const boxH = 38 + topN.length * rowH + 10;
-        const bx = canvas.width - boxW - 18;
-        const by = 118;
-
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 14);
-        else ctx.rect(bx, by, boxW, boxH);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#fde047';
-        ctx.font = '800 13px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`🏆 Dẫn đầu (${leadersFirst.length} ngựa)`, bx + 14, by + 20);
-
-        topN.forEach((h, idx) => {
-          const ry = by + 44 + idx * rowH;
-          ctx.fillStyle = idx === 0 ? '#fbbf24' : '#cbd5e1';
-          ctx.font = `${idx === 0 ? 800 : 600} 12px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-          const nm = String(h.name || '');
-          const label = nm.length > 22 ? nm.slice(0, 21) + '…' : nm;
-          ctx.fillText(`${idx + 1}. ${label}`, bx + 14, ry);
-        });
-        ctx.restore();
-      }
-    }
-
-    function drawObstacle(obstacle) {
-      const x = obstacle.x;
-      const trackY = canvas.height * 0.35;
-      const trackHeight = canvas.height * 0.65;
-      const centerY = trackY + trackHeight * 0.5;
-
-      // Draw obstacle as a hurdle
-      ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
-      ctx.fillRect(x - 5, centerY - 40, 10, 80);
-
-      // Hurdle bar
-      ctx.fillStyle = '#ff0000';
-      ctx.fillRect(x - 30, centerY - 30, 60, 10);
-      ctx.fillRect(x - 30, centerY + 20, 60, 10);
-
-      // Warning sign
-      ctx.fillStyle = '#ffff00';
-      ctx.font = '800 32px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('⚠️', x, centerY - 50);
-    }
-
-    // ===== Create Entities =====
-    function createClouds() {
-      clouds = [];
-      for (let i = 0; i < 3; i++) {
-        clouds.push({
-          x: Math.random() * canvas.width,
-          y: 50 + Math.random() * 150,
-          speed: 0.1 + Math.random() * 0.3
+    labelItems.length = 0;
+    if (state !== 'IDLE') {
+      for (let i = 0; i < horses.length; i++) {
+        const h = horses[i];
+        const isWin = winnerHorse === h;
+        if (state === 'DONE' && !isWin) continue;
+        const boost = t < h.boostUntil;
+        labelItems.push({
+          name: h.name,
+          pos: h.mesh.position,
+          yOffset: 5.2,
+          color: h.colorHex,
+          priority: -h.z * 20 + (boost ? 3000 : 0),
+          highlight: isWin || boost,
+          alwaysShow: isWin,
         });
       }
     }
-
-    function createTrees() {
-      trees = [];
-      // Thêm cây cối ở phía trên đường đua (vùng grass)
-      for (let i = 0; i < 8; i++) {
-        trees.push({
-          x: Math.random() * canvas.width * 2, // Phân bố rộng hơn
-          y: canvas.height * 0.28 // Vùng grass phía trên track
-        });
-      }
-      // Thêm cây ở vùng sky/grass phía trên
-      for (let i = 0; i < 5; i++) {
-        trees.push({
-          x: Math.random() * canvas.width * 2,
-          y: canvas.height * 0.15 + Math.random() * canvas.height * 0.08
-        });
-      }
-    }
-
-    // Always target smooth 60 FPS with our fast vector horse renderer!
-    function updatePerformanceSettings(playerCount) {
-      perfSettings = {
-        drawShadows: false,
-        drawParticles: playerCount <= 40,
-        drawComplexAura: playerCount <= 25,
-        drawTrees: true,
-        drawClouds: true,
-        simplifiedNameTags: false
-      };
-      targetFrameTime = 1000 / 60;
-    }
-
-    function createHorses() {
-      // Bảng màu đẹp cho viền name tag và các hiệu ứng
-      const borderColors = [
-        '#FF1744', '#D500F9', '#2979FF', '#00E676', '#FFEA00',
-        '#FF6D00', '#00BFA5', '#DD2C00', '#AA00FF', '#0091EA',
-        '#76FF03', '#FF9100', '#E040FB', '#18FFFF', '#FFC400',
-        '#FF3D00', '#651FFF', '#00B0FF', '#C6FF00', '#FF6E40',
-        '#7C4DFF', '#00E5FF', '#AEEA00', '#FF9E80', '#B388FF',
-        '#82B1FF', '#B9F6CA', '#FFD180', '#FF80AB', '#84FFFF'
-      ];
-
-      // Các giá trị hue-rotate tốt cho màu sắc đẹp và phân biệt rõ
-      const niceHues = [
-        0,    // Nâu gốc
-        30,   // Nâu cam
-        60,   // Vàng nâu
-        90,   // Vàng xanh
-        120,  // Xanh lá
-        150,  // Xanh lá nhạt
-        180,  // Xanh dương
-        210,  // Xanh dương đậm
-        240,  // Tím xanh
-        270,  // Tím
-        300,  // Tím hồng
-        330,  // Hồng đỏ
-        45,   // Cam vàng
-        135,  // Xanh lá sáng
-        225,  // Xanh tím
-        315   // Hồng
-      ];
-
-      horses = [];
-      horseCanvasCache.clear(); // Clear cache for new race
-
-      const coatPalette = [
-        '#d97736', '#c2542d', '#e5a93c', '#8b5a2b', '#b86b35',
-        '#e08e5a', '#6d4c3d', '#c9935b', '#9c4a2d', '#f0b86e',
-        '#a86842', '#d4a373',
-      ];
-
-      players.forEach((name, idx) => {
-        const borderColor = borderColors[idx % borderColors.length];
-        const coatColor = coatPalette[idx % coatPalette.length];
-
-        let hueRotate;
-        if (idx < niceHues.length) {
-          hueRotate = niceHues[idx];
-        } else {
-          hueRotate = (idx * 37) % 360;
-        }
-
-        // Evenly distribute horses across full track height so they never pile into 1 clump!
-        const frac = players.length > 1 ? (idx / (players.length - 1)) - 0.5 : 0;
-        const laneSpread = canvas.height * 0.46;
-        const depthOffset = frac * laneSpread + (Math.random() - 0.5) * 10;
-
-        horses.push({
-          id: idx,
-          name,
-          color: borderColor,
-          coatColor,
-          hueRotate,
-          depthOffset,
-          position: 150,
-          speed: rand(1.5, 2.5),
-          targetSpeed: rand(1.5, 2.5),
-          stamina: 1.0,
-          burstCD: 0,
-          slipCD: 0,
-          scriptedBoostUntil: 0,
-          scriptedFatigueUntil: 0,
-          isWinner: false
-        });
-      });
-
-      // Update performance settings based on player count
-      updatePerformanceSettings(players.length);
-    }
-
-    function createObstacles() {
-      obstacles = [];
-      // Scale obstacle count based on player count for better performance
-      let count = 3;
-      if (horses.length > 50) count = 1; // Minimal obstacles for many players
-      else if (horses.length > 20) count = 2;
-
-      for (let i = 0; i < count; i++) {
-        obstacles.push({
-          x: 200 + i * (canvas.width - 300) / Math.max(1, count),
-          active: false,
-          used: false,
-          cooldown: 0
-        });
-      }
-    }
-
-    // ===== Game Logic =====
-    function tryScheduleObstacle() {
-      const elapsed = (Date.now() - raceStartTime) / 1000;
-      const remaining = Math.max(0, raceDuration - elapsed);
-
-      const elimLimit = Math.floor(totalPlayers * maxEliminationPercent);
-      const canEliminateMore = eliminatedHorses.length < elimLimit;
-
-      if (!canEliminateMore) return;
-      if (remaining <= 4) return;
-      if (obstacleInProgress) return;
-      if (Date.now() < nextObstacleAt) return;
-
-      const alive = horses.filter(h => !eliminatedHorses.includes(h.name));
-      if (!alive.length) return;
-
-      const sorted = [...alive].sort((a,b) => b.position - a.position);
-      const topK = sorted.slice(0, Math.max(2, Math.floor(sorted.length * 0.5)));
-      const targetHorse = pick(topK);
-
-      // Find nearest unused obstacle
-      let best = null;
-      let bestDist = Infinity;
-      for (const ob of obstacles) {
-        if (ob.used || ob.cooldown > 0) continue;
-        const dist = Math.abs(targetHorse.position - ob.x);
-        if (dist < bestDist && dist < 150) {
-          bestDist = dist;
-          best = ob;
-        }
-      }
-
-      if (best) {
-        best.active = true;
-        best.targetHorse = targetHorse;
-        obstacleInProgress = true;
-      }
-
-      nextObstacleAt = Date.now() + Math.floor(rand(OBSTACLE_GAP_MIN, OBSTACLE_GAP_MAX));
-    }
-
-    function scheduleOvertakeIfNeeded() {
-      if (Date.now() < nextOvertakeAt) return;
-      nextOvertakeAt = Date.now() + Math.floor(rand(OVERTAKE_GAP_MIN, OVERTAKE_GAP_MAX));
-
-      const alive = horses.filter(h => !eliminatedHorses.includes(h.name));
-      if (alive.length < 2) return;
-
-      const leader = alive.reduce((a,b) => (b.position > a.position ? b : a));
-      const candidates = alive.filter(h => h.name !== leader.name);
-      const chosen = pick(candidates);
-
-      const now = Date.now();
-      chosen.scriptedBoostUntil = now + 2200 + Math.floor(Math.random() * 400);
-      chosen.scriptedFatigueUntil = chosen.scriptedBoostUntil + 1600 + Math.floor(Math.random() * 500);
-    }
-
-    function updateHorses() {
-      const alive = horses.filter(h => !eliminatedHorses.includes(h.name));
-      if (!alive.length) return;
-
-      const leader = alive.reduce((a,b) => (b.position > a.position ? b : a));
-
-      horses.forEach(horse => {
-        if (eliminatedHorses.includes(horse.name)) return;
-
-        // Don't update regular horses in cinematic mode
-        if (mode === MODE.WIN_CINEMATIC && !horse.isWinner) return;
-
-        horse.burstCD = Math.max(0, horse.burstCD - 1);
-        horse.slipCD = Math.max(0, horse.slipCD - 1);
-
-        const drain = Math.max(0, horse.speed - 2.5) * 0.003;
-        const regen = Math.max(0, 2.8 - horse.speed) * 0.002;
-        horse.stamina = clamp(horse.stamina - drain + regen, 0, 1);
-
-        const distFromLeader = Math.abs(horse.position - leader.position);
-        if (distFromLeader > 80) horse.targetSpeed = Math.max(horse.targetSpeed, 3.0);
-        if (distFromLeader < 20) horse.targetSpeed = Math.min(horse.targetSpeed, 2.0);
-
-        horse.targetSpeed = clamp(horse.targetSpeed + (Math.random() - 0.5) * 0.1, 1.5, 4.5);
-
-        const now = Date.now();
-        if (now < horse.scriptedBoostUntil) horse.targetSpeed = Math.max(horse.targetSpeed, 5.0);
-        else if (now < horse.scriptedFatigueUntil) horse.targetSpeed = Math.min(horse.targetSpeed, 2.0);
-
-        if (horse.burstCD === 0 && horse.stamina > 0.35 && Math.random() < 0.008) {
-          horse.targetSpeed = 4.5 + Math.random() * 1.5;
-          horse.stamina = Math.max(0, horse.stamina - 0.22);
-          horse.burstCD = 95;
-        }
-        if (horse.slipCD === 0 && horse.stamina < 0.25 && Math.random() < 0.006) {
-          horse.targetSpeed = 1.5 + Math.random() * 0.8;
-          horse.slipCD = 85;
-        }
-
-        horse.speed += (horse.targetSpeed - horse.speed) * 0.08;
-        horse.position += horse.speed;
-      });
-    }
-
-    function updateObstacles() {
-      obstacles.forEach(ob => {
-        if (ob.cooldown > 0) ob.cooldown--;
-
-        if (ob.active && ob.targetHorse) {
-          const horse = ob.targetHorse;
-          if (eliminatedHorses.includes(horse.name)) {
-            ob.active = false;
-            ob.used = true;
-            ob.cooldown = 180;
-            obstacleInProgress = false;
-            return;
-          }
-
-          if (Math.abs(horse.position - ob.x) < 30) {
-            eliminatedHorses.push(horse.name);
-
-            ob.active = false;
-            ob.used = true;
-            ob.cooldown = 180;
-            obstacleInProgress = false;
-          }
-        }
-      });
-    }
-
-    function checkWinner() {
-      const elapsed = (Date.now() - raceStartTime) / 1000;
-      const alive = horses.filter(h => !eliminatedHorses.includes(h.name));
-
-      // Only declare winner when time is up
-      if (elapsed >= raceDuration && !winner) {
-        const leader = alive.reduce((a,b) => (b.position > a.position ? b : a));
-        setWinner(leader.name, `⏰ Hết giờ! ${leader.name} về đích!`);
-      }
-    }
-
-    function setWinner(name, reasonText) {
-      if (winner) return;
-      winner = name;
-
-      const wh = horses.find(h => h.name === name);
-      if (!wh) return;
-
-      wh.isWinner = true;
-
-      // Don't reset position - let winner sprint from current position!
-      // wh.position stays as-is in the pack
-
-      // Place checkered finish line realistically ahead of the lead horse!
-      mode = MODE.WIN_CINEMATIC;
-      winCine.active = true;
-      winCine.horse = wh;
-      winCine.finishX = wh.position + 460;
-      winCine.phase = 'SPRINT';
-      winCine.startAt = Date.now();
-      winCine.finishAt = 0;
-
-      // Stop obstacles
-      obstacles.forEach(ob => {
-        ob.isCatching = false;
-      });
-      obstacleInProgress = false;
-    }
-
-    function updateWinnerCinematic(time) {
-      if (!winCine.active || !winCine.horse) return;
-      const wh = winCine.horse;
-
-      if (winCine.phase === 'SPRINT') {
-        // Winner surges cleanly across the real checkered finish line while other horses still gallop naturally!
-        wh.targetSpeed = 7.4;
-        wh.speed += (wh.targetSpeed - wh.speed) * 0.16;
-        wh.position += wh.speed;
-
-        horses.forEach(h => {
-          if (!h.isWinner && !eliminatedHorses.includes(h.name)) {
-            h.targetSpeed = 3.1;
-            h.speed += (h.targetSpeed - h.speed) * 0.08;
-            h.position += h.speed;
-            if (h.position > winCine.finishX - 35) h.position = winCine.finishX - 35;
-          }
-        });
-
-        const targetCameraOffset = wh.position - canvas.width * 0.32;
-        cameraOffset += (targetCameraOffset - cameraOffset) * 0.14;
-
-        const sprintDuration = (Date.now() - winCine.startAt) / 1000;
-        if (wh.position >= winCine.finishX + 20 || sprintDuration >= 2.2) {
-          winCine.phase = 'CELEBRATE';
-          winCine.finishAt = Date.now();
-          createConfetti();
-        }
-      }
-
-      if (winCine.phase === 'CELEBRATE') {
-        const elapsed = Date.now() - winCine.finishAt;
-        // All horses smoothly coast to a celebratory trot past the finish line
-        horses.forEach(h => {
-          if (!eliminatedHorses.includes(h.name)) {
-            h.speed *= 0.94;
-            h.position += h.speed;
-          }
-        });
-        const targetCameraOffset = wh.position - canvas.width * 0.38;
-        cameraOffset += (targetCameraOffset - cameraOffset) * 0.12;
-
-        if (elapsed > 1300) {
-          winCine.phase = 'SHOW';
-          announceWinnerUI();
-        }
-      }
-    }
-
-    function announceWinnerUI() {
-      mode = MODE.ENDED;
-      winCine.active = false;
-
-      winnerNameEl.textContent = winner;
-      winnerPanel.classList.remove('hidden');
-      setTimeout(() => winnerPanel.classList.add('show'), 100);
-      createConfetti();
-      if (window.YEP && winner) YEP.recordWinners(winner, 'Đua Ngựa Bắt Cúp');
-
-      // Stop racing music and play victory music
-      stopMusic();
-      playVictoryMusic();
-    }
-
-    // ===== Confetti =====
-    const confettiParticles = [];
-    function createConfetti() {
-      const colors = ['#ff6b81', '#70a1ff', '#feca57', '#48dbfb', '#ff6348'];
-      // Reduce confetti count for better performance with many players
-      const count = horses.length > 50 ? 10 : (horses.length > 20 ? 20 : 30);
-      for (let i = 0; i < count; i++) {
-        confettiParticles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height - canvas.height,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          size: 5 + Math.random() * 10,
-          speedY: 2 + Math.random() * 3,
-          speedX: (Math.random() - 0.5) * 2,
-          rotation: Math.random() * Math.PI * 2,
-          rotationSpeed: (Math.random() - 0.5) * 0.2
-        });
-      }
-    }
-
-    function drawConfetti() {
-      confettiParticles.forEach((p, index) => {
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
-        ctx.restore();
-
-        p.y += p.speedY;
-        p.x += p.speedX;
-        p.rotation += p.rotationSpeed;
-
-        if (p.y > canvas.height) {
-          confettiParticles.splice(index, 1);
-        }
-      });
-    }
-
-    // ===== Main Game Loop =====
-    function gameLoop(currentTime) {
-      requestAnimationFrame(gameLoop);
-      if (document.hidden) return;
-
-      // Frame rate limiting for better performance with many players
-      const elapsed = currentTime - lastFrameTime;
-      if (elapsed < targetFrameTime) {
-        return; // Skip this frame to maintain target FPS
-      }
-      lastFrameTime = currentTime - (elapsed % targetFrameTime);
-
-      frameCount++;
-
-      // Clear canvas
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Draw background
-      drawSky();
-
-      // Update and draw clouds (highly optimized - skip if many players)
-      if (perfSettings.drawClouds) {
-        if (frameCount % 5 === 0) {
-          clouds.forEach(cloud => {
-            cloud.x -= cloud.speed;
-            if (cloud.x - cameraOffset * 0.3 < -100) cloud.x = canvas.width + cameraOffset * 0.3 + 100;
-            drawCloud(cloud);
-          });
-        } else {
-          clouds.forEach(cloud => drawCloud(cloud));
-        }
-      }
-
-      drawGround();
-
-      // Draw trees (optimized - skip if many players or off screen)
-      if (perfSettings.drawTrees) {
-        trees.forEach(tree => {
-          const treeScreenX = tree.x - cameraOffset * 0.5;
-          if (treeScreenX < -100 || treeScreenX > canvas.width + 100) {
-            if (tree.x - cameraOffset * 0.5 < -50) {
-              tree.x = canvas.width + cameraOffset * 0.5 + 50;
-            }
-            return;
-          }
-          drawTree(tree);
-        });
-      }
-
-      // Draw finish line only in cinematic mode
-      if (mode === MODE.WIN_CINEMATIC) {
-        drawFinishLine();
-      }
-
-      if (mode === MODE.WIN_CINEMATIC) {
-        // Update time display
-        const elapsed = (Date.now() - raceStartTime) / 1000;
-        const remaining = Math.max(0, raceDuration - elapsed);
-        const timeEl = document.getElementById('timeRemaining');
-        if (timeEl) timeEl.textContent = `⏱️ ${Math.ceil(remaining)}s`;
-
-        // Update winner cinematic (this updates winner horse and camera)
-        updateWinnerCinematic(Date.now() * 0.001);
-
-        // Draw horses sorted by position (back to front for depth effect)
-        // Only draw horses near camera to reduce lag with many players
-        if (frameCount - lastSortFrame > 5 || lastSortFrame === -1) {
-          sortedHorsesCache = [...horses]
-            .filter(h => {
-              // Always draw winner, only draw others if close to camera view
-              if (h.isWinner) return true;
-              const screenX = h.position - cameraOffset;
-              return screenX > -300 && screenX < canvas.width + 300;
-            })
-            .sort((a, b) => a.position - b.position);
-          lastSortFrame = frameCount;
-        }
-        sortedHorsesCache.forEach((horse, idx) => drawHorse(horse, idx));
-
-        return;
-      }
-
-      if (mode === MODE.RACING) {
-        // Update time
-        const elapsed = (Date.now() - raceStartTime) / 1000;
-        const remaining = Math.max(0, raceDuration - elapsed);
-        const timeEl = document.getElementById('timeRemaining');
-        if (timeEl) timeEl.textContent = `⏱️ ${Math.ceil(remaining)}s`;
-
-        // Update game logic
-        updateHorses();
-        // updateObstacles(); // Vô hiệu hóa obstacles
-        // tryScheduleObstacle(); // Vô hiệu hóa obstacles
-        scheduleOvertakeIfNeeded();
-        checkWinner();
-
-        // Update camera offset to keep horses on left side of screen
-        const aliveHorses = horses.filter(h => !eliminatedHorses.includes(h.name));
-        if (aliveHorses.length > 0) {
-          // Calculate average position of all alive horses
-          const avgPosition = aliveHorses.reduce((sum, h) => sum + h.position, 0) / aliveHorses.length;
-          // Camera follows the pack to keep them at 20% of screen (left-center for better view)
-          const targetCameraOffset = avgPosition - canvas.width * 0.2;
-          // Smooth camera movement
-          cameraOffset += (targetCameraOffset - cameraOffset) * 0.15;
-        }
-
-        // Draw obstacles - DISABLED (hàng rào đã bị xóa)
-        // obstacles.forEach(ob => {
-        //   if (!ob.used) drawObstacle(ob);
-        // });
-      }
-
-      // Draw horses sorted by position (back to front for depth effect)
-      // Cache sorting to improve performance - interval based on player count
-      const sortInterval = horses.length > 50 ? 30 : (horses.length > 20 ? 20 : 15);
-      if (frameCount - lastSortFrame > sortInterval || lastSortFrame === -1 || sortedHorsesCache.length === 0) {
-        sortedHorsesCache = [...horses].sort((a, b) => a.position - b.position);
-        lastSortFrame = frameCount;
-      }
-      
-      // In cinematic mode, only draw winner and closest horses for performance
-      if (mode === MODE.WIN_CINEMATIC) {
-        // Find winner and 2-3 closest horses
-        const winnerHorse = sortedHorsesCache.find(h => h.isWinner);
-        const closestHorses = sortedHorsesCache
-          .filter(h => !h.isWinner && !eliminatedHorses.includes(h.name))
-          .sort((a, b) => Math.abs(b.position - winnerHorse.position) - Math.abs(a.position - winnerHorse.position))
-          .slice(0, Math.min(3, totalPlayers - 1)); // Max 3 background horses
-        
-        // Draw background horses first (faded)
-        closestHorses.forEach((horse, idx) => {
-          ctx.globalAlpha = 0.3; // Make them very faded
-          drawHorse(horse, idx);
-          ctx.globalAlpha = 1.0;
-        });
-        
-        // Draw winner on top (full opacity)
-        if (winnerHorse) {
-          drawHorse(winnerHorse, sortedHorsesCache.indexOf(winnerHorse));
-        }
-      } else {
-        // Normal mode: draw all horses first, then crisp anti-overlap name labels + Top 8 board!
-        sortedHorsesCache.forEach((horse, idx) => drawHorse(horse, idx, true));
-        drawHorseLabelsAndLeaderboard(sortedHorsesCache);
-      }
-
-      // Draw confetti
-      if (confettiParticles.length > 0) {
-        drawConfetti();
-      }
-    }
-
-    // ===== Reset / Start =====
-    function resetRace() {
-      winner = null;
-      eliminatedHorses = [];
-      horses = [];
-      obstacles = [];
-      confettiParticles.length = 0;
-      frameCount = 0;
-      cameraOffset = -100; // Negative offset to show horses at race start
-      sortedHorsesCache = [];
-      lastSortFrame = -1;
-
-      winCine = { active: false, horse: null, phase: 'SPRINT', startAt: 0, finishAt: 0 };
-
-      nextObstacleAt = Date.now() + 2500;
-      obstacleInProgress = false;
-      nextOvertakeAt = Date.now() + 1500; // Start boost events earlier
-    }
-
-    function startRace() {
-      resetRace();
-
-      totalPlayers = players.length;
-      createClouds();
-      createTrees();
-      createHorses();
-      createObstacles();
-
-      raceStartTime = Date.now();
-      mode = MODE.RACING;
-
-      raceInfo.style.display = 'block';
-
-      // Start background music
-      playRandomMusic();
-    }
-
-    // ===== Utility Functions =====
-    // Fisher-Yates shuffle algorithm
-    function shuffleArray(array) {
-      const arr = [...array]; // Create a copy
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      return arr;
-    }
-
-    // ===== Event Listeners =====
-    playerInput.addEventListener('input', () => {
-      const text = playerInput.value.trim();
-      players = text ? text.split('\n').map(s => s.trim()).filter(Boolean) : [];
-      startBtn.disabled = players.length < 2;
-    });
-
-    // Random button - shuffle player list
-    randomBtn.addEventListener('click', () => {
-      const text = playerInput.value.trim();
-      if (!text) {
-        alert('Vui lòng nhập danh sách người chơi trước!');
-        return;
-      }
-
-      const playerList = text.split('\n').map(s => s.trim()).filter(Boolean);
-      if (playerList.length < 2) {
-        alert('Cần ít nhất 2 người chơi để random!');
-        return;
-      }
-
-      // Shuffle the list
-      const shuffled = shuffleArray(playerList);
-      playerInput.value = shuffled.join('\n');
-
-      // Update players array
-      players = shuffled;
-
-      // Visual feedback
-      randomBtn.textContent = '✨ Đã Random!';
-      setTimeout(() => {
-        randomBtn.textContent = '🔀 Random Danh Sách';
-      }, 1000);
-    });
-
-    startBtn.addEventListener('click', () => {
-      const text = playerInput.value.trim();
-      if (!text) return alert('Vui lòng nhập danh sách người chơi!');
-      players = text.split('\n').map(s => s.trim()).filter(Boolean);
-      if (players.length < 2) return alert('Cần ít nhất 2 người chơi!');
-
-      raceDuration = Math.max(1, parseInt(raceDurationInput.value, 10) || 30);
-
-      setupPanel.classList.add('hidden');
-      const timeEl = document.getElementById('timeRemaining');
-      if (timeEl) timeEl.textContent = `⏱️ ${raceDuration}s`;
-
-      startRace();
-    });
-
-    restartBtn.addEventListener('click', () => location.reload());
-
-    // ===== Initialize =====
-    if (window.YEP) {
-      YEP.bindSetupTextarea('#playerInput');
-      YEP.mountStageHud({ position: 'bottom-left' });
-    }
-    createClouds();
-    createTrees();
-    gameLoop();
-  </script>
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
 </body>
 </html>

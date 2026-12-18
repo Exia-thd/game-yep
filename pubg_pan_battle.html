@@ -1760,10 +1760,20 @@ Ngô Thị Kim</textarea>
                 winnerLight.position.y += 5;
                 scene.add(winnerLight);
                 if (yepConfetti) yepConfetti.burst(winnerObj.position, 240, 18);
-                if (window.YEP) YEP.recordWinners(winnerObj.userData.name, 'PUBG Pan Battle 3D');
             }
             setTimeout(() => {
-                document.getElementById('winnerPanel').style.display = 'block';
+                if (window.YEP && winnerObj) {
+                    YEP.showResultModal({
+                        title: '🍳 WINNER WINNER CHICKEN DINNER!',
+                        game: 'PUBG Pan Battle 3D',
+                        names: [winnerObj.userData.name],
+                        textarea: '#nameInput',
+                        replayLabel: '🔄 Chơi vòng mới',
+                        onReplay: () => location.reload(),
+                    });
+                } else {
+                    document.getElementById('winnerPanel').style.display = 'block';
+                }
             }, 1100);
         }
 

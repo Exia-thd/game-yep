@@ -881,8 +881,19 @@ function showFinalReport(){
   stopMusic();
   playVictoryMusic();
   if(yepConfetti)yepConfetti.burst({x:0,y:10,z:0},200,18);
-  if(window.YEP&&Array.isArray(caughtDrunks)&&caughtDrunks.length){
-    YEP.recordWinners(caughtDrunks.map(item=>item.name),'Check Var Say Xỉn 3D');
+  const caughtNames = Array.isArray(caughtDrunks) ? caughtDrunks.map(item=>item.name).filter(Boolean) : [];
+  if(window.YEP&&caughtNames.length){
+    document.getElementById("popupOverlay").style.display="none";
+    YEP.showResultModal({
+      title:`🍻 CHECK VAR SAY XỈN · ${caughtNames.length} NGƯỜI BỊ LOẠI`,
+      game:'Check Var Say Xỉn 3D',
+      names:caughtNames,
+      isElimination:true,
+      textarea:'#players',
+      replayLabel:'🔄 Party mới',
+      onReplay:resetGame,
+    });
+    return;
   }
   
   const popup=document.getElementById("popupOverlay");

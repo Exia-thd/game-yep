@@ -871,8 +871,19 @@ function showFinalReport(){
   stopMusic();
   playVictoryMusic();
   if(yepConfetti)yepConfetti.burst({x:0,y:10,z:0},200,18);
-  if(window.YEP&&Array.isArray(caughtViolations)&&caughtViolations.length){
-    YEP.recordWinners(caughtViolations.map(item=>item.name),'IT Security Patrol 3D');
+  const caughtNames = Array.isArray(caughtViolations) ? caughtViolations.map(item=>item.name).filter(Boolean) : [];
+  if(window.YEP&&caughtNames.length){
+    document.getElementById("popupOverlay").style.display="none";
+    YEP.showResultModal({
+      title:`🛡️ IT SECURITY PATROL · ${caughtNames.length} VI PHẠM BỊ LOẠI`,
+      game:'IT Security Patrol 3D',
+      names:caughtNames,
+      isElimination:true,
+      textarea:'#players',
+      replayLabel:'🔄 Chơi lại',
+      onReplay:resetGame,
+    });
+    return;
   }
   
   const popup=document.getElementById("popupOverlay");

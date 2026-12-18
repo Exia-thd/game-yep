@@ -365,10 +365,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: winner.mesh.position.x, y: 12, z: winner.mesh.position.z - 6 }, 240, 22);
-    YEP.recordWinners(winner.name, 'Đua Vịt Vàng 3D');
     topBanner.textContent = `🏆 VÔ ĐỊCH: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1650);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '🏆 QUÁN QUÂN ĐUA VỊT 3D',
+        game: 'Đua Vịt Vàng 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🦆 Đua vòng tiếp theo',
+        onReplay: startRace,
+      });
+    }, 1650);
   }
 
   startBtn.addEventListener('click', startRace);

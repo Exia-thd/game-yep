@@ -376,10 +376,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: winner.x, y: 12, z: winner.z }, 240, 22);
-    YEP.recordWinners(winner.name, 'Đảo Thiên Thạch 3D');
     topBanner.textContent = `👑 NGƯỜI SỐNG SÓT CUỐI CÙNG: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1350);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '☄️ VÔ ĐỊCH ĐẢO THIÊN THẠCH 3D',
+        game: 'Đảo Thiên Thạch 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '☄️ Đấu vòng tiếp theo',
+        onReplay: startBattle,
+      });
+    }, 1350);
   }
 
   startBtn.addEventListener('click', startBattle);

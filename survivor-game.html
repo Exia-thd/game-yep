@@ -1641,10 +1641,20 @@ Ngô Thị Kim</textarea>
                 winnerLight.position.y += 5;
                 scene.add(winnerLight);
                 if (yepConfetti) yepConfetti.burst(winnerObj.position, 240, 18);
-                if (window.YEP) YEP.recordWinners(winnerObj.userData.name, 'AI Survivor – Robot Chase');
             }
             setTimeout(() => {
-                document.getElementById('winnerPanel').style.display = 'block';
+                if (window.YEP && winnerObj) {
+                    YEP.showResultModal({
+                        title: '🤖 CHIẾN THẮNG AI SURVIVOR 3D',
+                        game: 'AI Survivor – Robot Chase',
+                        names: [winnerObj.userData.name],
+                        textarea: '#nameInput',
+                        replayLabel: '🔄 Chơi vòng mới',
+                        onReplay: () => location.reload(),
+                    });
+                } else {
+                    document.getElementById('winnerPanel').style.display = 'block';
+                }
             }, 1100);
         }
 

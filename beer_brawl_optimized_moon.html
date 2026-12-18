@@ -1498,10 +1498,20 @@ Ngô Thị Kim</textarea>
         scene.add(winnerLight);
         playToastAnimation(winnerObj);
         if (yepConfetti) yepConfetti.burst(winnerObj.position, 240, 16);
-        if (window.YEP) YEP.recordWinners(winnerObj.userData.name, 'Beer Brawl Royale 3D');
       }
       setTimeout(() => {
-        document.getElementById("winnerPanel").style.display = "block";
+        if (window.YEP && winnerObj) {
+          YEP.showResultModal({
+            title: '🍺 VUA TỬU LƯỢNG 3D',
+            game: 'Beer Brawl Royale 3D',
+            names: [winnerObj.userData.name],
+            textarea: '#nameInput',
+            replayLabel: '🔄 Chơi vòng mới',
+            onReplay: () => location.reload(),
+          });
+        } else {
+          document.getElementById("winnerPanel").style.display = "block";
+        }
       }, 1100);
     }
 

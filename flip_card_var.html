@@ -1314,8 +1314,20 @@ function showFinalReport(){
   popupDiv.classList.add('large');
   
   createConfetti();
-  if(window.YEP&&Array.isArray(winners)&&winners.length){
-    YEP.recordWinners(winners.map(w=>typeof w==='string'?w:(w.name||'')).filter(Boolean),'Lật Thẻ Var 3D');
+  const winNames = Array.isArray(winners)
+    ? winners.map(w=>typeof w==='string'?w:(w.name||'')).filter(Boolean)
+    : [];
+  if(window.YEP&&winNames.length){
+    popup.style.display="none";
+    YEP.showResultModal({
+      title:`🎴 KẾT QUẢ LẬT THẺ VAR 3D (${winNames.length} NGƯỜI)`,
+      game:'Lật Thẻ Var 3D',
+      names:winNames,
+      textarea:'#players',
+      replayLabel:'🔄 Quay số lại',
+      onReplay:resetGame,
+    });
+    return;
   }
   
   let reportHTML=`

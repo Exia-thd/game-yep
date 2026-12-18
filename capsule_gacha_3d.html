@@ -478,22 +478,25 @@
     drawBtn.disabled = false;
     playerInput.disabled = false;
     const prize = (document.getElementById('prizeName').value || '').trim();
-    YEP.recordWinners(pendingWinners, 'Gacha Quả Cầu 3D', prize);
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 5.5, z: 3 }, 220, 10);
 
-    revealTitle.textContent = prize ? `🏆 ${prize.toUpperCase()} 🏆` : '🏆 KẾT QUẢ BỐC THĂM GACHA 3D 🏆';
-    capsuleGrid.innerHTML = pendingWinners
-      .map((name, idx) => `
-        <div class="capsule-card" style="animation-delay:${idx * 0.09}s">
-          <small>Quả cầu #${idx + 1}</small>
-          <strong>${name}</strong>
-        </div>`)
-      .join('');
-    stageStatus.textContent = `🏆 Đã rút xong ${pendingWinners.length} người may mắn!`;
+    const picked = pendingWinners.slice();
+    stageStatus.textContent = `🏆 Đã rút xong ${picked.length} người may mắn!`;
     setTimeout(() => {
       heroCap.visible = false;
-      revealOverlay.classList.add('open');
+      YEP.showResultModal({
+        title: prize ? `🏆 ${prize.toUpperCase()}` : '🏆 KẾT QUẢ BỐC THĂM GACHA 3D',
+        game: 'Gacha Quả Cầu 3D',
+        prize,
+        names: picked,
+        textarea: playerInput,
+        onSyncRoster: (active) => {
+          stageStatus.textContent = `🎁 Còn ${active.length} quả cầu · Sẵn sàng lượt tiếp theo!`;
+        },
+        replayLabel: '🎁 Quay quả cầu tiếp theo',
+        onReplay: startDraw,
+      });
     }, 650);
   }
 

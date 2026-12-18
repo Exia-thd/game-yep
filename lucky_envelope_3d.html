@@ -293,11 +293,21 @@
     const prize = (document.getElementById('prizeLabel').value || 'Lì Xì Hoàng Kim').trim();
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 6, z: 8 }, 300, 24);
-    YEP.recordWinners(currentWinners, 'Mưa Lì Xì Hoàng Kim 3D', prize);
     topBanner.textContent = `🎉 KHAI LỘC: ${currentWinners.join(', ')}`;
     winTitle.textContent = `🧧 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    setTimeout(() => winModal.classList.add('open'), 950);
+    const picked = currentWinners.slice();
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🧧 ${prize.toUpperCase()} · ${picked.length} NGƯỜI TRÚNG`,
+        game: 'Mưa Lì Xì Hoàng Kim 3D',
+        prize,
+        names: picked,
+        textarea: playerInput,
+        replayLabel: '🧧 Khai lộc vòng tiếp theo',
+        onReplay: startDraw,
+      });
+    }, 950);
   }
 
   startBtn.addEventListener('click', startDraw);

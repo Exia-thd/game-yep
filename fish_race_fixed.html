@@ -972,8 +972,19 @@ Lê Văn C"></textarea>
       `).join('');
 
       playerList.querySelectorAll('.remove-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
           const idx = parseInt(e.currentTarget.getAttribute('data-idx'), 10);
+          const targetName = players[idx];
+          if (window.YEP && targetName) {
+            const ok = await YEP.confirm({
+              title: '🗑️ Xóa người chơi khỏi danh sách đua?',
+              message: `Xóa "${targetName}" khỏi lượt đua cá này?`,
+              confirmText: 'Xóa khỏi lượt này',
+              cancelText: 'Hủy',
+              danger: true,
+            });
+            if (ok !== true) return;
+          }
           players.splice(idx, 1);
           playerInput.value = players.join('\n');
           updatePlayerList();
@@ -1168,11 +1179,25 @@ Lê Văn C"></textarea>
       playVictoryMusic();
 
       winnerNameEl.textContent = winner;
-      winnerPanel.classList.remove('hidden');
-      setTimeout(() => winnerPanel.classList.add('show'), 100);
-      if (window.YEP && winner) YEP.recordWinners(winner, 'Đua Cá Bắt Quà 3D');
-
       createConfetti();
+      if (window.YEP && winner) {
+        YEP.showResultModal({
+          title: '🐟 VÔ ĐỊCH ĐUA CÁ BẮT QUÀ 3D',
+          game: 'Đua Cá Bắt Quà 3D',
+          names: [winner],
+          textarea: playerInput,
+          onSyncRoster: () => {
+            players = YEP.parseNameLines(playerInput.value);
+            updatePlayerList();
+            startBtn.disabled = players.length < 2;
+          },
+          replayLabel: '🐟 Đua vòng tiếp theo',
+          onReplay: resetRace,
+        });
+      } else {
+        winnerPanel.classList.remove('hidden');
+        setTimeout(() => winnerPanel.classList.add('show'), 100);
+      }
     }
 
     // ===== Instanced Confetti & Crisp 2D Canvas Name Tags =====

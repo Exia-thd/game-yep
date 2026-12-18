@@ -343,10 +343,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: winner.x, y: 11, z: winner.z }, 240, 22);
-    YEP.recordWinners(winner.name, 'Xe Đụng Sumo Royale 3D');
     topBanner.textContent = `🏆 VÔ ĐỊCH VÕ ĐÀI SUMO: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1350);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '🚗 VÔ ĐỊCH VÕ ĐÀI SUMO 3D',
+        game: 'Xe Đụng Sumo Royale 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🚗 Đấu vòng tiếp theo',
+        onReplay: startBattle,
+      });
+    }, 1350);
   }
 
   startBtn.addEventListener('click', startBattle);

@@ -793,15 +793,23 @@ function showWinner(){
     winnerText+=`${medal} ${index+1}. ${performer.name} - ${performer.p.toFixed(1)}%\n`;
   });
   
-  document.getElementById("winner").innerText=winnerText;
-  document.getElementById("winner").style.display="block";
   if(yepConfetti)yepConfetti.burst({x:0,y:10,z:0},200,18);
   if(window.YEP&&topPerformers.length){
-    YEP.recordWinners(topPerformers.map(p=>p.name),'Star Performer – Office 3D');
+    document.getElementById("winner").style.display="none";
+    document.getElementById("ui").style.display="block";
+    YEP.showResultModal({
+      title:`⭐ TMA STAR PERFORMERS (${topPerformers.length} NGƯỜI)`,
+      game:'Star Performer – Office 3D',
+      names:topPerformers.map(p=>p.name),
+      textarea:'#players',
+      replayLabel:'🔄 Chơi vòng mới',
+      onReplay:()=>{ document.getElementById("winner").style.display="none"; document.getElementById("ui").style.display="block"; },
+    });
+  } else {
+    document.getElementById("winner").innerText=winnerText;
+    document.getElementById("winner").style.display="block";
+    document.getElementById("ui").style.display="block";
   }
-  
-  // Show UI panel again for replay
-  document.getElementById("ui").style.display="block";
 }
 
 /* ================= RENDER ================= */

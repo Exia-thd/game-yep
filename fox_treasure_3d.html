@@ -342,10 +342,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 12, z: -TRACK_LEN }, 260, 24);
-    YEP.recordWinners(winner.name, 'Cáo Rừng Săn Rương Báu 3D');
     topBanner.textContent = `💰 CHỦ NHÂN RƯƠNG BÁU: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1700);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '💰 CHỦ NHÂN RƯƠNG BÁU 3D',
+        game: 'Cáo Rừng Săn Rương Báu 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🦊 Săn vòng tiếp theo',
+        onReplay: startRace,
+      });
+    }, 1700);
   }
 
   startBtn.addEventListener('click', startRace);

@@ -313,11 +313,21 @@
     const names = targets.map((t) => t.name);
     YEP.playSfx('win');
     confetti.burst({ x: ufo.position.x, y: 14, z: ufo.position.z }, 260, 24);
-    YEP.recordWinners(names, 'Đĩa Bay UFO Bắt Người 3D', prize);
     topBanner.textContent = `🛸 UFO đã chọn: ${names.join(', ')}!`;
     winTitle.textContent = `🛸 ${prize.toUpperCase()} · ${names.length} NGƯỜI ĐƯỢC CHỌN`;
     winGrid.innerHTML = names.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    setTimeout(() => winModal.classList.add('open'), 850);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🛸 ${prize.toUpperCase()} · ${names.length} NGƯỜI BỊ HÚT`,
+        game: 'Đĩa Bay UFO Bắt Người 3D',
+        prize,
+        names,
+        isElimination: true,
+        textarea: playerInput,
+        replayLabel: '🛸 Hút vòng tiếp theo',
+        onReplay: startAbduction,
+      });
+    }, 850);
   }
 
   startBtn.addEventListener('click', startAbduction);

@@ -553,15 +553,33 @@
     spawnConfetti();
 
     sessionWinners.unshift(winner);
-    YEP.recordWinners(winner, 'Vòng Quay Gala Neon');
     renderSessionWinners();
 
-    winModalName.textContent = winner;
-    winModalSub.textContent =
-      remainingMulti > 0
-        ? `NGƯỜI TRÚNG THƯỞNG (CÒN ${remainingMulti} LƯỢT QUAY)`
-        : 'CHÚC MỪNG NGƯỜI CHIẾN THẮNG';
-    setTimeout(() => winModal.classList.add('open'), 900);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title:
+          remainingMulti > 0
+            ? `🎡 NGƯỜI TRÚNG THƯỞNG (CÒN ${remainingMulti} LƯỢT)`
+            : '🎡 CHÚC MỪNG NGƯỜI TRÚNG VÒNG QUAY',
+        game: 'Vòng Quay Gala Neon',
+        names: [winner],
+        textarea: playerInput,
+        onSyncRoster: () => syncPlayers(),
+        replayLabel: remainingMulti > 0 ? `🎡 Quay lượt tiếp theo (còn ${remainingMulti})` : '🎡 Quay vòng tiếp theo',
+        onReplay: () => {
+          if (remainingMulti > 0 && players.length >= 2) {
+            remainingMulti--;
+            setTimeout(startSingleSpin, 320);
+          } else {
+            remainingMulti = 0;
+            startSingleSpin();
+          }
+        },
+        onClose: () => {
+          remainingMulti = 0;
+        },
+      });
+    }, 900);
   }
 
   function renderSessionWinners() {

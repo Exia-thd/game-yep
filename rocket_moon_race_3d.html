@@ -336,10 +336,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: 0, y: 18, z: -TRACK_LEN }, 280, 28);
-    YEP.recordWinners(winner.name, 'Đua Tên Lửa Lên Mặt Trăng 3D');
     topBanner.textContent = `🌕 CHINH PHỤC MẶT TRĂNG: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1650);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '🚀 CHINH PHỤC MẶT TRĂNG 3D',
+        game: 'Đua Tên Lửa Lên Mặt Trăng 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🚀 Phóng vòng tiếp theo',
+        onReplay: startRace,
+      });
+    }, 1650);
   }
 
   startBtn.addEventListener('click', startRace);

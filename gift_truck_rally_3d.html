@@ -336,10 +336,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: winner.mesh.position.x, y: 12, z: -TRACK_LEN }, 260, 24);
-    YEP.recordWinners(winner.name, 'Đua Xe Giao Quà Neon 3D');
     topBanner.textContent = `🏆 VỀ ĐÍCH ĐẦU TIÊN: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1650);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '🚚 VÔ ĐỊCH GIAO QUÀ NEON 3D',
+        game: 'Đua Xe Giao Quà Neon 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🚚 Đua vòng tiếp theo',
+        onReplay: startRace,
+      });
+    }, 1650);
   }
 
   startBtn.addEventListener('click', startRace);

@@ -389,10 +389,18 @@
     startBtn.disabled = false;
     YEP.playSfx('win');
     confetti.burst({ x: winner.x, y: 11, z: winner.z }, 240, 22);
-    YEP.recordWinners(winner.name, 'Sàn Dung Nham Sụp Đổ 3D');
     topBanner.textContent = `👑 NGƯỜI SỐNG SÓT CUỐI CÙNG: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 1350);
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: '🌋 VÔ ĐỊCH SÀN DUNG NHAM 3D',
+        game: 'Sàn Dung Nham Sụp Đổ 3D',
+        names: [winner.name],
+        textarea: playerInput,
+        replayLabel: '🌋 Đấu vòng tiếp theo',
+        onReplay: startBattle,
+      });
+    }, 1350);
   }
 
   startBtn.addEventListener('click', startBattle);

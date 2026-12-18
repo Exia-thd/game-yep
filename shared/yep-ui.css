@@ -283,3 +283,481 @@
   .yep-hud { padding: 6px 8px; gap: 6px; max-width: calc(100vw - 20px); overflow-x: auto; }
   .yep-hud-btn { padding: 7px 11px !important; font-size: 12.5px !important; }
 }
+
+/* ==========================================================================
+   Unified Minimalist Dark Obsidian Confirm Dialog & End-Game Result Modal
+   ========================================================================== */
+.yep-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 6, 14, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  color: #f8fafc;
+  animation: yepFadeIn 0.18s ease-out;
+}
+
+.yep-overlay.yep-confirm-layer {
+  z-index: 100030;
+  background: rgba(2, 4, 10, 0.84);
+}
+
+@keyframes yepFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.yep-modal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: #0d1220;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  animation: yepPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  text-align: left;
+}
+
+.yep-modal.yep-confirm-modal {
+  max-width: 490px;
+}
+
+@keyframes yepPopIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.yep-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.yep-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.yep-modal-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.yep-icon-close {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #cbd5e1 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+}
+
+.yep-icon-close:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+}
+
+.yep-modal-body {
+  padding: 14px 20px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.yep-winner-hero {
+  text-align: center;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.yep-winner-hero.elim {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+.yep-winner-hero-kicker {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #fde68a;
+  margin-bottom: 6px;
+}
+
+.yep-winner-hero.elim .yep-winner-hero-kicker {
+  color: #fca5a5;
+}
+
+.yep-winner-hero-single {
+  font-size: clamp(1.55rem, 3.6vw, 2.25rem);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.yep-winner-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.yep-winner-pill {
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* Mode selector: Remove vs Keep */
+.yep-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.yep-mode-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #cbd5e1 !important;
+  font-family: inherit !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background 0.15s, border-color 0.15s !important;
+  box-shadow: none !important;
+}
+
+.yep-mode-card:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.yep-mode-card strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.yep-mode-card span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(203, 213, 225, 0.68);
+  line-height: 1.4;
+}
+
+.yep-mode-card.active-remove {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.65) !important;
+}
+
+.yep-mode-card.active-remove strong {
+  color: #fecaca;
+}
+
+.yep-mode-card.active-keep {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.65) !important;
+}
+
+.yep-mode-card.active-keep strong {
+  color: #a7f3d0;
+}
+
+/* Review checklist */
+.yep-review-box {
+  border-radius: 12px;
+  background: rgba(6, 9, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.yep-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.yep-review-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.yep-mini-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 4px 10px !important;
+  border-radius: 7px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #e2e8f0 !important;
+  font-family: inherit !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+
+.yep-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+.yep-review-list {
+  max-height: 168px;
+  overflow-y: auto;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.yep-review-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.14s;
+  user-select: none;
+}
+
+.yep-review-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.yep-review-row input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  accent-color: #ef4444;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.yep-review-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  word-break: break-word;
+}
+
+.yep-review-tag {
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.yep-review-tag.del {
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.yep-review-tag.keep {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+
+.yep-review-foot {
+  padding: 8px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(203, 213, 225, 0.78);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.yep-callout {
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.yep-callout.warn {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+}
+
+.yep-callout.ok {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #a7f3d0;
+}
+
+.yep-callout.danger {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+.yep-confirm-msg {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.9);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.yep-confirm-items {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 9, 18, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.yep-confirm-item {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.yep-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.yep-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 11px 20px !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f8fafc !important;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  transition: background 0.15s, border-color 0.15s, transform 0.14s !important;
+  box-shadow: none !important;
+}
+
+.yep-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  transform: translateY(-1px);
+}
+
+.yep-btn.primary {
+  background: #f8fafc !important;
+  border-color: transparent !important;
+  color: #090c14 !important;
+}
+
+.yep-btn.primary:hover {
+  background: #fde68a !important;
+}
+
+.yep-btn.danger {
+  background: #ef4444 !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+.yep-btn.danger:hover {
+  background: #dc2626 !important;
+}
+
+.yep-btn.emerald {
+  background: #10b981 !important;
+  border-color: transparent !important;
+  color: #052e16 !important;
+}
+
+.yep-btn.emerald:hover {
+  background: #34d399 !important;
+}
+
+.yep-btn.push-left {
+  margin-right: auto !important;
+}
+
+@media (max-width: 560px) {
+  .yep-mode-grid { grid-template-columns: 1fr; }
+  .yep-modal-foot { justify-content: stretch; }
+  .yep-modal-foot .yep-btn { flex: 1; }
+}

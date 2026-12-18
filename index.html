@@ -1408,14 +1408,14 @@
     {
       id: 'horse_race',
       href: 'horse_race.html',
-      title: 'Đua Ngựa Bắt Cúp',
-      desc: 'Trường đua 2.5D nâng cấp sân vận động, bụi vó ngựa & hiệu ứng bứt tốc — chọn ra nhà vô địch chạm cúp vàng!',
+      title: 'Đua Ngựa Bắt Cúp 3D',
+      desc: 'Trường đua Derby 3D với model ngựa phi thật, góc nhìn ngang truyền hình, bụi vó & Cúp Vàng trao tận nơi!',
       group: 'yep',
       category: 'racing',
-      badge: 'Đua Tốc Độ',
+      badge: 'Đua 3D',
       statusTag: 'upgraded',
       statusLabel: '⚡ Nâng cấp',
-      engine: 'HiDPI 2D',
+      engine: '3D WebGL',
       crowd: '👥 2 – 500+ người',
       c1: '#fb923c',
       c2: '#fde047',
@@ -1894,8 +1894,23 @@
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const names = YEP.parseNameLines(String(reader.result || ''));
+      e.target.value = '';
+      if (!names.length) {
+        YEP.toast('⚠️ File không có tên hợp lệ nào');
+        return;
+      }
+      const stNow = YEP.loadState();
+      if (stNow.nameList.length > 0) {
+        const ok = await YEP.confirm({
+          title: '📂 Nhập danh sách từ file?',
+          message: `Thao tác này sẽ thay thế danh sách hiện tại (${stNow.nameList.length} người) bằng ${names.length} người từ file "${file.name}".`,
+          confirmText: `📂 Nhập ${names.length} người`,
+          cancelText: 'Hủy',
+        });
+        if (ok !== true) return;
+      }
       YEP.updateState((st) => {
         st.rosterMode = 'list';
         st.nameList = names;
@@ -1906,7 +1921,19 @@
     reader.readAsText(file, 'UTF-8');
   });
 
-  document.getElementById('fillSampleNames').addEventListener('click', () => {
+  document.getElementById('fillSampleNames').addEventListener('click', async () => {
+    const stNow = YEP.loadState();
+    if (stNow.nameList.length > 0) {
+      const ok = await YEP.confirm({
+        title: '✨ Ghi đè bằng 24 tên mẫu?',
+        message: `Danh sách hiện tại đang có ${stNow.nameList.length} người. Bạn có chắc muốn thay thế toàn bộ bằng 24 tên mẫu không?`,
+        warning: 'Danh sách tên cũ sẽ bị ghi đè.',
+        confirmText: '✨ Thay bằng 24 tên mẫu',
+        cancelText: 'Giữ danh sách cũ',
+        danger: true,
+      });
+      if (ok !== true) return;
+    }
     const sample = [
       'Nguyễn Minh Anh', 'Trần Quốc Bảo', 'Lê Thị Ngọc Châu', 'Phạm Gia Huy',
       'Hoàng Khánh Linh', 'Vũ Đức Mạnh', 'Đặng Phương Nhi', 'Bùi Tuấn Kiệt',
@@ -1923,11 +1950,25 @@
     YEP.toast('✨ Đã tạo 24 tên mẫu');
   });
 
-  document.getElementById('clearNamesBtn').addEventListener('click', () => {
+  document.getElementById('clearNamesBtn').addEventListener('click', async () => {
+    const stNow = YEP.loadState();
+    const curCount = YEP.parseNameLines(cfgNameList.value).length || stNow.nameList.length;
+    if (curCount > 0) {
+      const ok = await YEP.confirm({
+        title: '🗑️ Xóa trắng danh sách tổng?',
+        message: `Bạn có chắc muốn xóa sạch toàn bộ ${curCount} người khỏi danh sách tên tổng không?`,
+        warning: 'Thao tác này không thể tự động khôi phục nếu bạn chưa sao lưu file danh sách.',
+        confirmText: `🗑️ Xóa trắng (${curCount} người)`,
+        cancelText: 'Hủy',
+        danger: true,
+      });
+      if (ok !== true) return;
+    }
     YEP.updateState((st) => { st.rosterMode = 'list'; st.nameList = []; });
     cfgNameList.value = '';
     syncUiFromState();
     cfgNameList.focus();
+    YEP.toast('🗑️ Đã xóa trắng danh sách tên');
   });
 
   autoExcludeChk.addEventListener('change', () => {
@@ -2016,22 +2057,39 @@
       .map((w, i) => {
         const dt = new Date(w.timestamp);
         const timeStr = isNaN(dt.getTime()) ? '' : dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const wasExcluded = w.excluded !== false;
+        const badge = wasExcluded
+          ? '<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:rgba(239,68,68,0.18);border:1px solid rgba(248,113,113,0.45);color:#fca5a5;font-size:10.5px;font-weight:800;">🗑️ Đã loại</span>'
+          : '<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);color:#6ee7b7;font-size:10.5px;font-weight:800;">✅ Giữ danh sách</span>';
         return `<div class="winner-item">
           <div>
-            <strong>#${st.winners.length - i} · ${w.name}</strong>
+            <strong>#${st.winners.length - i} · ${w.name}</strong>${badge}
             <small>${w.game}${w.prize ? ' · ' + w.prize : ''}${timeStr ? ' · ' + timeStr : ''}</small>
           </div>
-          <button type="button" class="chip-btn" data-remove-winner="${i}">Hoàn tác</button>
+          <button type="button" class="chip-btn" data-remove-winner="${i}">↩️ Hoàn tác</button>
         </div>`;
       })
       .join('');
 
     winnersListBody.querySelectorAll('[data-remove-winner]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const idx = Number(btn.dataset.removeWinner);
-        YEP.updateState((s) => { s.winners.splice(idx, 1); });
+        const cur = YEP.loadState().winners[idx];
+        if (!cur) return;
+        const wasExcluded = cur.excluded !== false;
+        const ok = await YEP.confirm({
+          title: '↩️ Hoàn tác kết quả này?',
+          message: wasExcluded
+            ? `Xóa "${cur.name}" khỏi lịch sử và khôi phục trở lại danh sách tổng?`
+            : `Xóa bản ghi của "${cur.name}" khỏi lịch sử trúng thưởng?`,
+          confirmText: wasExcluded ? '↩️ Hoàn tác & Khôi phục' : 'Xóa khỏi lịch sử',
+          cancelText: 'Hủy',
+        });
+        if (ok !== true) return;
+        YEP.restorePlayer(cur.name, idx);
         renderWinnersModal();
         syncUiFromState();
+        YEP.toast(wasExcluded ? `↩️ Đã khôi phục ${cur.name} vào danh sách tổng` : `🗑️ Đã xóa khỏi lịch sử`);
       });
     });
   }
@@ -2065,12 +2123,27 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  document.getElementById('clearWinnersBtn').addEventListener('click', () => {
-    if (!confirm('Xóa toàn bộ lịch sử trúng thưởng?')) return;
-    YEP.updateState((st) => { st.winners = []; });
+  document.getElementById('clearWinnersBtn').addEventListener('click', async () => {
+    const stNow = YEP.loadState();
+    if (!stNow.winners.length) return;
+    const excludedCount = stNow.winners.filter((w) => w.excluded !== false).length;
+    const choice = await YEP.confirm({
+      title: '🗑️ Xóa toàn bộ lịch sử trúng thưởng?',
+      message: `Hiện có ${stNow.winners.length} bản ghi lịch sử${excludedCount > 0 ? ` (trong đó ${excludedCount} người đã bị loại khỏi danh sách tổng)` : ''}. Bạn muốn xử lý thế nào?`,
+      confirmText: excludedCount > 0 ? '↩️ Xóa lịch sử & Khôi phục tất cả' : '🗑️ Xóa toàn bộ lịch sử',
+      extraBtn: excludedCount > 0 ? { text: 'Chỉ xóa lịch sử', value: 'only' } : null,
+      cancelText: 'Hủy',
+      danger: true,
+    });
+    if (!choice) return;
+    YEP.clearWinners({ restoreExcluded: choice === true && excludedCount > 0 });
     renderWinnersModal();
     syncUiFromState();
-    YEP.toast('🗑️ Đã làm mới lịch sử trúng thưởng');
+    YEP.toast(
+      choice === true && excludedCount > 0
+        ? '↩️ Đã xóa lịch sử & khôi phục toàn bộ người đã loại'
+        : '🗑️ Đã làm mới lịch sử trúng thưởng'
+    );
   });
 
   syncUiFromState();
