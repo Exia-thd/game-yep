@@ -391,27 +391,35 @@
     startBtn.disabled = true;
     playerInput.disabled = true;
 
-    // Shuffle and cap simultaneous balls to 150 for crisp visuals
+    // Shuffle and drop up to 300 balls in smooth staggered waves so ALL 300 players participate!
     const shuffled = all.slice();
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    const active = shuffled.slice(0, 150);
-    const ballR = active.length > 70 ? 9.5 : active.length > 30 ? 12 : 14.5;
+    const active = shuffled.slice(0, 600);
+    const ballR = active.length > 150 ? 8.5 : active.length > 70 ? 9.5 : active.length > 30 ? 12 : 14.5;
 
+    function makeBallShortLabel(fullName) {
+      const clean = String(fullName || '').trim();
+      const parts = clean.split(/\s+/).filter(Boolean);
+      const token = parts.length > 1 ? parts[parts.length - 1] : clean;
+      return token.length > 6 ? token.slice(0, 5) + '…' : token;
+    }
+
+    const delayStep = active.length > 120 ? 0.018 : 0.035;
     active.forEach((name, idx) => {
-      const shortLabel = name.length > 8 ? name.slice(-4) : name;
+      const shortLabel = makeBallShortLabel(name);
       balls.push({
         name,
         shortLabel,
-        x: W * 0.16 + Math.random() * (W * 0.68),
-        y: 36 - (idx % 12) * 18 - Math.floor(idx / 12) * 26,
+        x: W * 0.14 + Math.random() * (W * 0.72),
+        y: 36 - (idx % 12) * 16 - Math.floor(idx / 12) * 18,
         vx: (Math.random() - 0.5) * 90,
         vy: 15 + Math.random() * 35,
         r: ballR,
         color: COLORS[idx % COLORS.length],
-        delay: idx * 0.035,
+        delay: idx * delayStep,
         won: false,
       });
     });
@@ -602,9 +610,15 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.stroke();
 
-      // Label inside orb
+      // Label inside orb (auto-fit width to ball radius so Vietnamese names never clip!)
       ctx.fillStyle = '#090d1f';
-      ctx.font = `900 ${Math.max(8, Math.floor(b.r * 0.72))}px "Be Vietnam Pro", sans-serif`;
+      let fs = Math.max(7.5, Math.floor(b.r * 0.72));
+      ctx.font = `900 ${fs}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+      const maxOrbW = b.r * 1.72;
+      while (fs > 6.5 && ctx.measureText(b.shortLabel).width > maxOrbW) {
+        fs -= 0.75;
+        ctx.font = `900 ${fs}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+      }
       ctx.fillText(b.shortLabel, b.x, b.y + 0.5);
     }
 

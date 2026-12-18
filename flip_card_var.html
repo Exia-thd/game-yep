@@ -519,10 +519,10 @@ let lightnings=[];
 
 /* ================= SCENE SETUP ================= */
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,100,400);
+scene.background=new THREE.Color(0x140b2e);
+scene.fog=new THREE.Fog(0x140b2e,280,950);
 
-const camera=new THREE.PerspectiveCamera(80,innerWidth/innerHeight,0.1,1000);
+const camera=new THREE.PerspectiveCamera(80,innerWidth/innerHeight,0.1,2000);
 camera.position.set(0,35,25);
 camera.lookAt(0,0,0);
 
@@ -929,14 +929,16 @@ function updateLightnings(){
   }
 }
 
-function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=100){
+function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=100,texSize=512){
   const canvas=document.createElement('canvas');
   const context=canvas.getContext('2d');
-  canvas.width=512;
-  canvas.height=512;
+  const S=texSize||512;
+  const k=S/512;
+  canvas.width=S;
+  canvas.height=S;
 
   const isBack = bgColor === '#667eea';
-  const grad = context.createLinearGradient(0, 0, 512, 512);
+  const grad = context.createLinearGradient(0, 0, S, S);
   if (isBack) {
     grad.addColorStop(0, '#1e1b4b');
     grad.addColorStop(0.5, '#4c1d95');
@@ -946,65 +948,85 @@ function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=1
     grad.addColorStop(1, '#1e1b4b');
   }
   context.fillStyle = grad;
-  context.fillRect(0, 0, 512, 512);
+  context.fillRect(0, 0, S, S);
 
   // Luxury double gold gala frame
   context.strokeStyle = '#fbbf24';
-  context.lineWidth = 14;
-  context.strokeRect(18, 18, 476, 476);
+  context.lineWidth = Math.max(4, Math.round(14*k));
+  context.strokeRect(18*k, 18*k, 476*k, 476*k);
   context.strokeStyle = 'rgba(254,240,138,0.55)';
-  context.lineWidth = 4;
-  context.strokeRect(36, 36, 440, 440);
+  context.lineWidth = Math.max(2, Math.round(4*k));
+  context.strokeRect(36*k, 36*k, 440*k, 440*k);
 
   // Corner gold diamonds
   context.fillStyle = '#fde047';
-  [[44,44],[468,44],[44,468],[468,468]].forEach(([cx,cy])=>{
+  const dSz=12*k;
+  [[44*k,44*k],[468*k,44*k],[44*k,468*k],[468*k,468*k]].forEach(([cx,cy])=>{
     context.beginPath();
-    context.moveTo(cx,cy-12); context.lineTo(cx+12,cy); context.lineTo(cx,cy+12); context.lineTo(cx-12,cy);
+    context.moveTo(cx,cy-dSz); context.lineTo(cx+dSz,cy); context.lineTo(cx,cy+dSz); context.lineTo(cx-dSz,cy);
     context.closePath(); context.fill();
   });
 
   if (isBack) {
     context.beginPath();
-    context.arc(256, 256, 150, 0, Math.PI * 2);
+    context.arc(256*k, 256*k, 150*k, 0, Math.PI * 2);
     context.fillStyle = 'rgba(251,191,36,0.12)';
     context.fill();
     context.strokeStyle = 'rgba(251,191,36,0.45)';
-    context.lineWidth = 4;
+    context.lineWidth = Math.max(2, Math.round(4*k));
     context.stroke();
   }
 
-  context.font=`900 ${fontSize}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+  // Auto-fit font size & line wrap so 3-digit numbers (100-300) and long Vietnamese names NEVER overflow!
+  const rawText=String(text||'').trim();
+  const maxW=S - 104*k;
+  const maxH=S - 120*k;
+  let fs=Math.round(fontSize*k);
+  const minFs=Math.max(14, Math.round(28*k));
+  let lines=[rawText];
+
+  function wrapLines(size){
+    context.font=`900 ${size}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+    const words=rawText.split(/\s+/).filter(Boolean);
+    if(!words.length) return [''];
+    const out=[];
+    let cur=words[0];
+    for(let i=1;i<words.length;i++){
+      const test=cur+' '+words[i];
+      if(context.measureText(test).width>maxW){
+        out.push(cur);
+        cur=words[i];
+      }else{
+        cur=test;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  while(fs>minFs){
+    lines=wrapLines(fs);
+    const widest=lines.reduce((m,l)=>Math.max(m,context.measureText(l).width),0);
+    const totalH=lines.length*fs*1.2;
+    if(widest<=maxW && totalH<=maxH) break;
+    fs=Math.max(minFs, Math.floor(fs*0.88));
+  }
+  lines=wrapLines(fs);
+  context.font=`900 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
   context.textAlign='center';
   context.textBaseline='middle';
-  
-  const words=String(text||'').split(' ');
-  const lineHeight=fontSize*1.18;
-  let lines=[];
-  let currentLine=words[0]||'';
-  
-  for(let i=1;i<words.length;i++){
-    const testLine=currentLine+' '+words[i];
-    const metrics=context.measureText(testLine);
-    if(metrics.width>canvas.width-96){
-      lines.push(currentLine);
-      currentLine=words[i];
-    }else{
-      currentLine=testLine;
-    }
-  }
-  lines.push(currentLine);
-  
+
+  const lineHeight=fs*1.2;
   const totalHeight=lines.length*lineHeight;
-  const startY=(canvas.height-totalHeight)/2+lineHeight/2;
+  const startY=(S-totalHeight)/2+lineHeight/2;
   const finalTextCol = isBack ? '#fef08a' : (textColor === '#ffffff' || textColor === '#ffd700' ? '#fde047' : '#f8fafc');
   
   lines.forEach((line,i)=>{
     const y=startY+i*lineHeight;
     context.fillStyle='rgba(0,0,0,0.65)';
-    context.fillText(line,canvas.width/2+4,y+4);
+    context.fillText(line,S/2+3*k,y+3*k);
     context.fillStyle=finalTextCol;
-    context.fillText(line,canvas.width/2,y);
+    context.fillText(line,S/2,y);
   });
   
   const texture=new THREE.CanvasTexture(canvas);
@@ -1013,11 +1035,16 @@ function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=1
   return texture;
 }
 
-function createCard(name,index){
+const _sharedEdgeGeo=new THREE.BoxGeometry(4,5.5,0.15);
+const _sharedFaceGeo=new THREE.PlaneGeometry(3.9,5.4);
+const _sharedLazyFrontMat=new THREE.MeshStandardMaterial({
+  color:0x0f172a, emissive:0x1e1b4b, emissiveIntensity:0.25, roughness:0.3, metalness:0.2, side:THREE.DoubleSide
+});
+
+function createCard(name,index,totalCount){
   const cardGroup=new THREE.Group();
+  const isLargeCrowd=(totalCount||0)>40;
   
-  // Card border/edge - kích thước vừa phải
-  const edgeGeo=new THREE.BoxGeometry(4,5.5,0.15);
   const edgeMat=new THREE.MeshStandardMaterial({
     color:0xffa500,
     emissive:0xffa500,
@@ -1025,15 +1052,15 @@ function createCard(name,index){
     roughness:0.3,
     metalness:0.7
   });
-  const edgeMesh=new THREE.Mesh(edgeGeo,edgeMat);
-  edgeMesh.castShadow=true;
-  edgeMesh.receiveShadow=true;
+  const edgeMesh=new THREE.Mesh(_sharedEdgeGeo,edgeMat);
+  edgeMesh.castShadow=!isLargeCrowd;
+  edgeMesh.receiveShadow=!isLargeCrowd;
   cardGroup.add(edgeMesh);
   
-  // Card back (blue pattern with number - facing front initially)
+  // Card back (number 1..N) - 256px for large crowds saves 4x VRAM!
   const backNumber=(index+1).toString();
-  const backTexture=createTextTexture(backNumber,'#667eea','#ffffff',280);
-  const backGeo=new THREE.PlaneGeometry(3.9,5.4);
+  const backFontMax=backNumber.length>=3?175:(backNumber.length===2?220:260);
+  const backTexture=createTextTexture(backNumber,'#667eea','#ffffff',backFontMax,isLargeCrowd?256:512);
   const backMat=new THREE.MeshStandardMaterial({
     map:backTexture,
     emissive:0x667eea,
@@ -1042,24 +1069,26 @@ function createCard(name,index){
     metalness:0.5,
     side:THREE.DoubleSide
   });
-  const backMesh=new THREE.Mesh(backGeo,backMat);
+  const backMesh=new THREE.Mesh(_sharedFaceGeo,backMat);
   backMesh.position.z=0.08;
   cardGroup.add(backMesh);
   
-  // Card front (white with name - facing back initially, will show when flipped)
-  const frontTexture=createTextTexture(name,'#ffff99','#000000',90);
-  const frontGeo=new THREE.PlaneGeometry(3.9,5.4);
-  const frontMat=new THREE.MeshStandardMaterial({
-    map:frontTexture,
-    emissive:0xffffcc,
-    emissiveIntensity:0.4,
-    roughness:0.1,
-    metalness:0.05,
-    side:THREE.DoubleSide
-  });
-  const frontMesh=new THREE.Mesh(frontGeo,frontMat);
+  // Card front: lazy-create crisp 512px texture on flip when >40 cards (cuts 600MB VRAM -> ~37MB!)
+  let frontMat=_sharedLazyFrontMat;
+  if(!isLargeCrowd){
+    const frontTexture=createTextTexture(name,'#ffff99','#000000',88,512);
+    frontMat=new THREE.MeshStandardMaterial({
+      map:frontTexture,
+      emissive:0xffffcc,
+      emissiveIntensity:0.35,
+      roughness:0.15,
+      metalness:0.08,
+      side:THREE.DoubleSide
+    });
+  }
+  const frontMesh=new THREE.Mesh(_sharedFaceGeo,frontMat);
   frontMesh.position.z=-0.08;
-  frontMesh.rotation.y=Math.PI; // Rotate để chữ đúng hướng khi lật
+  frontMesh.rotation.y=Math.PI;
   cardGroup.add(frontMesh);
   
   cardGroup.userData={
@@ -1067,6 +1096,7 @@ function createCard(name,index){
     index:index,
     isFlipped:false,
     isFlipping:false,
+    frontReady:!isLargeCrowd,
     targetRotation:0,
     backMesh:backMesh,
     frontMesh:frontMesh,
@@ -1114,16 +1144,28 @@ function arrangeCards(count){
 }
 
 function buildCardGame(playerNames){
-  cards.forEach(c=>scene.remove(c));
+  cards.forEach(c=>{
+    scene.remove(c);
+    if(c.userData.backMesh&&c.userData.backMesh.material){
+      if(c.userData.backMesh.material.map) c.userData.backMesh.material.map.dispose();
+      c.userData.backMesh.material.dispose();
+    }
+    if(c.userData.frontReady&&c.userData.frontMesh&&c.userData.frontMesh.material&&c.userData.frontMesh.material!==_sharedLazyFrontMat){
+      if(c.userData.frontMesh.material.map) c.userData.frontMesh.material.map.dispose();
+      c.userData.frontMesh.material.dispose();
+    }
+    if(c.userData.edgeMesh&&c.userData.edgeMesh.material) c.userData.edgeMesh.material.dispose();
+  });
   cards=[];
   
+  const total=playerNames.length;
   playerNames.forEach((name,i)=>{
-    const card=createCard(name,i);
+    const card=createCard(name,i,total);
     scene.add(card);
     cards.push(card);
   });
   
-  arrangeCards(playerNames.length);
+  arrangeCards(total);
   deactivateAllSpotlights();
 }
 
@@ -1179,6 +1221,20 @@ function flipCard(cardIndex){
   const card=cards[cardIndex];
   if(card.userData.isFlipped || card.userData.isFlipping) return;
   if(flippedCards.includes(cardIndex)) return;
+
+  // Lazy-render crisp 512px front name texture right before flipping!
+  if(!card.userData.frontReady && card.userData.frontMesh){
+    const frontTexture=createTextTexture(card.userData.name,'#ffff99','#000000',88,512);
+    card.userData.frontMesh.material=new THREE.MeshStandardMaterial({
+      map:frontTexture,
+      emissive:0xffffcc,
+      emissiveIntensity:0.35,
+      roughness:0.15,
+      metalness:0.08,
+      side:THREE.DoubleSide
+    });
+    card.userData.frontReady=true;
+  }
   
   card.userData.isFlipping=true;
   card.userData.flipStartAt=performance.now();

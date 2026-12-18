@@ -84,13 +84,14 @@
         ...parsed,
         countConfig: { ...DEFAULT_STATE.countConfig, ...(parsed.countConfig || {}) },
         settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
-        nameList: Array.isArray(parsed.nameList) && parsed.nameList.length ? parsed.nameList : DEFAULT_NAME_LIST.slice(),
+        nameList: Array.isArray(parsed.nameList) ? parsed.nameList : DEFAULT_NAME_LIST.slice(),
         winners: Array.isArray(parsed.winners) ? parsed.winners : [],
       };
       // One-time migration from v1 default ('count') to v2 default ('list') while keeping winners/settings
       if (!parsed.schemaVersion || parsed.schemaVersion < 2) {
         merged.schemaVersion = 2;
         merged.rosterMode = 'list';
+        if (!merged.nameList.length) merged.nameList = DEFAULT_NAME_LIST.slice();
         saveState(merged);
       }
       return merged;
@@ -121,7 +122,7 @@
 
   function generateNumberList(start, total, prefix) {
     const s = Math.max(0, Math.floor(Number(start) || 1));
-    const n = Math.min(500, Math.max(2, Math.floor(Number(total) || 30)));
+    const n = Math.min(1000, Math.max(2, Math.floor(Number(total) || 30)));
     const p = prefix == null ? 'Số #' : String(prefix);
     const maxVal = s + n - 1;
     const out = [];
@@ -132,17 +133,16 @@
   }
 
   function parseNameLines(rawText) {
-    const seen = new Set();
+    const counts = new Map();
     const out = [];
     String(rawText || '')
       .split(/\r?\n|,|;/)
       .map((s) => s.trim())
       .filter(Boolean)
       .forEach((name) => {
-        if (!seen.has(name)) {
-          seen.add(name);
-          out.push(name);
-        }
+        const c = (counts.get(name) || 0) + 1;
+        counts.set(name, c);
+        out.push(c === 1 ? name : `${name} (${c})`);
       });
     return out;
   }
@@ -596,7 +596,7 @@
     const countInput = document.createElement('input');
     countInput.type = 'number';
     countInput.min = '2';
-    countInput.max = '300';
+    countInput.max = '1000';
     countInput.value = String(st.countConfig.total || 30);
     countInput.className = 'yep-roster-input';
     countInput.title = 'Tổng số người';
@@ -618,7 +618,7 @@
     row2.appendChild(prefixInput);
     row2.appendChild(genBtn);
 
-    [15, 30, 50, 100].forEach((n) => {
+    [30, 50, 100, 300].forEach((n) => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'yep-roster-chip';

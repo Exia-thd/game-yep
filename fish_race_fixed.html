@@ -831,8 +831,8 @@ Lê Văn C"></textarea>
       scene.add(group);
     }
 
-    function createDetailedFish(color) {
-      const group = window.YEP3D ? YEP3D.createStyledFish(color) : new THREE.Group();
+    function createDetailedFish(color, isCompact) {
+      const group = window.YEP3D ? YEP3D.createStyledFish(color, { compact: isCompact }) : new THREE.Group();
       group.rotation.y = -Math.PI/2;
       group.scale.set(1.38, 1.38, 1.38);
       return group;
@@ -861,12 +861,18 @@ Lê Văn C"></textarea>
         0xff6b81,0x70a1ff,0x5f27cd,0x00d2d3,0xff9ff3,0xfeca57,0x48dbfb,0xff6348,0x1dd1a1,0xf368e0,
         0xffa502,0x2ed573,0x1e90ff,0xff4757,0x3742fa,0xe056fd,0x686de0,0x30336b,0x95afc0,0x535c68
       ];
-      const spacing = 70 / (players.length + 1);
+      const isCrowd = players.length > 60;
+      // Marathon multi-row starting grid when >30 fish so 300 fish don't stack on a single line!
+      const cols = Math.min(30, players.length);
+      const spacing = 68 / (cols + 1);
 
       players.forEach((name, idx) => {
         const color = colors[idx % colors.length];
-        const fishMesh = createDetailedFish(color);
-        fishMesh.position.set(-35 + spacing*(idx+1), 0, 0);
+        const fishMesh = createDetailedFish(color, isCrowd);
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const startZ = row * 3.8;
+        fishMesh.position.set(-34 + spacing*(col+1) + (row % 2 ? spacing * 0.35 : 0), 0, startZ);
 
         const hex = '#' + color.toString(16).padStart(6,'0');
 
@@ -875,7 +881,7 @@ Lê Văn C"></textarea>
           name,
           color,
           hex,
-          position: 0,
+          position: startZ,
           speed: rand(0.45, 0.75),        // 3x faster: was 0.16-0.28, now 0.45-0.75
           targetSpeed: rand(0.45, 0.75),  // 3x faster: was 0.16-0.28, now 0.45-0.75
           stamina: 1.0,
@@ -1181,13 +1187,16 @@ Lê Văn C"></textarea>
           const f = fishes[i];
           if (eliminatedFishes.includes(f.name)) continue;
           if (mode === MODE.WIN_CINEMATIC && !f.isWinner) continue;
+          const isBoost = now < f.scriptedBoostUntil;
+          const isTargeted = fishermen.some(fm => fm.isCatching && fm.targetFish === f);
           _fishLabelItems.push({
             name: f.name,
             pos: f.mesh.position,
             yOffset: 3.6,
-            screenYOffset: (i % 3 - 1) * 16,
+            screenYOffset: fishes.length <= 24 ? (i % 3 - 1) * 16 : 0,
             color: f.hex || '#38bdf8',
-            highlight: f.isWinner || now < f.scriptedBoostUntil,
+            priority: -f.position * 20 + (isBoost ? 5000 : 0) + (isTargeted ? 8000 : 0),
+            highlight: f.isWinner || isBoost || isTargeted,
           });
         }
       }

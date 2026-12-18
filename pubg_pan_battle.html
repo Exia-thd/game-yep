@@ -907,11 +907,12 @@ Ngô Thị Kim</textarea>
                 scale: 1.25,
                 clip: 'Run',
                 animSpeed: 0.95 + (index % 4) * 0.1,
+                crowdTotal: total,
             });
             personGroup.userData.htmlLabel = null;
             personGroup.userData.labelColor = '#' + shirtColor.toString(16).padStart(6, '0');
 
-            const radius = 25;
+            const radius = total > 60 ? (14 + (index % 5) * 6.2) : 25;
             const angle = (index / total) * Math.PI * 2;
             personGroup.position.x = Math.cos(angle) * radius;
             personGroup.position.z = Math.sin(angle) * radius;

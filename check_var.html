@@ -59,7 +59,7 @@ button:hover{
   background:rgba(255,255,255,.95);
   border-radius:20px;padding:16px;
   box-shadow:0 15px 40px rgba(102,126,234,.4);
-  z-index:10;
+  z-index:20;
   border:3px solid #667eea;
 }
 #status{
@@ -547,45 +547,33 @@ function getWeightedRandom(array,weights){
   return array[0];
 }
 
+const yepPartyLabels = window.YEP3D ? YEP3D.createCanvasLabelLayer() : null;
+let maxCameraDist = 90;
+
 function createTextSprite(text,bgColor,textColor){
-  const canvas=document.createElement('canvas');
-  canvas.width=512;
-  canvas.height=128;
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.encoding=THREE.sRGBEncoding;
-  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,fog:false,depthTest:false}));
-  sprite.renderOrder=999;
-  sprite.scale.set(5.0,1.25,1);
-  updateTextSprite(sprite,text,bgColor,textColor);
-  return sprite;
+  const isAccent = bgColor && bgColor !== 'rgba(255,255,255,0.95)';
+  return {
+    position: { x: 0, y: 0, z: 0, set(x,y,z){ this.x=x; this.y=y; this.z=z; } },
+    scale: { set(){} },
+    name: String(text || ''),
+    bg: isAccent ? bgColor : null,
+    textColor: isAccent ? (textColor || '#ffffff') : null,
+    isAccent: Boolean(isAccent),
+  };
 }
 
 function updateTextSprite(sprite,text,bgColor,textColor){
-  const canvas=sprite.material.map.image;
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!sprite) return;
   const isAccent = bgColor && bgColor !== 'rgba(255,255,255,0.95)';
-  ctx.fillStyle = isAccent ? bgColor : '#0b1120';
-  ctx.strokeStyle = isAccent ? '#ffffff' : '#fbbf24';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  if(ctx.roundRect) ctx.roundRect(10,10,canvas.width-20,canvas.height-20,44);
-  else ctx.rect(10,10,canvas.width-20,canvas.height-20);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.font='900 44px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-  ctx.fillStyle = isAccent ? (textColor || '#ffffff') : '#ffffff';
-  ctx.textAlign='center';
-  ctx.textBaseline='middle';
-  const s=String(text||'');
-  ctx.fillText(s.length>18?s.slice(0,17)+'…':s, canvas.width/2, canvas.height/2+2);
-  sprite.material.map.needsUpdate=true;
+  sprite.name = String(text || '');
+  sprite.bg = isAccent ? bgColor : null;
+  sprite.textColor = isAccent ? (textColor || '#ffffff') : null;
+  sprite.isAccent = Boolean(isAccent);
 }
 
 const PARTY_COLORS = [0xf43f5e, 0x22d3ee, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x38bdf8];
 let _guestIdx = 0;
-function createPersonModel(isChecker=false){
+function createPersonModel(isChecker=false, crowdTotal=0){
   if(window.YEP3D){
     if(isChecker){
       return YEP3D.createGLBActor('robot',{
@@ -594,6 +582,7 @@ function createPersonModel(isChecker=false){
         scale: 0.85,
         clip: 'Walking',
         forceAnimate: true,
+        forceGLB: true,
         animSpeed: 1.2,
       });
     }
@@ -602,51 +591,41 @@ function createPersonModel(isChecker=false){
       color: c,
       scale: 0.78,
       animSpeed: 0.7,
+      crowdTotal: crowdTotal,
     });
   }
   return new THREE.Group();
 }
 
+const _cvDeskTopGeo=new THREE.BoxGeometry(2.5,0.15,1.5);
+const _cvDeskTopMat=new THREE.MeshStandardMaterial({color:0xd1d5db});
+const _cvDeskLegGeo=new THREE.BoxGeometry(0.08,0.7,0.08);
+const _cvDeskLegMat=new THREE.MeshStandardMaterial({color:0x9ca3af});
+const _cvBottleGeo=new THREE.CylinderGeometry(0.08,0.08,0.3,8);
+const _cvBottleMat=new THREE.MeshStandardMaterial({color:0x8b4513,transparent:true,opacity:0.7});
+
 function createDesk(){
   const group=new THREE.Group();
-  
-  const top=new THREE.Mesh(
-    new THREE.BoxGeometry(2.5,0.15,1.5),
-    new THREE.MeshStandardMaterial({color:0xd1d5db})
-  );
+  const top=new THREE.Mesh(_cvDeskTopGeo,_cvDeskTopMat);
   top.position.y=0.75;
-  top.castShadow=true;
-  top.receiveShadow=true;
   group.add(top);
-  
   const legPositions=[[-1,0.5],[-1,-0.5],[1,0.5],[1,-0.5]];
   legPositions.forEach(([dx,dz])=>{
-    const leg=new THREE.Mesh(
-      new THREE.BoxGeometry(0.08,0.7,0.08),
-      new THREE.MeshStandardMaterial({color:0x9ca3af})
-    );
+    const leg=new THREE.Mesh(_cvDeskLegGeo,_cvDeskLegMat);
     leg.position.set(dx,0.35,dz);
-    leg.castShadow=true;
     group.add(leg);
   });
-  
-  // Beer bottles on desk
   for(let i=0;i<2;i++){
-    const bottle=new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08,0.08,0.3,8),
-      new THREE.MeshStandardMaterial({color:0x8b4513,transparent:true,opacity:0.7})
-    );
+    const bottle=new THREE.Mesh(_cvBottleGeo,_cvBottleMat);
     bottle.position.set(-0.5+i*1,0.9,0.3);
     group.add(bottle);
   }
-  
   return group;
 }
 
 function buildParty(count){
   desks.forEach(d=>scene.remove(d));
   persons.forEach(p=>scene.remove(p));
-  labels.forEach(l=>scene.remove(l));
   if(checker) scene.remove(checker);
   
   desks=[];
@@ -658,6 +637,8 @@ function buildParty(count){
   const cols=Math.ceil(Math.sqrt(count));
   const spacing=6;
   const offset=(cols-1)*spacing/2;
+  maxCameraDist=Math.max(90, offset*2.8);
+  cameraDistance=Math.min(maxCameraDist, Math.max(24, offset*1.65));
 
   for(let i=0;i<count;i++){
     const x=(i%cols)*spacing-offset;
@@ -668,7 +649,7 @@ function buildParty(count){
     scene.add(desk);
     desks.push(desk);
 
-    const person=createPersonModel(false);
+    const person=createPersonModel(false, count);
     person.position.set(x,0.05,z+0.6);
     scene.add(person);
     persons.push(person);
@@ -685,7 +666,6 @@ function buildParty(count){
 
     const label=createTextSprite(names[i]);
     label.position.set(x,3.5,z);
-    scene.add(label);
     labels.push(label);
   }
 
@@ -710,10 +690,9 @@ function buildParty(count){
   checker.position.set(0,0.05,0);
   scene.add(checker);
   
-  const checkerLabel=createTextSprite("🍻 Check Var",'rgba(255,165,0,0.95)','#764ba2');
-  checkerLabel.position.set(0,8,0);
-  checkerLabel.scale.set(9,2.25,1);
-  scene.add(checkerLabel);
+  const checkerLabel=createTextSprite("🍻 Check Var",'rgba(255,165,0,0.95)','#111827');
+  checkerLabel.position.set(0,7.2,0);
+  checkerLabel.isHost=true;
   labels.push(checkerLabel);
   
   checkerPosition={x:0,y:0.05,z:0};
@@ -1093,6 +1072,20 @@ function animate(){
   if(window.YEP3D)YEP3D.updateMixers(_dt);
   updateChecker();
   updateCamera();
+  if(yepPartyLabels && labels.length){
+    const items = labels.map((l, idx) => ({
+      name: l.name,
+      pos: l.position,
+      yOffset: 0,
+      color: l.isHost ? '#fbbf24' : (l.isAccent ? '#fb7185' : '#fbbf24'),
+      bg: l.bg,
+      textColor: l.textColor,
+      alwaysShow: Boolean(l.isHost || idx === currentCheckIndex),
+      highlight: Boolean(l.isHost || idx === currentCheckIndex),
+      priority: l.isHost ? 20000 : (idx === currentCheckIndex ? 15000 : (l.isAccent ? 6000 : 0)),
+    }));
+    yepPartyLabels.render(items, camera);
+  }
   renderer.render(scene,camera);
 }
 animate();
@@ -1134,8 +1127,8 @@ document.addEventListener("mousemove",(e)=>{
 
 renderer.domElement.addEventListener("wheel",(e)=>{
   e.preventDefault();
-  cameraDistance+=e.deltaY*0.02;
-  cameraDistance=Math.max(10,Math.min(80,cameraDistance));
+  cameraDistance+=e.deltaY*0.03;
+  cameraDistance=Math.max(10,Math.min(maxCameraDist,cameraDistance));
 });
 
 window.addEventListener("resize",()=>{

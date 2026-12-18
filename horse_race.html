@@ -511,7 +511,7 @@ Lê Văn C"></textarea>
       ctx.fillText('🏆', x + 22, trackY - 20);
     }
 
-    function drawHorse(horse, laneIndex) {
+    function drawHorse(horse, laneIndex, skipLabel) {
       if (eliminatedHorses.includes(horse.name)) return;
       // Don't skip if image not loaded - draw placeholder instead
 
@@ -663,38 +663,10 @@ Lê Văn C"></textarea>
         ctx.restore();
       }
 
-      // Name tag - fixed position, no bouncing
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transformation for name tag
-
-      // Dynamic compact pill font size so 50 horses stay clean & readable
-      let fontSize = 15;
-      if (horses.length > 50) fontSize = 11;
-      else if (horses.length > 25) fontSize = 12;
-      else if (horses.length > 12) fontSize = 14;
-
-      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-      const nameWidth = ctx.measureText(horse.name).width + 16;
-
-      const tagX = x - nameWidth/2;
-      const tagY = horseY - 46;
-      const tagHeight = fontSize + 8;
-
-      ctx.fillStyle = '#0b1120';
-      ctx.strokeStyle = horse.color;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(Math.round(tagX), Math.round(tagY), Math.ceil(nameWidth), tagHeight, tagHeight / 2);
-      else ctx.rect(Math.round(tagX), Math.round(tagY), Math.ceil(nameWidth), tagHeight);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(horse.name, Math.round(x), Math.round(tagY + tagHeight/2) + 0.5);
-
-      ctx.restore();
+      // Name tag drawn in dedicated anti-overlap pass when skipLabel is true
+      if (!skipLabel) {
+        drawSingleHorseLabel(horse, x, horseY);
+      }
 
       // Speed indicator (dust particles) - only draw when performance allows
       if (perfSettings.drawParticles && horse.speed > 3 && frameCount % 5 === 0) {
@@ -707,6 +679,133 @@ Lê Văn C"></textarea>
           ctx.arc(dustX, dustY, dustSize, 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+    }
+
+    function drawSingleHorseLabel(horse, x, horseY, rank) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const fontSize = horses.length > 50 ? 12 : horses.length > 25 ? 13 : 14;
+      const raw = String(horse.name || '');
+      const clean = raw.length > 20 ? raw.slice(0, 19) + '…' : raw;
+      const text = rank ? `#${rank} ${clean}` : clean;
+      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+      const nameWidth = ctx.measureText(text).width + 16;
+      const tagX = Math.round(x - nameWidth / 2);
+      const tagY = Math.round(horseY - 46);
+      const tagHeight = fontSize + 8;
+
+      const isTop = rank === 1 || horse.isWinner;
+      ctx.fillStyle = isTop ? '#fbbf24' : '#0b1120';
+      ctx.strokeStyle = isTop ? '#ffffff' : horse.color;
+      ctx.lineWidth = isTop ? 2.6 : 2.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(tagX, tagY, Math.ceil(nameWidth), tagHeight, tagHeight / 2);
+      else ctx.rect(tagX, tagY, Math.ceil(nameWidth), tagHeight);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isTop ? '#090d1f' : '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, Math.round(x), Math.round(tagY + tagHeight / 2) + 0.5);
+      ctx.restore();
+    }
+
+    // Dedicated anti-overlap label pass + Live Top 8 Leaderboard (crystal clear even at 300 horses!)
+    function drawHorseLabelsAndLeaderboard(sortedList) {
+      if (!sortedList || !sortedList.length) return;
+      const total = sortedList.length;
+      const useCull = total > 20;
+      const now = Date.now();
+      const placed = [];
+      const pad = 4;
+      const fontSize = total > 50 ? 12 : total > 25 ? 13 : 14;
+      const trackY = canvas.height * 0.35;
+      const trackHeight = canvas.height * 0.65;
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+
+      const leadersFirst = [];
+      for (let i = sortedList.length - 1; i >= 0; i--) {
+        const h = sortedList[i];
+        if (eliminatedHorses.includes(h.name)) continue;
+        leadersFirst.push(h);
+      }
+
+      const toDraw = [];
+      for (let rankIdx = 0; rankIdx < leadersFirst.length; rankIdx++) {
+        if (useCull && toDraw.length >= 24) break;
+        const h = leadersFirst[rankIdx];
+        const x = h.position - cameraOffset + canvas.width * 0.2;
+        if (x < -80 || x > canvas.width + 80) continue;
+        const hy = trackY + trackHeight * 0.5 + h.depthOffset;
+        const rank = rankIdx < 3 ? rankIdx + 1 : 0;
+        const raw = String(h.name || '');
+        const clean = raw.length > 20 ? raw.slice(0, 19) + '…' : raw;
+        const text = rank ? `#${rank} ${clean}` : clean;
+        const pw = Math.ceil(ctx.measureText(text).width + 16);
+        const ph = fontSize + 8;
+        const rx = Math.round(x - pw / 2);
+        const ry = Math.round(hy - 46);
+
+        if (useCull) {
+          let overlaps = false;
+          for (let j = 0; j < placed.length; j++) {
+            const b = placed[j];
+            if (rx < b.x2 + pad && rx + pw + pad > b.x1 && ry < b.y2 + pad && ry + ph + pad > b.y1) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps && rank !== 1 && !h.isWinner && !(now < h.scriptedBoostUntil && rankIdx < 10)) continue;
+          placed.push({ x1: rx, y1: ry, x2: rx + pw, y2: ry + ph });
+        }
+        toDraw.push({ h, x, hy, rank });
+      }
+      ctx.restore();
+
+      for (let i = toDraw.length - 1; i >= 0; i--) {
+        drawSingleHorseLabel(toDraw[i].h, toDraw[i].x, toDraw[i].hy, toDraw[i].rank);
+      }
+
+      // Live Top 8 Leaderboard on right side when racing > 20 horses
+      if (total > 20 && mode === MODE.RACING && leadersFirst.length) {
+        const topN = leadersFirst.slice(0, 8);
+        const boxW = 248;
+        const rowH = 24;
+        const boxH = 38 + topN.length * rowH + 10;
+        const bx = canvas.width - boxW - 18;
+        const by = 118;
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 14);
+        else ctx.rect(bx, by, boxW, boxH);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = '800 13px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`🏆 Dẫn đầu (${leadersFirst.length} ngựa)`, bx + 14, by + 20);
+
+        topN.forEach((h, idx) => {
+          const ry = by + 44 + idx * rowH;
+          ctx.fillStyle = idx === 0 ? '#fbbf24' : '#cbd5e1';
+          ctx.font = `${idx === 0 ? 800 : 600} 12px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+          const nm = String(h.name || '');
+          const label = nm.length > 22 ? nm.slice(0, 21) + '…' : nm;
+          ctx.fillText(`${idx + 1}. ${label}`, bx + 14, ry);
+        });
+        ctx.restore();
       }
     }
 
@@ -1278,8 +1377,9 @@ Lê Văn C"></textarea>
           drawHorse(winnerHorse, sortedHorsesCache.indexOf(winnerHorse));
         }
       } else {
-        // Normal mode: draw all horses
-        sortedHorsesCache.forEach((horse, idx) => drawHorse(horse, idx));
+        // Normal mode: draw all horses first, then crisp anti-overlap name labels + Top 8 board!
+        sortedHorsesCache.forEach((horse, idx) => drawHorse(horse, idx, true));
+        drawHorseLabelsAndLeaderboard(sortedHorsesCache);
       }
 
       // Draw confetti

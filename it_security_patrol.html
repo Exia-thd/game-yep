@@ -45,10 +45,10 @@ button:hover{
 }
 #hud{
   position:fixed;right:12px;top:12px;width:320px;
-  background:rgba(255,255,255,.9);
+  background:rgba(255,255,255,.92);
   border-radius:14px;padding:12px;
-  box-shadow:0 10px 30px rgba(0,0,0,.12);
-  z-index:10;
+  box-shadow:0 10px 30px rgba(0,0,0,.15);
+  z-index:20;
 }
 #status{
   font-size:14px;
@@ -493,50 +493,35 @@ function getWeightedRandomViolation(){
   return VIOLATIONS[0];
 }
 
-/* ================= CREATE TEXT SPRITE ================= */
+const yepSecLabels = window.YEP3D ? YEP3D.createCanvasLabelLayer() : null;
+let maxCameraDist = 90;
+
+/* ================= CREATE TEXT LABEL RECORD (Canvas Layer, zero VRAM bloat!) ================= */
 function createTextSprite(text,bgColor,textColor){
-  if(!bgColor) bgColor='rgba(255,255,255,0.95)';
-  if(!textColor) textColor='#0b1020';
-  
-  const canvas=document.createElement('canvas');
-  canvas.width=512;
-  canvas.height=128;
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.encoding=THREE.sRGBEncoding;
-  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,fog:false,depthTest:false}));
-  sprite.renderOrder=999;
-  sprite.scale.set(5.0,1.25,1);
-  updateTextSprite(sprite,text,bgColor,textColor);
-  return sprite;
+  const isAccent = bgColor && bgColor !== 'rgba(255,255,255,0.95)';
+  return {
+    position: { x: 0, y: 0, z: 0, set(x,y,z){ this.x=x; this.y=y; this.z=z; } },
+    scale: { set(){} },
+    name: String(text || ''),
+    bg: isAccent ? bgColor : null,
+    textColor: isAccent ? (textColor || '#ffffff') : null,
+    isAccent: Boolean(isAccent),
+  };
 }
 
 function updateTextSprite(sprite,text,bgColor,textColor){
-  const canvas=sprite.material.map.image;
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!sprite) return;
   const isAccent = bgColor && bgColor !== 'rgba(255,255,255,0.95)';
-  ctx.fillStyle = isAccent ? bgColor : '#0b1120';
-  ctx.strokeStyle = isAccent ? '#ffffff' : '#22d3ee';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  if(ctx.roundRect) ctx.roundRect(10,10,canvas.width-20,canvas.height-20,44);
-  else ctx.rect(10,10,canvas.width-20,canvas.height-20);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.font='900 44px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-  ctx.fillStyle = isAccent ? (textColor || '#ffffff') : '#ffffff';
-  ctx.textAlign='center';
-  ctx.textBaseline='middle';
-  const s=String(text||'');
-  ctx.fillText(s.length>18?s.slice(0,17)+'…':s, canvas.width/2, canvas.height/2+2);
-  sprite.material.map.needsUpdate=true;
+  sprite.name = String(text || '');
+  sprite.bg = isAccent ? bgColor : null;
+  sprite.textColor = isAccent ? (textColor || '#ffffff') : null;
+  sprite.isAccent = Boolean(isAccent);
 }
 
 /* ================= CREATE PERSON MODEL ================= */
 const EMP_COLORS = [0x38bdf8, 0x34d399, 0xa855f7, 0xfbbf24, 0xf43f5e, 0x22d3ee, 0xf97316];
 let _empIdx = 0;
-function createPersonModel(isGuard=false){
+function createPersonModel(isGuard=false, crowdTotal=0){
   if(window.YEP3D){
     if(isGuard){
       return YEP3D.createGLBActor('soldier',{
@@ -544,6 +529,7 @@ function createPersonModel(isGuard=false){
         scale: 0.88,
         clip: 'Walk',
         forceAnimate: true,
+        forceGLB: true,
         animSpeed: 1.35,
       });
     }
@@ -552,72 +538,42 @@ function createPersonModel(isGuard=false){
       color: c,
       scale: 0.78,
       animSpeed: 0.65,
+      crowdTotal: crowdTotal,
     });
   }
   return new THREE.Group();
 }
 
+const _secDeskGeo=new THREE.BoxGeometry(2.5,0.15,1.5);
+const _secDeskMat=new THREE.MeshStandardMaterial({color:0xd1d5db});
+const _secLegGeo=new THREE.BoxGeometry(0.08,0.7,0.08);
+const _secLegMat=new THREE.MeshStandardMaterial({color:0x9ca3af});
+const _secMonGeo=new THREE.BoxGeometry(1.2,0.9,0.1);
+const _secMonMat=new THREE.MeshStandardMaterial({color:0x1f2937});
+const _secScrGeo=new THREE.BoxGeometry(1.1,0.8,0.05);
+const _secScrMat=new THREE.MeshStandardMaterial({color:0x60a5fa,emissive:0x3b82f6,emissiveIntensity:0.5});
+const _secStandGeo=new THREE.CylinderGeometry(0.08,0.08,0.3,8);
+const _secStandMat=new THREE.MeshStandardMaterial({color:0x374151});
+
 /* ================= CREATE COMPUTER SETUP ================= */
 function createComputerSetup(){
   const group=new THREE.Group();
-  
-  // Monitor
-  const monitor=new THREE.Mesh(
-    new THREE.BoxGeometry(1.2,0.9,0.1),
-    new THREE.MeshStandardMaterial({color:0x1f2937})
-  );
+  const monitor=new THREE.Mesh(_secMonGeo,_secMonMat);
   monitor.position.set(0,1.3,-0.5);
-  monitor.castShadow=true;
   group.add(monitor);
-  
-  // Screen
-  const screen=new THREE.Mesh(
-    new THREE.BoxGeometry(1.1,0.8,0.05),
-    new THREE.MeshStandardMaterial({
-      color:0x60a5fa,
-      emissive:0x3b82f6,
-      emissiveIntensity:0.5
-    })
-  );
+  const screen=new THREE.Mesh(_secScrGeo,_secScrMat);
   screen.position.set(0,1.3,-0.45);
   group.add(screen);
-  
-  // Monitor stand
-  const stand=new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08,0.08,0.3,8),
-    new THREE.MeshStandardMaterial({color:0x374151})
-  );
+  const stand=new THREE.Mesh(_secStandGeo,_secStandMat);
   stand.position.set(0,0.95,-0.5);
-  stand.castShadow=true;
   group.add(stand);
-  
-  // Keyboard
-  const keyboard=new THREE.Mesh(
-    new THREE.BoxGeometry(0.8,0.05,0.3),
-    new THREE.MeshStandardMaterial({color:0x1f2937})
-  );
-  keyboard.position.set(0,0.81,0.2);
-  keyboard.castShadow=true;
-  group.add(keyboard);
-  
-  // Mouse
-  const mouse=new THREE.Mesh(
-    new THREE.BoxGeometry(0.1,0.05,0.15),
-    new THREE.MeshStandardMaterial({color:0x374151})
-  );
-  mouse.position.set(0.5,0.81,0.3);
-  mouse.castShadow=true;
-  group.add(mouse);
-  
   return group;
 }
 
 /* ================= BUILD OFFICE ================= */
 function buildOffice(count){
-  // Clear previous
   desks.forEach(d=>scene.remove(d));
   persons.forEach(p=>scene.remove(p));
-  labels.forEach(l=>scene.remove(l));
   if(securityGuard){
     scene.remove(securityGuard);
   }
@@ -631,49 +587,37 @@ function buildOffice(count){
   const cols=Math.ceil(Math.sqrt(count));
   const spacing=6;
   const offset=(cols-1)*spacing/2;
+  maxCameraDist=Math.max(90, offset*2.8);
+  cameraDistance=Math.min(maxCameraDist, Math.max(24, offset*1.65));
 
   for(let i=0;i<count;i++){
     const x=(i%cols)*spacing-offset;
     const z=Math.floor(i/cols)*spacing-offset;
 
-    // Desk
-    const desk=new THREE.Mesh(
-      new THREE.BoxGeometry(2.5,0.15,1.5),
-      new THREE.MeshStandardMaterial({color:0xd1d5db})
-    );
+    const desk=new THREE.Mesh(_secDeskGeo,_secDeskMat);
     desk.position.set(x,0.75,z);
-    desk.castShadow=true;
-    desk.receiveShadow=true;
     scene.add(desk);
     desks.push(desk);
     
-    // Desk legs
     const legPositions=[[-1,0.5],[-1,-0.5],[1,0.5],[1,-0.5]];
     legPositions.forEach(([dx,dz])=>{
-      const leg=new THREE.Mesh(
-        new THREE.BoxGeometry(0.08,0.7,0.08),
-        new THREE.MeshStandardMaterial({color:0x9ca3af})
-      );
+      const leg=new THREE.Mesh(_secLegGeo,_secLegMat);
       leg.position.set(x+dx,0.35,z+dz);
-      leg.castShadow=true;
       scene.add(leg);
       desks.push(leg);
     });
 
-    // Computer
     const computer=createComputerSetup();
     computer.position.set(x,0.05,z);
     scene.add(computer);
     desks.push(computer);
 
-    // Person
-    const person=createPersonModel(false);
+    const person=createPersonModel(false, count);
     person.position.set(x,0.05,z+0.6);
     scene.add(person);
     persons.push(person);
     
-    // Randomly assign violation status based on configured rate
-    const violationChance=(100-noViolationRate)/100; // Convert to decimal
+    const violationChance=(100-noViolationRate)/100;
     if(Math.random()<violationChance){
       employeeStates.push('violating');
       employeeViolations.push(getWeightedRandomViolation());
@@ -682,10 +626,8 @@ function buildOffice(count){
       employeeViolations.push(null);
     }
 
-    // Label
     const label=createTextSprite(names[i]);
     label.position.set(x,3.5,z);
-    scene.add(label);
     labels.push(label);
   }
 
@@ -710,11 +652,10 @@ function buildOffice(count){
   securityGuard.position.set(0,0.05,0);
   scene.add(securityGuard);
   
-  // Security label (also bigger and higher)
-  const guardLabel=createTextSprite("🚔 IT Security",'rgba(30,64,175,0.9)','#ffffff');
-  guardLabel.position.set(0,8,0); // Higher position for bigger guard
-  guardLabel.scale.set(9,2.25,1); // 3x scale for label too
-  scene.add(guardLabel);
+  // Security label (always visible on Canvas layer)
+  const guardLabel=createTextSprite("🚔 IT Security",'rgba(30,64,175,0.95)','#ffffff');
+  guardLabel.position.set(0,7.2,0);
+  guardLabel.isHost=true;
   labels.push(guardLabel);
   
   securityPosition={x:0,y:0.05,z:0};
@@ -1118,6 +1059,20 @@ function animate(){
   if(window.YEP3D)YEP3D.updateMixers(_dt);
   updateSecurity();
   updateCamera();
+  if(yepSecLabels && labels.length){
+    const items = labels.map((l, idx) => ({
+      name: l.name,
+      pos: l.position,
+      yOffset: 0,
+      color: l.isHost ? '#38bdf8' : (l.isAccent ? '#ef4444' : '#22d3ee'),
+      bg: l.bg,
+      textColor: l.textColor,
+      alwaysShow: Boolean(l.isHost || idx === currentCheckIndex),
+      highlight: Boolean(l.isHost || idx === currentCheckIndex),
+      priority: l.isHost ? 20000 : (idx === currentCheckIndex ? 15000 : (l.isAccent ? 6000 : 0)),
+    }));
+    yepSecLabels.render(items, camera);
+  }
   renderer.render(scene,camera);
 }
 animate();
@@ -1167,8 +1122,8 @@ document.addEventListener("mousemove",(e)=>{
 // Zoom
 renderer.domElement.addEventListener("wheel",(e)=>{
   e.preventDefault();
-  cameraDistance+=e.deltaY*0.02;
-  cameraDistance=Math.max(10,Math.min(80,cameraDistance));
+  cameraDistance+=e.deltaY*0.03;
+  cameraDistance=Math.max(10,Math.min(maxCameraDist,cameraDistance));
 });
 
 window.addEventListener("resize",()=>{

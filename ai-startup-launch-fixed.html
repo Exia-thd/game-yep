@@ -36,10 +36,10 @@ button:hover{
   position:fixed;right:12px;top:12px;width:320px;
   max-height:calc(100vh - 24px);
   overflow-y:auto;
-  background:rgba(255,255,255,.85);
+  background:rgba(255,255,255,.94);
   border-radius:14px;padding:12px;
-  box-shadow:0 10px 30px rgba(0,0,0,.12);
-  z-index:10;
+  box-shadow:0 10px 30px rgba(0,0,0,.15);
+  z-index:20;
 }
 #debug{font-size:12px;margin-bottom:6px;color:#0a5;}
 #event{
@@ -331,67 +331,31 @@ const SPECIAL_EVENTS=[
 ];
 
 /* ================= CREATE TEXT SPRITE ================= */
+const yepDevLabels = window.YEP3D ? YEP3D.createCanvasLabelLayer() : null;
+let maxCameraDist = 90;
+
 function createTextSprite(text){
-  if(window.YEP3D){
-    return YEP3D.createCrispSpriteLabel(text,{
-      bg:'rgba(12,16,38,0.9)',
-      border:'#a855f7',
-      color:'#fef08a',
-      scaleX:4.6,
-      scaleY:1.15
-    });
-  }
-  return new THREE.Sprite(new THREE.SpriteMaterial({transparent:true}));
+  return {
+    position: { x: 0, y: 0, z: 0, set(x,y,z){ this.x=x; this.y=y; this.z=z; } },
+    name: String(text || ''),
+  };
 }
 
 function createProgressTextSprite(percent){
-  const canvas=document.createElement('canvas');
-  const context=canvas.getContext('2d');
-  canvas.width=512;
-  canvas.height=256;
-  
-  context.fillStyle='rgba(0,0,0,0.8)';
-  context.fillRect(0,0,canvas.width,canvas.height);
-  
-  context.font='900 84px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-  context.fillStyle='#ffffff';
-  context.textAlign='center';
-  context.textBaseline='middle';
-  context.fillText(percent.toFixed(0)+'%',256,128);
-  
-  const texture=new THREE.Texture(canvas);
-  texture.needsUpdate=true;
-  
-  const spriteMaterial=new THREE.SpriteMaterial({map:texture});
-  const sprite=new THREE.Sprite(spriteMaterial);
-  sprite.scale.set(2.5,1.25,1);
-  
-  return sprite;
+  return { position: { x:0, y:0, z:0, set(x,y,z){ this.x=x; this.y=y; this.z=z; } }, pct: percent || 0 };
 }
 
 function updateProgressTextSprite(sprite,percent){
-  const canvas=sprite.material.map.image;
-  const context=canvas.getContext('2d');
-  
-  context.fillStyle='rgba(0,0,0,0.8)';
-  context.fillRect(0,0,canvas.width,canvas.height);
-  
-  context.font='900 84px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-  context.fillStyle='#ffffff';
-  context.textAlign='center';
-  context.textBaseline='middle';
-  context.fillText(percent.toFixed(0)+'%',256,128);
-  
-  sprite.material.map.needsUpdate=true;
+  if(sprite) sprite.pct = percent || 0;
 }
 
 /* ================= CREATE PERSON MODEL ================= */
 const DEV_COLORS = [0xa855f7, 0x38bdf8, 0x34d399, 0xfbbf24, 0xf43f5e, 0xec4899, 0x22d3ee];
 let _devIdx = 0;
-function createPersonModel(){
+function createPersonModel(crowdTotal=0){
   if(window.YEP3D){
     const c = DEV_COLORS[(_devIdx++) % DEV_COLORS.length];
-    return YEP3D.createGLBActor('human',{ color:c, scale:0.78, animSpeed:0.8 });
+    return YEP3D.createGLBActor('human',{ color:c, scale:0.78, animSpeed:0.8, crowdTotal:crowdTotal });
   }
   return new THREE.Group();
 }
@@ -442,69 +406,40 @@ function createWaterCooler(){
   return group;
 }
 
+const _devDeskGeo=new THREE.BoxGeometry(2.5,0.15,1.5);
+const _devDeskMat=new THREE.MeshStandardMaterial({color:0xd1d5db});
+const _devLegGeo=new THREE.BoxGeometry(0.08,0.7,0.08);
+const _devLegMat=new THREE.MeshStandardMaterial({color:0x9ca3af});
+const _devMonGeo=new THREE.BoxGeometry(1.2,0.9,0.1);
+const _devMonMat=new THREE.MeshStandardMaterial({color:0x1f2937});
+const _devScrGeo=new THREE.BoxGeometry(1.1,0.8,0.05);
+const _devScrMat=new THREE.MeshStandardMaterial({color:0x60a5fa,emissive:0x3b82f6,emissiveIntensity:0.5});
+const _devStandGeo=new THREE.CylinderGeometry(0.08,0.08,0.3,8);
+const _devStandMat=new THREE.MeshStandardMaterial({color:0x374151});
+const _devBarBaseGeo=new THREE.BoxGeometry(0.3,0.1,0.3);
+const _devBarBaseMat=new THREE.MeshStandardMaterial({color:0x6b7280});
+const _devBarGeo=new THREE.BoxGeometry(0.25,3,0.25);
+
 /* ================= CREATE COMPUTER SETUP ================= */
 function createComputerSetup(){
   const group=new THREE.Group();
-  
-  // Monitor
-  const monitor=new THREE.Mesh(
-    new THREE.BoxGeometry(1.2,0.9,0.1),
-    new THREE.MeshStandardMaterial({color:0x1f2937})
-  );
+  const monitor=new THREE.Mesh(_devMonGeo,_devMonMat);
   monitor.position.set(0,1.3,-0.5);
-  monitor.castShadow=true;
   group.add(monitor);
-  
-  // Screen (glowing)
-  const screen=new THREE.Mesh(
-    new THREE.BoxGeometry(1.1,0.8,0.05),
-    new THREE.MeshStandardMaterial({
-      color:0x60a5fa,
-      emissive:0x3b82f6,
-      emissiveIntensity:0.5
-    })
-  );
+  const screen=new THREE.Mesh(_devScrGeo,_devScrMat);
   screen.position.set(0,1.3,-0.45);
   group.add(screen);
-  
-  // Monitor stand
-  const stand=new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08,0.08,0.3,8),
-    new THREE.MeshStandardMaterial({color:0x374151})
-  );
+  const stand=new THREE.Mesh(_devStandGeo,_devStandMat);
   stand.position.set(0,0.95,-0.5);
-  stand.castShadow=true;
   group.add(stand);
-  
-  // Keyboard
-  const keyboard=new THREE.Mesh(
-    new THREE.BoxGeometry(0.8,0.05,0.3),
-    new THREE.MeshStandardMaterial({color:0x1f2937})
-  );
-  keyboard.position.set(0,0.81,0.2);
-  keyboard.castShadow=true;
-  group.add(keyboard);
-  
-  // Mouse
-  const mouse=new THREE.Mesh(
-    new THREE.BoxGeometry(0.1,0.05,0.15),
-    new THREE.MeshStandardMaterial({color:0x374151})
-  );
-  mouse.position.set(0.5,0.81,0.3);
-  mouse.castShadow=true;
-  group.add(mouse);
-  
   return group;
 }
 
 /* ================= BUILD OFFICE ================= */
 function buildOffice(count){
-  // Clear previous objects
   bars.forEach(b=>scene.remove(b));
   desks.forEach(d=>scene.remove(d));
   persons.forEach(p=>scene.remove(p));
-  labels.forEach(l=>scene.remove(l));
-  progressTexts.forEach(t=>scene.remove(t));
   waterCoolers.forEach(w=>scene.remove(w));
   bars=[];
   desks=[];
@@ -520,70 +455,51 @@ function buildOffice(count){
   const cols=Math.ceil(Math.sqrt(count));
   const spacing=6;
   const offset=(cols-1)*spacing/2;
+  maxCameraDist=Math.max(90, offset*2.8);
+  cameraDistance=Math.min(maxCameraDist, Math.max(24, offset*1.65));
 
   for(let i=0;i<count;i++){
     const x=(i%cols)*spacing-offset;
     const z=Math.floor(i/cols)*spacing-offset;
 
-    // Desk
-    const desk=new THREE.Mesh(
-      new THREE.BoxGeometry(2.5,0.15,1.5),
-      new THREE.MeshStandardMaterial({color:0xd1d5db})
-    );
+    const desk=new THREE.Mesh(_devDeskGeo,_devDeskMat);
     desk.position.set(x,0.75,z);
-    desk.castShadow=true;
-    desk.receiveShadow=true;
     scene.add(desk);
     desks.push(desk);
     
-    // Desk legs
     const legPositions=[[-1,0.5],[-1,-0.5],[1,0.5],[1,-0.5]];
     legPositions.forEach(([dx,dz])=>{
-      const leg=new THREE.Mesh(
-        new THREE.BoxGeometry(0.08,0.7,0.08),
-        new THREE.MeshStandardMaterial({color:0x9ca3af})
-      );
+      const leg=new THREE.Mesh(_devLegGeo,_devLegMat);
       leg.position.set(x+dx,0.35,z+dz);
-      leg.castShadow=true;
       scene.add(leg);
       desks.push(leg);
     });
 
-    // Computer setup on desk
     const computer=createComputerSetup();
     computer.position.set(x,0.05,z);
     scene.add(computer);
     desks.push(computer);
 
-    // Person sitting at desk
-    const person=createPersonModel();
+    const person=createPersonModel(count);
     person.position.set(x,0.05,z+0.6);
     scene.add(person);
     persons.push(person);
     
-    // Initialize person state
     personStates.push('working');
     personTargets.push(null);
     personOriginalPos.push({x:x,y:0.05,z:z+0.6});
 
-    // Name label above person
     const label=createTextSprite(names[i]);
     label.position.set(x,3.5,z);
-    scene.add(label);
     labels.push(label);
 
-    // Progress bar BESIDE the desk
-    const barBase=new THREE.Mesh(
-      new THREE.BoxGeometry(0.3,0.1,0.3),
-      new THREE.MeshStandardMaterial({color:0x6b7280})
-    );
+    const barBase=new THREE.Mesh(_devBarBaseGeo,_devBarBaseMat);
     barBase.position.set(x-2,0.8,z);
-    barBase.castShadow=true;
     scene.add(barBase);
     desks.push(barBase);
     
     const bar=new THREE.Mesh(
-      new THREE.BoxGeometry(0.25,3,0.25),
+      _devBarGeo,
       new THREE.MeshStandardMaterial({
         color:0x00d4ff,
         emissive:0x00aaff,
@@ -591,14 +507,11 @@ function buildOffice(count){
       })
     );
     bar.position.set(x-2,1.5,z);
-    bar.castShadow=true;
     scene.add(bar);
     bars.push(bar);
     
-    // Progress percentage text above bar
     const progressText=createProgressTextSprite(0);
     progressText.position.set(x-2,4,z);
-    scene.add(progressText);
     progressTexts.push(progressText);
   }
   
@@ -987,6 +900,23 @@ function animate(){
   if(window.YEP3D)YEP3D.updateMixers(_dt);
   updatePersonAnimations();
   updateCamera();
+  if(yepDevLabels && labels.length){
+    let maxP = 0;
+    for(let k=0;k<progress.length;k++) if(progress[k]>maxP) maxP=progress[k];
+    const items = labels.map((l, i) => {
+      const pct = progress[i] || 0;
+      const isTop = pct >= 100 || (isGameRunning && maxP > 0 && pct >= maxP - 1);
+      return {
+        name: `${l.name} (${pct.toFixed(0)}%)`,
+        pos: l.position,
+        yOffset: 0,
+        color: pct >= 100 ? '#22c55e' : '#a855f7',
+        highlight: isTop,
+        priority: pct * 100 + (personStates[i] !== 'working' ? 500 : 0),
+      };
+    });
+    yepDevLabels.render(items, camera);
+  }
   renderer.render(scene,camera);
 }
 animate();
@@ -1030,8 +960,8 @@ document.addEventListener("mousemove",(e)=>{
 // Zoom with mouse wheel
 renderer.domElement.addEventListener("wheel",(e)=>{
   e.preventDefault();
-  cameraDistance+=e.deltaY*0.02;
-  cameraDistance=Math.max(10,Math.min(60,cameraDistance));
+  cameraDistance+=e.deltaY*0.03;
+  cameraDistance=Math.max(10,Math.min(maxCameraDist,cameraDistance));
 });
 
 window.addEventListener("resize",()=>{

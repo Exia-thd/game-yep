@@ -122,6 +122,23 @@
     const o = opts || {};
     const group = new THREE.Group();
     const scale = o.scale || 1;
+
+    // Automatic Crowd LOD: for large crowds (>48 players), keep heroes/bosses as full .glb
+    // while switching crowd extras to lightweight shared-geometry stylized models for 60 FPS!
+    if ((o.crowdTotal || 0) > 48 && !o.forceGLB && !o.forceAnimate) {
+      const lite = createStyledCharacter({
+        color: o.color,
+        prop: o.prop,
+        hat: o.hat,
+        scale: scale,
+      });
+      if (o.extraRotY) lite.rotation.y = o.extraRotY;
+      group.add(lite);
+      group.userData = Object.assign(group.userData, lite.userData);
+      group.userData.isCrowdLite = true;
+      return group;
+    }
+
     group.scale.setScalar(scale);
 
     // Baked soft contact shadow disc
@@ -600,8 +617,9 @@
   }
 
   // ── Sculpted 3D Koi / Tropical Race Fish (LatheGeometry + Glowing Fins, 100% Shared Geometries!) ──
-  function createStyledFish(colorHex) {
+  function createStyledFish(colorHex, opts) {
     const THREE = global.THREE;
+    const compact = Boolean(opts && opts.compact);
     const group = new THREE.Group();
 
     const bodyGeo = cachedGeo('geo:koiBody', () => {
@@ -702,39 +720,41 @@
     const body = new THREE.Mesh(bodyGeo, bodyMat);
     group.add(body);
 
-    // Metallic dorsal accent ring
-    const accent = new THREE.Mesh(cachedGeo('geo:koiBand', () => new THREE.TorusGeometry(0.84, 0.08, 8, 16)), stripeMat);
-    accent.rotation.y = Math.PI / 2;
-    accent.scale.set(0.66, 0.86, 1);
-    accent.position.set(-0.35, 0, 0);
-    group.add(accent);
-
     // Animated Tail Pivot
     const tail = new THREE.Mesh(tailGeo, finMat);
     tail.position.set(2.35, 0, 0);
     group.add(tail);
 
-    // Dorsal + Pectoral Fins
-    const dorsal = new THREE.Mesh(dorsalGeo, finMat);
-    dorsal.position.set(-0.2, 0.72, 0);
-    group.add(dorsal);
+    if (!compact) {
+      // Metallic dorsal accent ring
+      const accent = new THREE.Mesh(cachedGeo('geo:koiBand', () => new THREE.TorusGeometry(0.84, 0.08, 8, 16)), stripeMat);
+      accent.rotation.y = Math.PI / 2;
+      accent.scale.set(0.66, 0.86, 1);
+      accent.position.set(-0.35, 0, 0);
+      group.add(accent);
 
-    const pecL = new THREE.Mesh(pecGeo, finMat);
-    pecL.position.set(-0.6, -0.25, 0.58);
-    pecL.rotation.set(0.45, -0.35, 0);
-    const pecR = new THREE.Mesh(pecGeo, finMat);
-    pecR.position.set(-0.6, -0.25, -0.58);
-    pecR.rotation.set(-0.45, 0.35, 0);
-    group.add(pecL, pecR);
+      // Dorsal + Pectoral Fins
+      const dorsal = new THREE.Mesh(dorsalGeo, finMat);
+      dorsal.position.set(-0.2, 0.72, 0);
+      group.add(dorsal);
 
-    // Glossy Eyes
-    const eyeGeo = cachedGeo('geo:fishEye', () => new THREE.SphereGeometry(0.28, 10, 8));
-    const pupGeo = cachedGeo('geo:fishPupil', () => new THREE.SphereGeometry(0.15, 8, 8));
-    const le = new THREE.Mesh(eyeGeo, whiteMat); le.position.set(-1.68, 0.22, 0.5);
-    const re = new THREE.Mesh(eyeGeo, whiteMat); re.position.set(-1.68, 0.22, -0.5);
-    const lp = new THREE.Mesh(pupGeo, pupilMat); lp.position.set(-1.84, 0.22, 0.55);
-    const rp = new THREE.Mesh(pupGeo, pupilMat); rp.position.set(-1.84, 0.22, -0.55);
-    group.add(le, re, lp, rp);
+      const pecL = new THREE.Mesh(pecGeo, finMat);
+      pecL.position.set(-0.6, -0.25, 0.58);
+      pecL.rotation.set(0.45, -0.35, 0);
+      const pecR = new THREE.Mesh(pecGeo, finMat);
+      pecR.position.set(-0.6, -0.25, -0.58);
+      pecR.rotation.set(-0.45, 0.35, 0);
+      group.add(pecL, pecR);
+
+      // Glossy Eyes
+      const eyeGeo = cachedGeo('geo:fishEye', () => new THREE.SphereGeometry(0.28, 10, 8));
+      const pupGeo = cachedGeo('geo:fishPupil', () => new THREE.SphereGeometry(0.15, 8, 8));
+      const le = new THREE.Mesh(eyeGeo, whiteMat); le.position.set(-1.68, 0.22, 0.5);
+      const re = new THREE.Mesh(eyeGeo, whiteMat); re.position.set(-1.68, 0.22, -0.5);
+      const lp = new THREE.Mesh(pupGeo, pupilMat); lp.position.set(-1.84, 0.22, 0.55);
+      const rp = new THREE.Mesh(pupGeo, pupilMat); rp.position.set(-1.84, 0.22, -0.55);
+      group.add(le, re, lp, rp);
+    }
 
     group.userData.tail = tail;
     return group;
@@ -820,11 +840,17 @@
       if (!items || !items.length || !camera) return;
 
       const count = items.length;
-      const fontSize = count > 60 ? 12 : count > 30 ? 13 : 14;
+      const fontSize = count > 80 ? 12 : count > 30 ? 13 : 14;
+      const useCollisionCull = count > 24;
+      const maxChars = count > 60 ? 18 : 24;
+      const maxDrawn = count > 100 ? 34 : count > 40 ? 44 : count;
+
       ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
+      // Project visible items first so we can prioritize highlights/leaders and avoid overlapping walls!
+      const projected = [];
       for (let i = 0; i < count; i++) {
         const it = items[i];
         if (!it || !it.pos || it.hidden) continue;
@@ -836,17 +862,56 @@
         const y = Math.round((projVec.y * -0.5 + 0.5) * H) + (it.screenYOffset || 0);
         if (x < -90 || x > W + 90 || y < -30 || y > H + 30) continue;
 
-        const text = it.name || '';
+        projected.push({
+          it,
+          x,
+          y,
+          z: projVec.z,
+          prio: (it.highlight ? 1e6 : 0) + (typeof it.priority === 'number' ? it.priority : 0) - projVec.z * 10,
+        });
+      }
+
+      if (useCollisionCull) {
+        projected.sort((a, b) => b.prio - a.prio);
+      }
+
+      const placed = [];
+      const pad = 4;
+      const toDraw = [];
+
+      for (let i = 0; i < projected.length; i++) {
+        if (useCollisionCull && toDraw.length >= maxDrawn && !projected[i].it.highlight) continue;
+        const p = projected[i];
+        const raw = String(p.it.name || '');
+        const text = raw.length > maxChars ? raw.slice(0, maxChars - 1) + '…' : raw;
         const tw = ctx.measureText(text).width;
         const pw = Math.ceil(tw + 18);
         const ph = fontSize + 10;
-        const rx = Math.round(x - pw / 2);
-        const ry = Math.round(y - ph / 2);
+        const rx = Math.round(p.x - pw / 2);
+        const ry = Math.round(p.y - ph / 2);
 
-        // 100% solid opaque high-contrast pill (NEVER translucent/blurry!)
-        ctx.fillStyle = it.highlight ? '#fbbf24' : '#0b1120';
+        if (useCollisionCull && !p.it.alwaysShow) {
+          let overlaps = false;
+          for (let j = 0; j < placed.length; j++) {
+            const b = placed[j];
+            if (rx < b.x2 + pad && rx + pw + pad > b.x1 && ry < b.y2 + pad && ry + ph + pad > b.y1) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) continue;
+          placed.push({ x1: rx, y1: ry, x2: rx + pw, y2: ry + ph });
+        }
+        toDraw.push({ p, text, pw, ph, rx, ry });
+      }
+
+      // Draw back-to-front so highest priority / highlighted pills always sit cleanly on top
+      for (let i = toDraw.length - 1; i >= 0; i--) {
+        const { p, text, pw, ph, rx, ry } = toDraw[i];
+        const it = p.it;
+        ctx.fillStyle = it.bg || (it.highlight ? '#fbbf24' : '#0b1120');
         ctx.strokeStyle = it.highlight ? '#ffffff' : (it.color || '#38bdf8');
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = it.highlight ? 2.8 : 2.1;
 
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(rx, ry, pw, ph, ph / 2);
@@ -854,8 +919,8 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = it.highlight ? '#090d1f' : '#ffffff';
-        ctx.fillText(text, x, y + 0.5);
+        ctx.fillStyle = it.textColor || (it.highlight ? '#090d1f' : '#ffffff');
+        ctx.fillText(text, p.x, p.y + 0.5);
       }
     }
 
@@ -884,11 +949,17 @@
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = '900 46px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+    const rawLabel = String(text || '').trim();
+    const label = rawLabel.length > 24 ? rawLabel.slice(0, 23) + '…' : rawLabel;
+    let fs = 46;
+    ctx.font = `900 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+    while (fs > 22 && ctx.measureText(label).width > 452) {
+      fs -= 2;
+      ctx.font = `900 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+    }
     ctx.fillStyle = o.color || '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const label = String(text || '').length > 18 ? String(text).slice(0, 17) + '…' : String(text || '');
     ctx.fillText(label, 256, 66);
 
     const tex = new THREE.CanvasTexture(c);
