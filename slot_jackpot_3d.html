@@ -330,6 +330,10 @@
       r.speed = 18 + idx * 3;
       r.stopAt = 2.4 + idx * 1.15;
       r.stopped = false;
+      r.landing = false;
+      r.landT = 0;
+      r.landStart = 0;
+      r.landTarget = 0;
     });
     topBanner.textContent = `🎰 Đang quay Slot từ ${allPool.length} người chơi...`;
   }
@@ -345,7 +349,7 @@
     topBanner.textContent = `🎉 JACKPOT: ${currentWinners.join(', ')}`;
     winTitle.textContent = `🎰 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    setTimeout(() => winModal.classList.add('open'), 650);
+    setTimeout(() => winModal.classList.add('open'), 1150);
   }
 
   startBtn.addEventListener('click', startSpin);
@@ -380,16 +384,27 @@
       let allStopped = true;
       reels.forEach((r) => {
         if (!r.stopped) {
-          if (spinElapsed >= r.stopAt) {
-            r.speed *= 0.86;
-            if (r.speed < 0.35) {
-              r.speed = 0;
+          if (!r.landing && spinElapsed >= r.stopAt) {
+            r.landing = true;
+            r.landT = 0;
+            r.landStart = r.mesh.rotation.x;
+            // Smoothly coast forward to the next clean 2π multiple (aligning 777 with ZERO backward snap!)
+            r.landTarget = Math.ceil(r.mesh.rotation.x / (Math.PI * 2) + 0.6) * (Math.PI * 2);
+          }
+          if (r.landing) {
+            r.landT += dt;
+            const p = Math.min(1, r.landT / 0.65);
+            // Smooth mechanical ease-out with subtle click settle
+            const ease = 1 - Math.pow(1 - p, 3);
+            r.mesh.rotation.x = r.landStart + (r.landTarget - r.landStart) * ease;
+            if (p >= 1) {
+              r.mesh.rotation.x = 0;
               r.stopped = true;
-              r.mesh.rotation.x = 0; // align 777!
               YEP.playSfx('tick');
             }
+          } else {
+            r.mesh.rotation.x += r.speed * dt;
           }
-          r.mesh.rotation.x += r.speed * dt;
           if (!r.stopped) allStopped = false;
         }
       });

@@ -308,7 +308,7 @@
     topBanner.textContent = `🎉 KẾT QUẢ LÔ TÔ: ${currentWinners.join(', ')}`;
     winTitle.textContent = `🎱 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    winModal.classList.add('open');
+    setTimeout(() => winModal.classList.add('open'), 950);
   }
 
   startBtn.addEventListener('click', startSpin);

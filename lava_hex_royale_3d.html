@@ -392,7 +392,7 @@
     YEP.recordWinners(winner.name, 'Sàn Dung Nham Sụp Đổ 3D');
     topBanner.textContent = `👑 NGƯỜI SỐNG SÓT CUỐI CÙNG: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 750);
+    setTimeout(() => winModal.classList.add('open'), 1350);
   }
 
   startBtn.addEventListener('click', startBattle);
@@ -491,15 +491,31 @@
         const a = actors[i];
         if (a.alive) {
           if (!a.isLucky && elapsed >= a.elimAt) {
-            a.alive = false;
-            a.falling = true;
-            // Push toward outer lava edge
-            const ang = Math.atan2(a.z, a.x) || Math.random() * Math.PI * 2;
-            a.vx = Math.cos(ang) * 9;
-            a.vz = Math.sin(ang) * 9;
-            a.vy = 7.5;
-            newlyElim.push(a.name);
-            continue;
+            // Find the exact hex tile beneath this player's feet and collapse it so the fall is 100% physically coherent!
+            let underTile = null;
+            let bestD = Infinity;
+            for (let ti = 0; ti < tiles.length; ti++) {
+              const tl = tiles[ti];
+              if (tl.ring === 0 || tl.state === 'GONE') continue;
+              const d = (tl.x - a.x) * (tl.x - a.x) + (tl.z - a.z) * (tl.z - a.z);
+              if (d < bestD) { bestD = d; underTile = tl; }
+            }
+            if (underTile && underTile.state === 'SOLID') {
+              underTile.state = 'WARN';
+              underTile.warnEndAt = nowMs + 340;
+              a.elimAt = elapsed + 0.34;
+              // Hold player on the shaking tile briefly before it collapses!
+              a.vx *= 0.2; a.vz *= 0.2;
+            } else {
+              a.alive = false;
+              a.falling = true;
+              const ang = Math.atan2(a.z, a.x) || Math.random() * Math.PI * 2;
+              a.vx = Math.cos(ang) * 4.5;
+              a.vz = Math.sin(ang) * 4.5;
+              a.vy = 2.2;
+              newlyElim.push(a.name);
+              continue;
+            }
           }
           aliveCount++;
           lastSurvivor = a;

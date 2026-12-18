@@ -288,26 +288,34 @@
 
     raceDur = Math.max(8, Math.min(90, Number(document.getElementById('raceDuration').value) || 20));
     const total = names.length;
-    const luckyIdx = Math.floor(Math.random() * total);
+    const gridOrder = names.map((_, idx) => idx);
+    for (let i = gridOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [gridOrder[i], gridOrder[j]] = [gridOrder[j], gridOrder[i]];
+    }
 
     names.forEach((name, i) => {
+      const slot = gridOrder[i];
       const colIdx = i % ROCKET_COLS.length;
       const mesh = createRocketMesh(colIdx);
-      const angle = (i / Math.max(1, Math.min(28, total))) * Math.PI * 2;
-      const rad = 4 + (i % 14) * 1.35;
+      const angle = (slot / Math.max(1, Math.min(28, total))) * Math.PI * 2;
+      const rad = 4 + (slot % 14) * 1.35;
       const x = Math.cos(angle) * rad * 1.4;
       const y = 10 + Math.sin(angle) * rad * 0.75;
-      const z = 8 + Math.floor(i / 28) * 5.2;
+      const z = 4 + Math.floor(slot / 28) * 2.2;
       mesh.position.set(x, y, z);
       scene.add(mesh);
 
+      const avgSpd = (TRACK_LEN + z) / raceDur;
       rockets.push({
         name, mesh, x, y, z,
         colorHex: '#' + ROCKET_COLS[colIdx].toString(16).padStart(6, '0'),
-        baseSpeed: (TRACK_LEN / raceDur) * (0.86 + Math.random() * 0.24),
+        baseSpeed: avgSpd * (0.93 + Math.random() * 0.14),
+        lastSpeed: avgSpd,
         phase: Math.random() * Math.PI * 2,
+        phase2: Math.random() * Math.PI * 2,
+        freq: 0.9 + Math.random() * 0.8,
         boostUntil: 0,
-        isLucky: i === luckyIdx,
       });
     });
 
@@ -331,7 +339,7 @@
     YEP.recordWinners(winner.name, 'Đua Tên Lửa Lên Mặt Trăng 3D');
     topBanner.textContent = `🌕 CHINH PHỤC MẶT TRĂNG: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 800);
+    setTimeout(() => winModal.classList.add('open'), 1650);
   }
 
   startBtn.addEventListener('click', startRace);
@@ -357,16 +365,12 @@
 
       for (let i = 0; i < rockets.length; i++) {
         const r = rockets[i];
-        if (Math.random() < 0.01) r.boostUntil = t + 1.4;
+        if (Math.random() < 0.009) r.boostUntil = t + 1.45;
         const warp = t < r.boostUntil;
-        let spd = r.baseSpeed * (0.88 + Math.sin(t * 2.5 + r.phase) * 0.14);
-        if (warp) spd *= 1.45;
-        if (r.isLucky && pct > 0.6) {
-          const needed = (r.z - (-TRACK_LEN)) / Math.max(0.35, raceDur - elapsed);
-          spd = Math.max(spd, needed * 1.07);
-        } else if (!r.isLucky && r.z < -TRACK_LEN + 12 && pct < 0.98) {
-          spd *= 0.42;
-        }
+        const wave = 1 + Math.sin(t * r.freq + r.phase) * 0.12 + Math.cos(t * 0.7 + r.phase2) * 0.08;
+        let spd = r.baseSpeed * wave;
+        if (warp) spd *= 1.32;
+        r.lastSpeed = spd;
         r.z -= spd * dt;
         r.mesh.position.set(r.x + Math.sin(t * 2 + r.phase) * 0.8, r.y + Math.cos(t * 2.2 + r.phase) * 0.8, r.z);
         const fl = r.mesh.userData.flame;
@@ -387,10 +391,26 @@
         leaderRows.innerHTML = top8.map((d, idx) => `<div class="leader-row">${idx + 1}. ${d.name}</div>`).join('');
       }
 
-      if (leader.z <= -TRACK_LEN + 2 || elapsed >= raceDur + 1.2) {
+      if (leader.z <= -TRACK_LEN + 2 || elapsed >= raceDur * 1.65) {
         finishRace(leader);
       }
     } else if (state === 'DONE' && winnerRocket) {
+      // Winner rocket triumphantly orbits Moon while other rockets coast smoothly!
+      for (let i = 0; i < rockets.length; i++) {
+        const r = rockets[i];
+        if (r === winnerRocket) {
+          const ox = Math.cos(t * 1.8) * 14;
+          const oz = -TRACK_LEN - 14 + Math.sin(t * 1.8) * 14;
+          r.mesh.position.x += (ox - r.mesh.position.x) * Math.min(1, dt * 4);
+          r.mesh.position.y += (15 + Math.sin(t * 3) * 2 - r.mesh.position.y) * Math.min(1, dt * 4);
+          r.mesh.position.z += (oz - r.mesh.position.z) * Math.min(1, dt * 4);
+        } else {
+          r.lastSpeed *= Math.pow(0.32, dt);
+          r.z -= r.lastSpeed * dt;
+          r.mesh.position.z = r.z;
+        }
+      }
+      moonRing.rotation.z += dt * 1.8;
       camera.position.x += (Math.sin(t * 0.8) * 28 - camera.position.x) * Math.min(1, dt * 3);
       camera.position.y += (24 - camera.position.y) * Math.min(1, dt * 3);
       camera.position.z += (-TRACK_LEN + 34 - camera.position.z) * Math.min(1, dt * 3);

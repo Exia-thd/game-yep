@@ -686,7 +686,7 @@ function startGame(){
   const parsedTarget = parseInt(document.getElementById("targetViolations").value, 10);
   const parsedInterval = parseInt(document.getElementById("checkInterval").value, 10);
   const parsedNoViol = parseInt(document.getElementById("noViolationRate").value, 10);
-  targetViolations = Math.max(1, Number.isNaN(parsedTarget) ? 3 : parsedTarget);
+  targetViolations = Math.min(names.length, Math.max(1, Number.isNaN(parsedTarget) ? 3 : parsedTarget));
   checkInterval = Math.max(1, Number.isNaN(parsedInterval) ? 2 : parsedInterval);
   noViolationRate = Number.isNaN(parsedNoViol) ? 75 : parsedNoViol;
   

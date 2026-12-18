@@ -421,11 +421,13 @@
   }
   if (capMesh.instanceColor) capMesh.instanceColor.needsUpdate = true;
 
-  // Golden hero capsule that pops out of the chute
-  const heroCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.58, 22, 18),
-    new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.15 })
-  );
+  // Golden 2-half hero capsule that pops out of the chute & splits open!
+  const heroCap = new THREE.Group();
+  const capGoldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.5, metalness: 0.85, roughness: 0.15 });
+  const capTopHalf = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), capGoldMat);
+  const capBotHalf = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.25 }));
+  const capCore = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  heroCap.add(capTopHalf, capBotHalf, capCore);
   heroCap.visible = false;
   scene.add(heroCap);
 
@@ -489,7 +491,10 @@
         </div>`)
       .join('');
     stageStatus.textContent = `🏆 Đã rút xong ${pendingWinners.length} người may mắn!`;
-    revealOverlay.classList.add('open');
+    setTimeout(() => {
+      heroCap.visible = false;
+      revealOverlay.classList.add('open');
+    }, 650);
   }
 
   drawBtn.addEventListener('click', startDraw);
@@ -535,6 +540,9 @@
       if (phaseTimer >= 3.2) {
         phase = 'ejecting';
         phaseTimer = 0;
+        capTopHalf.position.y = 0;
+        capBotHalf.position.y = 0;
+        capCore.scale.setScalar(0.5);
         heroCap.visible = true;
         heroCap.position.set(0, 1.0, 2.8);
         heroCap.scale.setScalar(0.5);
@@ -543,13 +551,18 @@
       }
     } else if (phase === 'ejecting') {
       phaseTimer += dt;
-      const p = Math.min(1, phaseTimer / 1.15);
-      heroCap.position.z = 2.8 + p * 3.8;
-      heroCap.position.y = 1.0 + Math.sin(p * Math.PI) * 2.4 + p * 1.4;
+      const p = Math.min(1, phaseTimer / 1.35);
+      heroCap.position.z = 2.8 + p * 4.0;
+      heroCap.position.y = 1.0 + Math.sin(p * Math.PI) * 2.2 + p * 1.5;
       heroCap.rotation.y += dt * 7;
-      heroCap.scale.setScalar(0.5 + p * 0.95);
+      heroCap.scale.setScalar(0.55 + p * 0.95);
+      if (p > 0.6) {
+        const op = (p - 0.6) / 0.4;
+        capTopHalf.position.y = op * 0.9;
+        capBotHalf.position.y = -op * 0.7;
+        capCore.scale.setScalar(0.5 + op * 1.8);
+      }
       if (p >= 1) {
-        heroCap.visible = false;
         finishReveal();
       }
     }

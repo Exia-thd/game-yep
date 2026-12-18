@@ -1096,58 +1096,67 @@ Lê Văn C"></textarea>
       const wf = winCine.fish;
       if (!aiAgent) return;
 
-      const targetZ = aiAgent.position + 0.8;
+      // Keep other alive fish coasting gently so the river stays alive instead of freezing!
+      fishes.forEach((f, idx) => {
+        if (f === wf || eliminatedFishes.includes(f.name)) return;
+        f.speed *= 0.96;
+        f.position -= Math.max(0.08, f.speed * 0.45);
+        f.mesh.position.z = f.position;
+        f.mesh.position.y = Math.sin(time * 4 + idx) * 0.3;
+      });
+
+      const targetZ = aiAgent.position + 1.2;
       const dz = targetZ - wf.position;
+      const dx = aiAgent.mesh.position.x - wf.mesh.position.x;
 
       if (winCine.phase === 'CHASE') {
-        wf.targetSpeed = 4.5;  // Much faster: was 1.6, now 4.5 for dramatic chase
-        wf.speed += (wf.targetSpeed - wf.speed) * 0.12;
-
-        wf.position += dz * 0.08;
+        const elapsedMs = Date.now() - winCine.startAt;
+        // Smooth deterministic approach so fish never stalls far behind the gift box
+        wf.position += dz * 0.14;
         wf.mesh.position.z = wf.position;
+        wf.mesh.position.x += dx * 0.12;
+        wf.mesh.position.y = Math.sin(time * 12) * 0.8 + 0.9;
+        wf.mesh.rotation.y = -Math.PI/2 + Math.sin(time * 9) * 0.25;
+        wf.mesh.rotation.z = Math.sin(time * 10) * 0.16;
 
-        wf.mesh.position.y = Math.sin(time * 14) * 1.2 + 1.0;
-        wf.mesh.rotation.y = -Math.PI/2 + Math.sin(time * 10) * 0.35;
-        wf.mesh.rotation.z = Math.sin(time * 12) * 0.25;
-
-        const camT = { x: wf.mesh.position.x * 0.4, y: 28, z: wf.mesh.position.z + 18 };
+        const camT = { x: wf.mesh.position.x * 0.4, y: 26, z: wf.mesh.position.z + 20 };
         camera.position.x += (camT.x - camera.position.x) * 0.12;
         camera.position.y += (camT.y - camera.position.y) * 0.12;
         camera.position.z += (camT.z - camera.position.z) * 0.12;
-        camera.lookAt(wf.mesh.position.x, wf.mesh.position.y + 2, wf.mesh.position.z);
+        camera.lookAt(aiAgent.mesh.position.x, 2, aiAgent.position);
 
-        if (Math.abs(dz) < 1.2) {
+        if (Math.abs(dz) < 1.8 || elapsedMs >= 1150) {
           winCine.phase = 'BITE';
           winCine.biteAt = Date.now();
-          addEventLog(`🎁 ${wf.name} lao tới quà...`, 'info');
+          createConfetti();
+          addEventLog(`🎁 ${wf.name} chạm hộp quà vàng!`, 'caught');
         }
       }
 
       if (winCine.phase === 'BITE') {
-        const p = clamp((Date.now() - winCine.biteAt) / 900, 0, 1);
+        const p = clamp((Date.now() - winCine.biteAt) / 1100, 0, 1);
 
-        wf.position += (targetZ - wf.position) * 0.20;
+        wf.position += (targetZ - wf.position) * 0.18;
         wf.mesh.position.z = wf.position;
+        wf.mesh.position.x += dx * 0.16;
+        wf.mesh.position.y = 1.6 + Math.sin(p * Math.PI * 3) * 0.7;
+        wf.mesh.rotation.y = -Math.PI/2 + Math.sin(time * 10) * 0.35;
 
-        const bitePulse = 1 + Math.sin(p * Math.PI) * 0.6;
-        wf.mesh.scale.set(bitePulse, bitePulse, bitePulse);
+        // Gift box lifts up, spins triumphantly & glows as confetti bursts!
+        aiAgent.mesh.rotation.y += 0.16;
+        aiAgent.mesh.position.y = 1.5 + Math.sin(p * Math.PI * 0.5) * 4.5;
+        const giftScale = 1 + Math.sin(p * Math.PI) * 0.45;
+        aiAgent.mesh.scale.set(giftScale, giftScale, giftScale);
 
-        wf.mesh.rotation.y = -Math.PI/2 + Math.sin(time * 20) * 0.5;
-        wf.mesh.position.y = 2 + Math.sin(time * 18) * 0.6;
-
-        aiAgent.mesh.rotation.y = Math.sin(time * 18) * 0.6;
-        aiAgent.mesh.position.y = Math.sin(time * 14) * 0.8;
-
-        const camT = { x: wf.mesh.position.x * 0.3, y: 24, z: wf.mesh.position.z + 14 };
-        camera.position.x += (camT.x - camera.position.x) * 0.14;
-        camera.position.y += (camT.y - camera.position.y) * 0.14;
-        camera.position.z += (camT.z - camera.position.z) * 0.14;
-        camera.lookAt(wf.mesh.position.x, wf.mesh.position.y + 1.5, wf.mesh.position.z);
+        const camT = { x: wf.mesh.position.x * 0.3, y: 22, z: wf.mesh.position.z + 18 };
+        camera.position.x += (camT.x - camera.position.x) * 0.12;
+        camera.position.y += (camT.y - camera.position.y) * 0.12;
+        camera.position.z += (camT.z - camera.position.z) * 0.12;
+        camera.lookAt(aiAgent.mesh.position.x, 3.2, aiAgent.position);
 
         if (p >= 1) {
-          addEventLog(`🎁 ${wf.name} bắt được quà!`, 'caught');
           winCine.phase = 'SHOW';
-          setTimeout(() => announceWinnerUI(), 450);
+          announceWinnerUI();
         }
       }
     }
@@ -1333,11 +1342,15 @@ Lê Văn C"></textarea>
       const activeCatch = fishermen.find(fm => fm.isCatching && fm.catchProgress > 0 && fm.catchProgress < 1);
       const timeScale = activeCatch ? 0.6 : 1.0;
 
-      // AI move
-      aiAgent.position -= aiAgent.speed * timeScale;
+      // AI gift box paces naturally just ahead of the lead fish so finish is always crisp and exciting!
+      const aliveForPace = fishes.filter(f => !eliminatedFishes.includes(f.name));
+      const leadZ = aliveForPace.length ? aliveForPace.reduce((m, f) => Math.min(m, f.position), 0) : 0;
+      const desiredGap = Math.max(4, 24 * (1 - clamp(elapsed / raceDuration, 0, 1)));
+      const targetGiftZ = leadZ - desiredGap;
+      aiAgent.position += (targetGiftZ - aiAgent.position) * 0.06;
       aiAgent.mesh.position.z = aiAgent.position;
-      aiAgent.mesh.position.y = Math.sin(time*3)*0.3;
-      aiAgent.mesh.rotation.y = Math.sin(time*2)*0.2;
+      aiAgent.mesh.position.y = 0.6 + Math.sin(time*3)*0.35;
+      aiAgent.mesh.rotation.y = Math.sin(time*2)*0.25;
 
       tryScheduleCatch();
       scheduleOvertakeIfNeeded();

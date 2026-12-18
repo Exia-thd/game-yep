@@ -247,6 +247,7 @@
     meteors.push({ group, reticle, sx, sz, tx, tz, bornAt: performance.now(), dur: 0.65, victims });
   }
 
+  const fireGeo = new THREE.SphereGeometry(1.4, 12, 10);
   function spawnBlast(x, z) {
     const m = new THREE.Mesh(
       blastGeo,
@@ -255,7 +256,13 @@
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.25, z);
     scene.add(m);
-    blasts.push({ mesh: m, life: 0.55 });
+    const fb = new THREE.Mesh(
+      fireGeo,
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+    );
+    fb.position.set(x, 1.2, z);
+    scene.add(fb);
+    blasts.push({ mesh: m, fireball: fb, life: 0.55 });
   }
 
   const COLORS = [0x38bdf8, 0xfbbf24, 0x34d399, 0xf472b6, 0xa78bfa, 0xfb923c, 0x22d3ee, 0x4ade80];
@@ -275,7 +282,7 @@
     actors = [];
     meteors.forEach((m) => { scene.remove(m.group); scene.remove(m.reticle); });
     meteors.length = 0;
-    blasts.forEach((b) => scene.remove(b.mesh));
+    blasts.forEach((b) => { scene.remove(b.mesh); if (b.fireball) scene.remove(b.fireball); });
     blasts.length = 0;
     YEP3D.clearMixers();
   }
@@ -372,7 +379,7 @@
     YEP.recordWinners(winner.name, 'Đảo Thiên Thạch 3D');
     topBanner.textContent = `👑 NGƯỜI SỐNG SÓT CUỐI CÙNG: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 750);
+    setTimeout(() => winModal.classList.add('open'), 1350);
   }
 
   startBtn.addEventListener('click', startBattle);
@@ -435,11 +442,18 @@
     for (let i = blasts.length - 1; i >= 0; i--) {
       const b = blasts[i];
       b.life -= dt;
+      const frac = Math.max(0, b.life / 0.55);
       b.mesh.scale.setScalar(1 + (0.55 - b.life) * 8);
-      b.mesh.material.opacity = Math.max(0, b.life / 0.55);
+      b.mesh.material.opacity = frac;
+      if (b.fireball) {
+        b.fireball.scale.setScalar(1 + (1 - frac) * 3.2);
+        b.fireball.position.y = 1.2 + (1 - frac) * 2.5;
+        b.fireball.material.opacity = frac * 0.85;
+      }
       if (b.life <= 0) {
         scene.remove(b.mesh);
         b.mesh.material.dispose();
+        if (b.fireball) { scene.remove(b.fireball); b.fireball.material.dispose(); }
         blasts.splice(i, 1);
       }
     }

@@ -281,12 +281,17 @@
 
     raceDur = Math.max(8, Math.min(90, Number(document.getElementById('raceDuration').value) || 20));
     const total = names.length;
-    const luckyIdx = Math.floor(Math.random() * total);
+    const gridOrder = names.map((_, idx) => idx);
+    for (let i = gridOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [gridOrder[i], gridOrder[j]] = [gridOrder[j], gridOrder[i]];
+    }
 
     names.forEach((name, i) => {
+      const slot = gridOrder[i];
       const colHex = BIRD_COLS[i % BIRD_COLS.length];
       const modelKey = i % 2 === 0 ? 'parrot' : 'stork';
-      const useReal = total <= 48 || i < 32 || i === luckyIdx;
+      const useReal = total <= 48 || slot < 32;
       const mesh = YEP3D.createGLBActor(modelKey, {
         color: colHex,
         scale: 1.15,
@@ -295,22 +300,25 @@
         forceGLB: useReal,
         crowdTotal: total,
       });
-      const angle = (i / Math.max(1, Math.min(28, total))) * Math.PI * 2;
-      const rad = 4 + (i % 16) * 0.95;
+      const angle = (slot / Math.max(1, Math.min(28, total))) * Math.PI * 2;
+      const rad = 4 + (slot % 16) * 0.95;
       const x = Math.cos(angle) * rad * 1.4;
       const y = 8 + Math.sin(angle) * rad * 0.65;
-      const z = 6 + Math.floor(i / 28) * 5;
+      const z = 4 + Math.floor(slot / 28) * 2.2;
       mesh.rotation.y = Math.PI; // face -Z
       mesh.position.set(x, y, z);
       scene.add(mesh);
 
+      const avgSpd = (TRACK_LEN - 6 + z) / raceDur;
       birds.push({
         name, mesh, x, y, z,
         colorHex: '#' + colHex.toString(16).padStart(6, '0'),
-        baseSpeed: (TRACK_LEN / raceDur) * (0.86 + Math.random() * 0.24),
+        baseSpeed: avgSpd * (0.93 + Math.random() * 0.14),
+        lastSpeed: avgSpd,
         phase: Math.random() * Math.PI * 2,
+        phase2: Math.random() * Math.PI * 2,
+        freq: 0.9 + Math.random() * 0.8,
         boostUntil: 0,
-        isLucky: i === luckyIdx,
       });
     });
 
@@ -334,7 +342,7 @@
     YEP.recordWinners(winner.name, 'Đua Chim Thiên Đường 3D');
     topBanner.textContent = `👑 ĐOẠT VƯƠNG MIỆN: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 800);
+    setTimeout(() => winModal.classList.add('open'), 1650);
   }
 
   startBtn.addEventListener('click', startRace);
@@ -362,15 +370,11 @@
 
       for (let i = 0; i < birds.length; i++) {
         const b = birds[i];
-        if (Math.random() < 0.009) b.boostUntil = t + 1.4;
-        let spd = b.baseSpeed * (0.88 + Math.sin(t * 2.6 + b.phase) * 0.16);
-        if (t < b.boostUntil) spd *= 1.38;
-        if (b.isLucky && pct > 0.6) {
-          const needed = (b.z - (-TRACK_LEN + 6)) / Math.max(0.35, raceDur - elapsed);
-          spd = Math.max(spd, needed * 1.07);
-        } else if (!b.isLucky && b.z < -TRACK_LEN + 14 && pct < 0.98) {
-          spd *= 0.42;
-        }
+        if (Math.random() < 0.008) b.boostUntil = t + 1.45;
+        const wave = 1 + Math.sin(t * b.freq + b.phase) * 0.12 + Math.cos(t * 0.72 + b.phase2) * 0.08;
+        let spd = b.baseSpeed * wave;
+        if (t < b.boostUntil) spd *= 1.28;
+        b.lastSpeed = spd;
         b.z -= spd * dt;
         const bobY = b.y + Math.sin(t * 4.5 + b.phase) * 1.1;
         b.mesh.position.set(b.x + Math.sin(t * 1.8 + b.phase) * 1.5, bobY, b.z);
@@ -394,10 +398,27 @@
         leaderRows.innerHTML = top8.map((d, idx) => `<div class="leader-row">${idx + 1}. ${d.name}</div>`).join('');
       }
 
-      if (leader.z <= -TRACK_LEN + 6 || elapsed >= raceDur + 1.2) {
+      if (leader.z <= -TRACK_LEN + 6 || elapsed >= raceDur * 1.65) {
         finishRace(leader);
       }
     } else if (state === 'DONE' && winnerBird) {
+      // Smooth victory orbit around Golden Crown while other birds glide past
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        if (b === winnerBird) {
+          const ox = Math.cos(t * 2.2) * 5.5;
+          const oz = -TRACK_LEN + Math.sin(t * 2.2) * 5.5;
+          b.mesh.position.x += (ox - b.mesh.position.x) * Math.min(1, dt * 4);
+          b.mesh.position.y += (14.5 + Math.sin(t * 4) * 1.2 - b.mesh.position.y) * Math.min(1, dt * 4);
+          b.mesh.position.z += (oz - b.mesh.position.z) * Math.min(1, dt * 4);
+          b.mesh.rotation.y = Math.atan2(-Math.sin(t * 2.2), Math.cos(t * 2.2));
+        } else {
+          b.lastSpeed *= Math.pow(0.35, dt);
+          b.z -= b.lastSpeed * dt;
+          b.mesh.position.z = b.z;
+        }
+      }
+      gem.scale.setScalar(1.2 + Math.sin(t * 6) * 0.15);
       camera.position.x += (Math.sin(t * 0.9) * 18 - camera.position.x) * Math.min(1, dt * 3);
       camera.position.y += (20 - camera.position.y) * Math.min(1, dt * 3);
       camera.position.z += (-TRACK_LEN + 24 - camera.position.z) * Math.min(1, dt * 3);

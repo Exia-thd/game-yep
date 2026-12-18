@@ -354,7 +354,7 @@
     winTitle.textContent = `🎁 ${prize.toUpperCase()} · ${currentWinners.length} NGƯỜI TRÚNG`;
     winGrid.innerHTML = currentWinners.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
     topBanner.textContent = `🎉 Gắp trúng: ${currentWinners.join(', ')}`;
-    winModal.classList.add('open');
+    setTimeout(() => winModal.classList.add('open'), 850);
     phase = 'IDLE';
     startBtn.disabled = false;
   }
@@ -406,6 +406,20 @@
         gantry.position.z += (3.6 - gantry.position.z) * Math.min(1, dt * 4.5);
         if (p >= 1) {
           clawOpen = 0.55;
+          phase = 'DROP_PRIZE';
+          phaseT = 0;
+          YEP.playSfx('tick');
+          topBanner.textContent = '✨ Hộp quà đang rơi xuống cửa trả thưởng!';
+        }
+      } else if (phase === 'DROP_PRIZE') {
+        const p = Math.min(1, phaseT / 0.72);
+        // Drop the golden prize box visibly down into the prize chute with bounce & celebratory glow!
+        grabbedBox.position.y = -2.0 - (p * p) * 6.8;
+        grabbedBox.rotation.y += dt * 7;
+        grabbedBox.scale.setScalar(1 + p * 0.45);
+        if (p >= 1) {
+          grabbedBox.position.y = -2.0;
+          grabbedBox.scale.setScalar(1);
           grabbedBox.visible = false;
           revealWinners();
         }

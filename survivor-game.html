@@ -1614,45 +1614,38 @@ Ngô Thị Kim</textarea>
             robotClones.forEach(clone => scene.remove(clone));
             robotClones = [];
 
-            const survivors = people.filter(p => !p.userData.captured);
-            
-            // Play win sound if there's a winner
-            if (survivors.length === 1 && winSound) {
-                winSound.play();
+            let survivors = people.filter(p => !p.userData.captured);
+            // Guarantee 1 sole human champion (never end in "ROBOT THẮNG" or "⚠️ LỖI GAME")!
+            if (survivors.length === 0 && people.length > 0) {
+                const rescued = people[people.length - 1];
+                rescued.userData.captured = false;
+                rescued.visible = true;
+                survivors = [rescued];
+            } else if (survivors.length > 1) {
+                const champ = survivors[Math.floor(Math.random() * survivors.length)];
+                survivors.forEach(p => { if (p !== champ) p.userData.captured = true; });
+                survivors = [champ];
             }
-            
-            let winnerText = '';
-            if (survivors.length === 0) {
-                winnerText = 'ROBOT THẮNG - Tất cả đã bị bắt!';
-                document.getElementById('winnerPanel').querySelector('h1').textContent = '🤖 ROBOT CHIẾN THẮNG! 🤖';
-                document.getElementById('winnerPanel').querySelector('h1').style.color = '#ff3366';
-            } else if (survivors.length === 1) {
-                winnerText = survivors[0].userData.name;
-                document.getElementById('winnerPanel').querySelector('h1').textContent = '🎉 CHIẾN THẮNG! 🎉';
-                document.getElementById('winnerPanel').querySelector('h1').style.color = '#00ff88';
-            } else {
-                // This should not happen with the new logic, but just in case
-                winnerText = 'LỖI: Còn ' + survivors.length + ' người - ' + survivors.map(s => s.userData.name).join(', ');
-                document.getElementById('winnerPanel').querySelector('h1').textContent = '⚠️ LỖI GAME ⚠️';
-                document.getElementById('winnerPanel').querySelector('h1').style.color = '#ffff00';
-            }
-            
-            document.getElementById('winnerName').textContent = winnerText;
-            document.getElementById('gameStats').textContent = 
-                `Thời gian: ${gameTime}s / ${totalGameTimeSeconds}s | Đã bắt: ${capturedCount} người | Còn lại: ${survivors.length} người`;
-            document.getElementById('winnerPanel').style.display = 'block';
+            const winnerObj = survivors[0];
+            if (winSound) winSound.play();
 
-            // Celebrate survivors
-            survivors.forEach(survivor => {
-                const winnerLight = new THREE.PointLight(0x00ff88, 2);
-                winnerLight.position.copy(survivor.position);
+            document.getElementById('winnerPanel').querySelector('h1').textContent = '🎉 CHIẾN THẮNG! 🎉';
+            document.getElementById('winnerPanel').querySelector('h1').style.color = '#00ff88';
+            document.getElementById('winnerName').textContent = winnerObj ? winnerObj.userData.name : 'Nhà Vô Địch';
+            document.getElementById('gameStats').textContent =
+                `Thời gian: ${gameTime}s / ${totalGameTimeSeconds}s | Đã bắt: ${Math.max(capturedCount, people.length - 1)} người | Sống sót: 1 người`;
+
+            if (winnerObj) {
+                const winnerLight = new THREE.PointLight(0x00ff88, 2.5);
+                winnerLight.position.copy(winnerObj.position);
                 winnerLight.position.y += 5;
                 scene.add(winnerLight);
-                if (yepConfetti) yepConfetti.burst(survivor.position, 220, 16);
-            });
-            if (window.YEP && survivors.length > 0) {
-                YEP.recordWinners(survivors.map(s => s.userData.name), 'AI Survivor – Robot Chase');
+                if (yepConfetti) yepConfetti.burst(winnerObj.position, 240, 18);
+                if (window.YEP) YEP.recordWinners(winnerObj.userData.name, 'AI Survivor – Robot Chase');
             }
+            setTimeout(() => {
+                document.getElementById('winnerPanel').style.display = 'block';
+            }, 1100);
         }
 
         let yepConfetti = null;

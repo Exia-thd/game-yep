@@ -561,7 +561,7 @@
       remainingMulti > 0
         ? `NGƯỜI TRÚNG THƯỞNG (CÒN ${remainingMulti} LƯỢT QUAY)`
         : 'CHÚC MỪNG NGƯỜI CHIẾN THẮNG';
-    winModal.classList.add('open');
+    setTimeout(() => winModal.classList.add('open'), 900);
   }
 
   function renderSessionWinners() {

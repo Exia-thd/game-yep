@@ -484,12 +484,9 @@ Lê Văn C"></textarea>
     }
 
     function drawFinishLine() {
-      // Finish line position in world space (far ahead of starting position)
-      const finishLineWorldX = 3000; // Fixed position in world
-      // Convert to screen space
+      const finishLineWorldX = winCine.finishX || 3000;
       const x = finishLineWorldX - cameraOffset + canvas.width * 0.2;
 
-      // Only draw if visible on screen
       if (x < -100 || x > canvas.width + 100) return;
 
       const trackY = canvas.height * 0.35;
@@ -505,10 +502,10 @@ Lê Văn C"></textarea>
         }
       }
 
-      // Trophy at top
-      ctx.font = '900 40px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+      // Golden Finish Banner & Trophy at top
+      ctx.font = '900 42px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🏆', x + 22, trackY - 20);
+      ctx.fillText('🏆', x + 22, trackY - 22);
     }
 
     function drawHorse(horse, laneIndex, skipLabel) {
@@ -551,29 +548,13 @@ Lê Văn C"></textarea>
       const gallopPhase = frameCount * 0.3 * (horse.speed / 2);
       let gallopOffset = Math.abs(Math.sin(gallopPhase)) * (5 * scale / baseScale);
 
-      // BOOST JUMP - ngựa bay lên cao và giữ ở trên khi bức tốc! (ALWAYS VISIBLE)
+      // Athletic boost lunge (crisp natural surge instead of floating 150px in the sky)
       const boostCheckTime = Date.now();
       if (boostCheckTime < horse.scriptedBoostUntil && mode === MODE.RACING) {
-        const boostDuration = 2200; // Duration of boost
+        const boostDuration = 2200;
         const elapsed = boostDuration - (horse.scriptedBoostUntil - boostCheckTime);
-        const progress = elapsed / boostDuration; // 0 to 1
-
-        let jumpHeight = 0;
-        if (progress < 0.15) {
-          // Bay lên cao nhanh (0-15% thời gian)
-          const riseProgress = progress / 0.15;
-          jumpHeight = Math.sin(riseProgress * Math.PI * 0.5) * 150; // Tăng từ 120 lên 150 pixels!
-        } else if (progress < 0.85) {
-          // Giữ ở trên cao (15-85% thời gian)
-          jumpHeight = 150; // Giữ ở độ cao max
-          // Thêm dao động nhẹ để sinh động
-          jumpHeight += Math.sin(frameCount * 0.2) * 10;
-        } else {
-          // Hạ xuống từ từ (85-100% thời gian)
-          const fallProgress = (progress - 0.85) / 0.15;
-          jumpHeight = 150 * (1 - Math.sin(fallProgress * Math.PI * 0.5));
-        }
-
+        const progress = Math.max(0, Math.min(1, elapsed / boostDuration));
+        const jumpHeight = Math.sin(progress * Math.PI) * 24 + Math.abs(Math.sin(frameCount * 0.45)) * 8;
         gallopOffset += jumpHeight;
       }
 
@@ -1120,10 +1101,11 @@ Lê Văn C"></textarea>
       // Don't reset position - let winner sprint from current position!
       // wh.position stays as-is in the pack
 
-      // Start cinematic
+      // Place checkered finish line realistically ahead of the lead horse!
       mode = MODE.WIN_CINEMATIC;
       winCine.active = true;
       winCine.horse = wh;
+      winCine.finishX = wh.position + 460;
       winCine.phase = 'SPRINT';
       winCine.startAt = Date.now();
       winCine.finishAt = 0;
@@ -1140,41 +1122,44 @@ Lê Văn C"></textarea>
       const wh = winCine.horse;
 
       if (winCine.phase === 'SPRINT') {
-        // Winner EXPLODES forward from the pack with MASSIVE speed boost!
-        wh.targetSpeed = 20.0; // Super fast for dramatic burst
-        wh.speed += (wh.targetSpeed - wh.speed) * 0.25;
+        // Winner surges cleanly across the real checkered finish line while other horses still gallop naturally!
+        wh.targetSpeed = 7.4;
+        wh.speed += (wh.targetSpeed - wh.speed) * 0.16;
         wh.position += wh.speed;
 
-        // Stop other horses completely so winner stands out
         horses.forEach(h => {
           if (!h.isWinner && !eliminatedHorses.includes(h.name)) {
-            h.targetSpeed = 0; // Stop them completely
-            h.speed += (h.targetSpeed - h.speed) * 0.3;
-            // Don't move other horses at all during cinematic
+            h.targetSpeed = 3.1;
+            h.speed += (h.targetSpeed - h.speed) * 0.08;
+            h.position += h.speed;
+            if (h.position > winCine.finishX - 35) h.position = winCine.finishX - 35;
           }
         });
 
-        // Camera follows winner smoothly as they sprint ahead
-        const targetCameraOffset = wh.position - canvas.width * 0.5; // Keep winner centered
-        cameraOffset += (targetCameraOffset - cameraOffset) * 0.15; // Smooth camera
+        const targetCameraOffset = wh.position - canvas.width * 0.32;
+        cameraOffset += (targetCameraOffset - cameraOffset) * 0.14;
 
-        // Extended sprint duration so players can see the dramatic finish!
         const sprintDuration = (Date.now() - winCine.startAt) / 1000;
-        
-        // Check if winner has sprinted long enough
-        if (sprintDuration >= 4.0) {
+        if (wh.position >= winCine.finishX + 20 || sprintDuration >= 2.2) {
           winCine.phase = 'CELEBRATE';
           winCine.finishAt = Date.now();
+          createConfetti();
         }
       }
 
       if (winCine.phase === 'CELEBRATE') {
         const elapsed = Date.now() - winCine.finishAt;
+        // All horses smoothly coast to a celebratory trot past the finish line
+        horses.forEach(h => {
+          if (!eliminatedHorses.includes(h.name)) {
+            h.speed *= 0.94;
+            h.position += h.speed;
+          }
+        });
+        const targetCameraOffset = wh.position - canvas.width * 0.38;
+        cameraOffset += (targetCameraOffset - cameraOffset) * 0.12;
 
-        // Continue camera movement slowly
-        cameraOffset += 0.5;
-
-        if (elapsed > 2500) {
+        if (elapsed > 1300) {
           winCine.phase = 'SHOW';
           announceWinnerUI();
         }

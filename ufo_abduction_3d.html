@@ -317,7 +317,7 @@
     topBanner.textContent = `🛸 UFO đã chọn: ${names.join(', ')}!`;
     winTitle.textContent = `🛸 ${prize.toUpperCase()} · ${names.length} NGƯỜI ĐƯỢC CHỌN`;
     winGrid.innerHTML = names.map((n, i) => `<div class="win-pill">#${i + 1} · ${n}</div>`).join('');
-    setTimeout(() => winModal.classList.add('open'), 600);
+    setTimeout(() => winModal.classList.add('open'), 850);
   }
 
   startBtn.addEventListener('click', startAbduction);
@@ -366,10 +366,16 @@
       ufo.position.x += (curTarget.x - ufo.position.x) * Math.min(1, dt * 6);
       ufo.position.z += (curTarget.z - ufo.position.z) * Math.min(1, dt * 6);
       beamMat.opacity = 0.42 + Math.sin(t * 25) * 0.1;
-      curTarget.y = p * 17.5;
+      curTarget.y = p * 18.8;
       curTarget.mesh.position.y = curTarget.y;
-      curTarget.mesh.rotation.y += dt * 7;
+      curTarget.mesh.rotation.y += dt * (7 + p * 8);
+      // Smoothly shrink victim into the UFO belly hatch during final 28% of tractor beam!
+      if (p > 0.72) {
+        const s = Math.max(0.05, 1 - (p - 0.72) / 0.28);
+        curTarget.mesh.scale.setScalar(s);
+      }
       if (p >= 1) {
+        curTarget.mesh.visible = false;
         activeTargetIdx++;
         if (activeTargetIdx < targets.length) {
           phase = 'SCAN';

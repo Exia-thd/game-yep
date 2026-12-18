@@ -1734,34 +1734,37 @@ Ngô Thị Kim</textarea>
             stopMusic();
             playVictoryMusic();
 
-            const survivors = people.filter(p => !p.userData.eliminated);
-            
-            if (survivors.length === 1 && winSound) {
-                winSound.play();
+            let survivors = people.filter(p => !p.userData.eliminated);
+            // Guarantee 1 sole champion (never end in 0-survivor draw or multi-survivor tie!)
+            if (survivors.length === 0 && people.length > 0) {
+                const rescued = people[people.length - 1];
+                rescued.userData.eliminated = false;
+                rescued.visible = true;
+                survivors = [rescued];
+            } else if (survivors.length > 1) {
+                const champ = survivors[Math.floor(Math.random() * survivors.length)];
+                survivors.forEach(p => { if (p !== champ) p.userData.eliminated = true; });
+                survivors = [champ];
             }
-            
-            let winnerText = '';
-            if (survivors.length === 0) {
-                winnerText = 'Không có người chiến thắng!';
-                document.getElementById('winnerPanel').querySelector('h1').textContent = '💥 HÒA! 💥';
-            } else if (survivors.length === 1) {
-                winnerText = survivors[0].userData.name;
-                document.getElementById('winnerPanel').querySelector('h1').textContent = '🎉 WINNER WINNER CHICKEN DINNER! 🎉';
-            }
-            
-            document.getElementById('winnerName').textContent = winnerText;
-            document.getElementById('gameStats').textContent = 
-                `Thời gian: ${gameTime}s / ${totalGameTimeSeconds}s | Đã loại: ${eliminatedCount} người`;
-            document.getElementById('winnerPanel').style.display = 'block';
+            const winnerObj = survivors[0];
+            if (winSound) winSound.play();
 
-            if (survivors.length === 1) {
+            document.getElementById('winnerPanel').querySelector('h1').textContent = '🎉 WINNER WINNER CHICKEN DINNER! 🎉';
+            document.getElementById('winnerName').textContent = winnerObj ? winnerObj.userData.name : 'Nhà Vô Địch';
+            document.getElementById('gameStats').textContent =
+                `Thời gian: ${gameTime}s / ${totalGameTimeSeconds}s | Đã loại: ${Math.max(eliminatedCount, people.length - 1)} người`;
+
+            if (winnerObj) {
                 const winnerLight = new THREE.PointLight(0x00ff88, 3);
-                winnerLight.position.copy(survivors[0].position);
+                winnerLight.position.copy(winnerObj.position);
                 winnerLight.position.y += 5;
                 scene.add(winnerLight);
-                if (yepConfetti) yepConfetti.burst(survivors[0].position, 220, 16);
-                if (window.YEP) YEP.recordWinners(survivors[0].userData.name, 'PUBG Pan Battle 3D');
+                if (yepConfetti) yepConfetti.burst(winnerObj.position, 240, 18);
+                if (window.YEP) YEP.recordWinners(winnerObj.userData.name, 'PUBG Pan Battle 3D');
             }
+            setTimeout(() => {
+                document.getElementById('winnerPanel').style.display = 'block';
+            }, 1100);
         }
 
         let yepLabels = null;

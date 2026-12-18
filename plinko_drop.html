@@ -424,6 +424,7 @@
     arenaBanner.textContent = `🚀 Đang thả ${active.length} viên bi · Đang tìm ${targetWinners} người chạm ô WIN!`;
   }
 
+  const floatPopups = [];
   function onWinnerFound(ball, slot) {
     ball.won = true;
     slot.flash = 1;
@@ -431,6 +432,7 @@
     foundCountEl.textContent = String(winners.length);
     YEP.playSfx('win');
     spawnSpark(ball.x, slot.y, '#fde047', 26);
+    floatPopups.push({ text: `🏆 ${ball.name}`, x: Math.max(120, Math.min(W - 120, ball.x)), y: slot.y - 18, life: 1.8 });
 
     const row = document.createElement('div');
     row.className = 'win-row';
@@ -446,7 +448,7 @@
       modalWinners.innerHTML = winners
         .map((w, i) => `<div class="modal-pill">#${i + 1} · ${w}</div>`)
         .join('');
-      setTimeout(() => resultModal.classList.add('open'), 650);
+      setTimeout(() => resultModal.classList.add('open'), 1050);
     }
   }
 
@@ -535,6 +537,13 @@
       s.x += s.vx * dt;
       s.y += s.vy * dt;
     }
+
+    for (let i = floatPopups.length - 1; i >= 0; i--) {
+      const fp = floatPopups[i];
+      fp.life -= dt;
+      fp.y -= 42 * dt;
+      if (fp.life <= 0) floatPopups.splice(i, 1);
+    }
   }
 
   function draw() {
@@ -575,6 +584,28 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(s.label, s.x + s.w / 2, s.y + s.h / 2);
+      ctx.restore();
+    }
+
+    // Floating winner callouts above Jackpot slots
+    for (let i = 0; i < floatPopups.length; i++) {
+      const fp = floatPopups[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, fp.life));
+      ctx.font = '900 17px "Be Vietnam Pro", sans-serif';
+      const tw = ctx.measureText(fp.text).width + 24;
+      ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(fp.x - tw / 2, fp.y - 16, tw, 32, 10);
+      else ctx.rect(fp.x - tw / 2, fp.y - 16, tw, 32);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fp.text, fp.x, fp.y);
       ctx.restore();
     }
 

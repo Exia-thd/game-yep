@@ -717,17 +717,12 @@ function startGame(){
   const parsedTarget = parseInt(document.getElementById("targetDrunks").value, 10);
   const parsedInterval = parseInt(document.getElementById("checkInterval").value, 10);
   const parsedSober = parseInt(document.getElementById("soberRate").value, 10);
-  targetDrunks = Math.max(1, Number.isNaN(parsedTarget) ? 3 : parsedTarget);
+  targetDrunks = Math.min(names.length, Math.max(1, Number.isNaN(parsedTarget) ? 3 : parsedTarget));
   checkInterval = Math.max(1, Number.isNaN(parsedInterval) ? 2 : parsedInterval);
-  soberRate = Number.isNaN(parsedSober) ? 70 : parsedSober;
+  soberRate = Number.isNaN(parsedSober) ? 70 : soberRate;
   
   if(soberRate<0) soberRate=0;
   if(soberRate>100) soberRate=100;
-  
-  if(targetDrunks>names.length){
-    alert("🎯 Số Var say xỉn không thể nhiều hơn tổng số Var!");
-    return;
-  }
   
   caughtDrunks=[];
   checkedDrunks=[];

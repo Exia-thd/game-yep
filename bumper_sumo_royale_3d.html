@@ -346,7 +346,7 @@
     YEP.recordWinners(winner.name, 'Xe Đụng Sumo Royale 3D');
     topBanner.textContent = `🏆 VÔ ĐỊCH VÕ ĐÀI SUMO: ${winner.name}!`;
     winNameEl.textContent = winner.name;
-    setTimeout(() => winModal.classList.add('open'), 750);
+    setTimeout(() => winModal.classList.add('open'), 1350);
   }
 
   startBtn.addEventListener('click', startBattle);
@@ -395,15 +395,35 @@
         const tr = trucks[i];
         if (tr.alive) {
           if (!tr.isLucky && elapsed >= tr.elimAt) {
-            tr.alive = false;
-            tr.flying = true;
-            const outAng = Math.atan2(tr.z, tr.x) || Math.random() * Math.PI * 2;
-            tr.vx = Math.cos(outAng) * 26;
-            tr.vz = Math.sin(outAng) * 26;
-            tr.vy = 11 + Math.random() * 5;
-            if (knockedOut.length < 3) spawnWave(tr.x, tr.z);
-            knockedOut.push(tr.name);
-            continue;
+            // Find nearest alive rival truck to visibly ram into this victim!
+            let rammer = null;
+            let bestD = Infinity;
+            for (let j = 0; j < trucks.length; j++) {
+              const other = trucks[j];
+              if (other === tr || !other.alive) continue;
+              const d = Math.hypot(other.x - tr.x, other.z - tr.z);
+              if (d < bestD) { bestD = d; rammer = other; }
+            }
+            if (rammer && bestD > 3.2 && !tr.ramStartedAt) {
+              tr.ramStartedAt = elapsed;
+              const dx = tr.x - rammer.x, dz = tr.z - rammer.z;
+              const len = Math.hypot(dx, dz) || 1;
+              rammer.vx = (dx / len) * 28;
+              rammer.vz = (dz / len) * 28;
+            }
+            if (!rammer || bestD <= 4.2 || (tr.ramStartedAt && elapsed - tr.ramStartedAt >= 0.32)) {
+              tr.alive = false;
+              tr.flying = true;
+              const outAng = rammer
+                ? Math.atan2(tr.z - rammer.z, tr.x - rammer.x)
+                : (Math.atan2(tr.z, tr.x) || Math.random() * Math.PI * 2);
+              tr.vx = Math.cos(outAng) * 26;
+              tr.vz = Math.sin(outAng) * 26;
+              tr.vy = 11 + Math.random() * 5;
+              if (knockedOut.length < 3) spawnWave(tr.x, tr.z);
+              knockedOut.push(tr.name);
+              continue;
+            }
           }
           aliveCount++;
           lastSurvivor = tr;
