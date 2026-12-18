@@ -198,8 +198,8 @@
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x3b1d5a, 140, 620);
-  const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.2, 1800);
-  camera.position.set(0, 22, 34);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.2, 1800);
+  camera.position.set(44, 16, 6);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
   renderer.setSize(innerWidth, innerHeight);
@@ -294,17 +294,16 @@
       const useReal = total <= 48 || slot < 32;
       const mesh = YEP3D.createGLBActor(modelKey, {
         color: colHex,
-        scale: 1.15,
+        scale: 2.05,
         shadow: false,
         animSpeed: 1.5 + (i % 4) * 0.15,
         forceGLB: useReal,
         crowdTotal: total,
       });
-      const angle = (slot / Math.max(1, Math.min(28, total))) * Math.PI * 2;
-      const rad = 4 + (slot % 16) * 0.95;
-      const x = Math.cos(angle) * rad * 1.4;
-      const y = 8 + Math.sin(angle) * rad * 0.65;
-      const z = 4 + Math.floor(slot / 28) * 2.2;
+      const laneFrac = total > 1 ? (slot % Math.min(24, total)) / Math.max(1, Math.min(24, total) - 1) - 0.5 : 0;
+      const x = ((slot % 5) - 2) * 4.5 + (Math.random() - 0.5) * 2;
+      const y = 12 + laneFrac * 18 + (Math.random() - 0.5) * 1.6;
+      const z = 4 + Math.floor(slot / 24) * 2.0;
       mesh.rotation.y = Math.PI; // face -Z
       mesh.position.set(x, y, z);
       scene.add(mesh);
@@ -387,10 +386,12 @@
       }
 
       topBanner.textContent = `🦜 Dẫn đầu: ${leader.name} · ⏱️ ${rem}s`;
-      camera.position.x += (leader.mesh.position.x * 0.35 - camera.position.x) * Math.min(1, dt * 4);
-      camera.position.y += (leader.mesh.position.y + 18 - camera.position.y) * Math.min(1, dt * 4);
-      camera.position.z += (leader.z + 24 - camera.position.z) * Math.min(1, dt * 4);
-      camera.lookAt(leader.mesh.position.x * 0.25, leader.mesh.position.y - 2, leader.z - 26);
+      // Broadcast Side-Track TV Camera (Left -> Right across sunset sky!)
+      const focusZ = leader.z + 8;
+      camera.position.x += (44 - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (15 - camera.position.y) * Math.min(1, dt * 4);
+      camera.position.z += (focusZ - camera.position.z) * Math.min(1, dt * 4);
+      camera.lookAt(0, 12, focusZ - 2);
 
       if (++uiTick % 8 === 0) {
         const top8 = [...birds].sort((a, b) => a.z - b.z).slice(0, 8);
@@ -419,13 +420,13 @@
         }
       }
       gem.scale.setScalar(1.2 + Math.sin(t * 6) * 0.15);
-      camera.position.x += (Math.sin(t * 0.9) * 18 - camera.position.x) * Math.min(1, dt * 3);
-      camera.position.y += (20 - camera.position.y) * Math.min(1, dt * 3);
-      camera.position.z += (-TRACK_LEN + 24 - camera.position.z) * Math.min(1, dt * 3);
-      camera.lookAt(0, 14, -TRACK_LEN);
+      camera.position.x += (28 + Math.sin(t * 0.8) * 6 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (18 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (-TRACK_LEN + 8 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(0, 13, -TRACK_LEN);
     } else {
-      camera.position.set(Math.sin(t * 0.25) * 14, 18, 32);
-      camera.lookAt(0, 12, -40);
+      camera.position.set(44, 16, 6 + Math.sin(t * 0.25) * 6);
+      camera.lookAt(0, 12, -10);
     }
 
     skyDome.position.copy(camera.position);
@@ -440,7 +441,7 @@
         labelItems.push({
           name: b.name,
           pos: b.mesh.position,
-          yOffset: 2.5,
+          yOffset: 4.3,
           color: b.colorHex,
           priority: -b.z * 20 + (boost ? 3000 : 0),
           highlight: isWin || boost,

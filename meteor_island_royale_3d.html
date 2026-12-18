@@ -332,7 +332,7 @@
       const useReal = total <= 48 || i < 34 || i === luckyIdx;
       const mesh = YEP3D.createGLBActor('soldier', {
         color: colHex,
-        scale: 0.92,
+        scale: 1.32,
         shadow: false,
         forceGLB: useReal,
         crowdTotal: total,
@@ -531,8 +531,8 @@
         ? `🔥 TOP ${aliveCount} NÉ THIÊN THẠCH CUỐI CÙNG · ⏱️ ${remSec}s`
         : `☄️ Còn ${aliveCount}/${actors.length} người sống sót · ⏱️ ${remSec}s`;
 
-      const camRad = 22 + (safeR / ISLAND_R) * 34;
-      const camH = 16 + (safeR / ISLAND_R) * 26;
+      const camRad = 18 + (safeR / ISLAND_R) * 28;
+      const camH = 14 + (safeR / ISLAND_R) * 22;
       const camAng = t * 0.2;
       const sx = (Math.random() - 0.5) * shakeAmp;
       const sy = (Math.random() - 0.5) * shakeAmp;
@@ -569,7 +569,7 @@
         labelItems.push({
           name: a.name,
           pos: a.mesh.position,
-          yOffset: 3.1,
+          yOffset: 4.3,
           color: a.blasted ? '#f87171' : a.colorHex,
           priority: (a.alive ? 1000 : 150) + (a.isLucky ? 500 : 0) - Math.hypot(a.x, a.z) * 10,
           highlight: isWin || aliveCount <= 5,

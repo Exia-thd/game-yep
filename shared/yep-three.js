@@ -126,7 +126,7 @@
     const THREE = global.THREE;
     const o = opts || {};
     const group = new THREE.Group();
-    const scale = o.scale || 1;
+    const scale = (o.scale || 1) * 0.85;
     const colHex = o.color != null ? o.color : 0xfbbf24;
     const bodyMat = cachedMat('lite:' + key + ':' + colHex, () => new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.35, metalness: 0.15 }));
     const accentMat = cachedMat('lite:orange', () => new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 }));
@@ -898,12 +898,11 @@
       if (!items || !items.length || !camera) return;
 
       const count = items.length;
-      const fontSize = count > 80 ? 12 : count > 30 ? 13 : 14;
-      const useCollisionCull = count > 24;
-      const maxChars = count > 60 ? 18 : 24;
-      const maxDrawn = count > 100 ? 34 : count > 40 ? 44 : count;
+      const baseFontSize = count > 90 ? 15 : count > 36 ? 17 : 19;
+      const useCollisionCull = count > 18;
+      const maxChars = count > 80 ? 22 : 28;
+      const maxDrawn = count > 100 ? 26 : count > 40 ? 34 : count;
 
-      ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
@@ -918,7 +917,7 @@
 
         const x = Math.round((projVec.x * 0.5 + 0.5) * W);
         const y = Math.round((projVec.y * -0.5 + 0.5) * H) + (it.screenYOffset || 0);
-        if (x < -90 || x > W + 90 || y < -30 || y > H + 30) continue;
+        if (x < -120 || x > W + 120 || y < -40 || y > H + 40) continue;
 
         projected.push({
           it,
@@ -934,17 +933,19 @@
       }
 
       const placed = [];
-      const pad = 4;
+      const pad = 6;
       const toDraw = [];
 
       for (let i = 0; i < projected.length; i++) {
-        if (useCollisionCull && toDraw.length >= maxDrawn && !projected[i].it.highlight) continue;
+        if (useCollisionCull && toDraw.length >= maxDrawn && !projected[i].it.highlight && !projected[i].it.alwaysShow) continue;
         const p = projected[i];
+        const fs = p.it.highlight ? Math.max(20, baseFontSize + 2) : baseFontSize;
+        ctx.font = `800 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
         const raw = String(p.it.name || '');
         const text = raw.length > maxChars ? raw.slice(0, maxChars - 1) + '…' : raw;
         const tw = ctx.measureText(text).width;
-        const pw = Math.ceil(tw + 18);
-        const ph = fontSize + 10;
+        const pw = Math.ceil(tw + 26);
+        const ph = fs + 14;
         const rx = Math.round(p.x - pw / 2);
         const ry = Math.round(p.y - ph / 2);
 
@@ -960,16 +961,17 @@
           if (overlaps) continue;
           placed.push({ x1: rx, y1: ry, x2: rx + pw, y2: ry + ph });
         }
-        toDraw.push({ p, text, pw, ph, rx, ry });
+        toDraw.push({ p, text, pw, ph, rx, ry, fs });
       }
 
       // Draw back-to-front so highest priority / highlighted pills always sit cleanly on top
       for (let i = toDraw.length - 1; i >= 0; i--) {
-        const { p, text, pw, ph, rx, ry } = toDraw[i];
+        const { p, text, pw, ph, rx, ry, fs } = toDraw[i];
         const it = p.it;
-        ctx.fillStyle = it.bg || (it.highlight ? '#fbbf24' : '#0b1120');
+        ctx.font = `800 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+        ctx.fillStyle = it.bg || (it.highlight ? '#fbbf24' : 'rgba(9, 12, 20, 0.95)');
         ctx.strokeStyle = it.highlight ? '#ffffff' : (it.color || '#38bdf8');
-        ctx.lineWidth = it.highlight ? 2.8 : 2.1;
+        ctx.lineWidth = it.highlight ? 3.5 : 2.6;
 
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(rx, ry, pw, ph, ph / 2);

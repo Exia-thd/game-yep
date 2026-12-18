@@ -332,7 +332,7 @@
       const useReal = total <= 48 || i < 32 || i === luckyIdx;
       const mesh = YEP3D.createGLBActor('robot', {
         color: colHex,
-        scale: 0.88,
+        scale: 1.28,
         shadow: false,
         forceGLB: useReal,
         crowdTotal: total,
@@ -518,8 +518,8 @@
         ? `⚡ TOP ${aliveCount} VƯỢT LASER OVERDRIVE · ⏱️ ${remSec}s`
         : `⚡ Còn ${aliveCount}/${bots.length} robot trụ sàn · ⏱️ ${remSec}s`;
 
-      const camRad = 32 + (aliveCount > 5 ? 16 : 0);
-      const camH = 22 + (aliveCount > 5 ? 14 : 0);
+      const camRad = 26 + (aliveCount > 5 ? 14 : 0);
+      const camH = 18 + (aliveCount > 5 ? 12 : 0);
       const camAng = t * 0.22;
       camera.position.x += (Math.sin(camAng) * camRad - camera.position.x) * Math.min(1, dt * 3);
       camera.position.y += (camH - camera.position.y) * Math.min(1, dt * 3);
@@ -556,7 +556,7 @@
         labelItems.push({
           name: b.name,
           pos: b.mesh.position,
-          yOffset: 3.3,
+          yOffset: 4.5,
           color: b.zapped ? '#f43f5e' : b.colorHex,
           priority: (b.alive ? 1000 : 150) + (b.isLucky ? 500 : 0) - Math.hypot(b.x, b.z) * 10,
           highlight: isWin || aliveCount <= 5,

@@ -195,8 +195,8 @@
   document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 2200);
-  camera.position.set(0, 18, 42);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.2, 2200);
+  camera.position.set(48, 17, 6);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
   renderer.setSize(innerWidth, innerHeight);
@@ -298,11 +298,11 @@
       const slot = gridOrder[i];
       const colIdx = i % ROCKET_COLS.length;
       const mesh = createRocketMesh(colIdx);
-      const angle = (slot / Math.max(1, Math.min(28, total))) * Math.PI * 2;
-      const rad = 4 + (slot % 14) * 1.35;
-      const x = Math.cos(angle) * rad * 1.4;
-      const y = 10 + Math.sin(angle) * rad * 0.75;
-      const z = 4 + Math.floor(slot / 28) * 2.2;
+      mesh.scale.setScalar(1.85);
+      const laneFrac = total > 1 ? (slot % Math.min(24, total)) / Math.max(1, Math.min(24, total) - 1) - 0.5 : 0;
+      const x = ((slot % 5) - 2) * 4.5 + (Math.random() - 0.5) * 2;
+      const y = 13 + laneFrac * 18 + (Math.random() - 0.5) * 1.5;
+      const z = 4 + Math.floor(slot / 24) * 2.0;
       mesh.position.set(x, y, z);
       scene.add(mesh);
 
@@ -380,10 +380,12 @@
       }
 
       topBanner.textContent = `🚀 Dẫn đầu: ${leader.name} · ⏱️ ${rem}s`;
-      camera.position.x += (leader.mesh.position.x * 0.35 - camera.position.x) * Math.min(1, dt * 4);
-      camera.position.y += (leader.mesh.position.y + 20 - camera.position.y) * Math.min(1, dt * 4);
-      camera.position.z += (leader.z + 24 - camera.position.z) * Math.min(1, dt * 4);
-      camera.lookAt(leader.mesh.position.x * 0.25, leader.mesh.position.y - 2, leader.z - 32);
+      // Broadcast Side-Track TV Camera (Left -> Right toward Golden Moon!)
+      const focusZ = leader.z + 8;
+      camera.position.x += (48 - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (16 - camera.position.y) * Math.min(1, dt * 4);
+      camera.position.z += (focusZ - camera.position.z) * Math.min(1, dt * 4);
+      camera.lookAt(0, 13, focusZ - 2);
 
       if (++uiTick % 8 === 0) {
         const top8 = [...rockets].sort((a, b) => a.z - b.z).slice(0, 8);
@@ -411,13 +413,13 @@
         }
       }
       moonRing.rotation.z += dt * 1.8;
-      camera.position.x += (Math.sin(t * 0.8) * 28 - camera.position.x) * Math.min(1, dt * 3);
-      camera.position.y += (24 - camera.position.y) * Math.min(1, dt * 3);
-      camera.position.z += (-TRACK_LEN + 34 - camera.position.z) * Math.min(1, dt * 3);
-      camera.lookAt(0, 14, -TRACK_LEN - 16);
+      camera.position.x += (46 + Math.sin(t * 0.7) * 6 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (18 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (-TRACK_LEN - 6 - camera.position.z) * Math.min(1, dt * 3);
+      camera.lookAt(0, 14, -TRACK_LEN - 14);
     } else {
-      camera.position.set(Math.sin(t * 0.25) * 16, 18, 38);
-      camera.lookAt(0, 12, -60);
+      camera.position.set(48, 17, 6 + Math.sin(t * 0.25) * 6);
+      camera.lookAt(0, 13, -12);
     }
 
     skyDome.position.copy(camera.position);
@@ -432,7 +434,7 @@
         labelItems.push({
           name: r.name,
           pos: r.mesh.position,
-          yOffset: 2.2,
+          yOffset: 4.2,
           color: r.colorHex,
           priority: -r.z * 20 + (warp ? 3000 : 0),
           highlight: isWin || warp,

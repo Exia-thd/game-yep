@@ -342,7 +342,7 @@
       const useReal = total <= 48 || i < 34 || i === luckyIdx;
       const mesh = YEP3D.createGLBActor('human', {
         color: colHex,
-        scale: 0.92,
+        scale: 1.32,
         shadow: false,
         forceGLB: useReal,
         crowdTotal: total,
@@ -573,9 +573,9 @@
         ? `🔥 TOP ${aliveCount} QUYẾT ĐẤU TRÊN TÂM ĐẢO · ⏱️ ${remSec}s`
         : `🌋 Còn ${aliveCount}/${actors.length} người sống sót · ⏱️ ${remSec}s`;
 
-      // Dynamic camera: zoom in smoothly as arena shrinks
-      const camRad = 18 + (safeRadius / 22.5) * 32;
-      const camH = 14 + (safeRadius / 22.5) * 24;
+      // Dynamic camera: closer stage framing so characters & labels pop!
+      const camRad = 15 + (safeRadius / 22.5) * 26;
+      const camH = 12 + (safeRadius / 22.5) * 20;
       const camAng = t * 0.22;
       camera.position.x += (Math.sin(camAng) * camRad - camera.position.x) * Math.min(1, dt * 3);
       camera.position.y += (camH - camera.position.y) * Math.min(1, dt * 3);
@@ -611,7 +611,7 @@
         labelItems.push({
           name: a.name,
           pos: a.mesh.position,
-          yOffset: 3.1,
+          yOffset: 4.3,
           color: a.falling ? '#f87171' : a.colorHex,
           priority: (a.alive ? 1000 : 200) + (a.isLucky ? 500 : 0) - Math.hypot(a.x, a.z) * 10,
           highlight: isWin || aliveCount <= 5,

@@ -374,10 +374,10 @@ Lê Văn C"></textarea>
       scene.background = new THREE.Color(0x87CEEB);
       scene.fog = new THREE.Fog(0x87CEEB, 100, 800);
 
-      // Camera: to hơn để thấy cá + bảng tên rõ
-      camera = new THREE.PerspectiveCamera(85, window.innerWidth / window.innerHeight, 0.1, 50000);
-      camera.position.set(0, 52, 52);
-      camera.lookAt(0, 0, -45);
+      // Broadcast Side-Track Camera (Left -> Right just like Horse Race, in full 3D!)
+      camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 50000);
+      camera.position.set(66, 24, 12);
+      camera.lookAt(0, 2, 0);
 
       renderer = new THREE.WebGLRenderer({ 
         canvas, 
@@ -658,21 +658,20 @@ Lê Văn C"></textarea>
     function createMountainForestSegment() {
       const g = new THREE.Group();
 
-      // 36 Stylized Multi-Tier Pine Trees -> ONLY 3 draw calls per tile (was 92!)
+      // Scenic Pine Trees strictly on far (-X) backdrop so +X broadcast camera stays 100% clear!
       const treePositions = [];
       for (let i = 0; i < 36; i++) {
-        const side = Math.random() > 0.5 ? 1 : -1;
         treePositions.push({
-          x: side * (55 + Math.random() * 170),
+          x: -(55 + Math.random() * 170),
           z: (Math.random() - 0.5) * SEG_DRAW_LEN,
-          scale: 1.4 + Math.random() * 2.0,
+          scale: 1.5 + Math.random() * 2.1,
         });
       }
       if (window.YEP3D) {
         YEP3D.createInstancedTrees(g, treePositions);
       }
 
-      // 10 Stylized Mountains + Snow Caps -> ONLY 2 draw calls per tile!
+      // 10 Stylized Mountains + Snow Caps on far (-X) horizon!
       if (!_mtnGeo) {
         _mtnGeo = new THREE.ConeGeometry(1, 1, 8);
         _mtnMat = new THREE.MeshStandardMaterial({ color: 0x3b6b4c, roughness: 0.9, flatShading: true });
@@ -684,8 +683,7 @@ Lê Văn C"></textarea>
       const capInst = new THREE.InstancedMesh(_capGeo, _capMat, mtnCount);
       const dummy = new THREE.Object3D();
       for (let i = 0; i < mtnCount; i++) {
-        const side = i % 2 === 0 ? 1 : -1;
-        const x = side * (175 + Math.random() * 260);
+        const x = -(175 + Math.random() * 260);
         const z = (Math.random() - 0.5) * SEG_DRAW_LEN;
         const base = 22 + Math.random() * 34;
         const height = 50 + Math.random() * 90;
@@ -830,7 +828,7 @@ Lê Văn C"></textarea>
     function createDetailedFish(color, isCompact) {
       const group = window.YEP3D ? YEP3D.createStyledFish(color, { compact: isCompact }) : new THREE.Group();
       group.rotation.y = -Math.PI/2;
-      group.scale.set(1.38, 1.38, 1.38);
+      group.scale.set(2.1, 2.1, 2.1);
       return group;
     }
 
@@ -949,8 +947,8 @@ Lê Văn C"></textarea>
 
       const count = 16;
       for (let i = 0; i < count; i++) {
-        const side = i % 2 === 0 ? 1 : -1;
-        const x = side * 42.5;
+        // Place fishermen along far (-X) scenic shore so they never block +X side camera!
+        const x = -42.5;
         const z = -raceDistance * 0.1 - i * (raceDistance * 0.05);
         const fm = createFisherman(x, z);
         fishermen.push(fm);
@@ -1119,11 +1117,11 @@ Lê Văn C"></textarea>
         wf.mesh.rotation.y = -Math.PI/2 + Math.sin(time * 9) * 0.25;
         wf.mesh.rotation.z = Math.sin(time * 10) * 0.16;
 
-        const camT = { x: wf.mesh.position.x * 0.4, y: 26, z: wf.mesh.position.z + 20 };
+        const camT = { x: 46, y: 18, z: aiAgent.position + 8 };
         camera.position.x += (camT.x - camera.position.x) * 0.12;
         camera.position.y += (camT.y - camera.position.y) * 0.12;
         camera.position.z += (camT.z - camera.position.z) * 0.12;
-        camera.lookAt(aiAgent.mesh.position.x, 2, aiAgent.position);
+        camera.lookAt(aiAgent.mesh.position.x, 2.2, aiAgent.position);
 
         if (Math.abs(dz) < 1.8 || elapsedMs >= 1150) {
           winCine.phase = 'BITE';
@@ -1148,7 +1146,7 @@ Lê Văn C"></textarea>
         const giftScale = 1 + Math.sin(p * Math.PI) * 0.45;
         aiAgent.mesh.scale.set(giftScale, giftScale, giftScale);
 
-        const camT = { x: wf.mesh.position.x * 0.3, y: 22, z: wf.mesh.position.z + 18 };
+        const camT = { x: 42, y: 16, z: aiAgent.position + 6 };
         camera.position.x += (camT.x - camera.position.x) * 0.12;
         camera.position.y += (camT.y - camera.position.y) * 0.12;
         camera.position.z += (camT.z - camera.position.z) * 0.12;
@@ -1197,7 +1195,7 @@ Lê Văn C"></textarea>
           _fishLabelItems.push({
             name: f.name,
             pos: f.mesh.position,
-            yOffset: 3.6,
+            yOffset: 4.8,
             screenYOffset: fishes.length <= 24 ? (i % 3 - 1) * 16 : 0,
             color: f.hex || '#38bdf8',
             priority: -f.position * 20 + (isBoost ? 5000 : 0) + (isTargeted ? 8000 : 0),
@@ -1532,21 +1530,15 @@ Lê Văn C"></textarea>
       const prog = clamp((startZ - leader.position) / (startZ - finishZ), 0, 1);
       progressFill.style.width = (prog*100).toFixed(1) + '%';
 
-      // Camera follow (nếu không đang zoom lúc vớt)
+      // Broadcast Side-Track TV Camera (Left -> Right just like Horse Race!)
       const cineCatch = fishermen.find(fm => fm.cameraFocusActive && fm.catchProgress < 0.9);
       if (!cineCatch) {
-        const back = alive.reduce((a,b)=> (b.position > a.position ? b : a));
-        const center = (leader.position + back.position)/2;
-        const spread = Math.abs(leader.position - back.position);
-
-        const camDist = 42 + Math.min(spread * 0.45, 110);
-        const camH    = 42 + Math.min(spread * 0.25, 35);
-
-        const tx = 0, ty = camH, tz = center + camDist;
+        const focusZ = leader.position + 10;
+        const tx = 64, ty = 24, tz = focusZ;
         camera.position.x += (tx - camera.position.x)*0.10;
         camera.position.y += (ty - camera.position.y)*0.10;
         camera.position.z += (tz - camera.position.z)*0.10;
-        camera.lookAt(0, 2, center - 18);
+        camera.lookAt(0, 2, focusZ - 4);
       }
 
       // Winner rule (also immediately crowns sole survivor if only 1 fish left!)

@@ -198,8 +198,8 @@
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x090b1d, 130, 580);
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 1800);
-  camera.position.set(0, 24, 34);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.2, 1800);
+  camera.position.set(44, 16, 6);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
   renderer.setSize(innerWidth, innerHeight);
@@ -215,7 +215,7 @@
   const confetti = YEP3D.createInstancedConfetti(scene, 260);
   const labels = YEP3D.createCanvasLabelLayer();
 
-  const ROAD_W = 58;
+  const ROAD_W = 44;
   const TRACK_LEN = 420;
   const gridTex = YEP3D.getProceduralTexture('neonGrid', { repeat: [12, 48] });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(360, TRACK_LEN + 240), new THREE.MeshStandardMaterial({ color: 0x0f172a, map: gridTex, roughness: 0.75 }));
@@ -291,7 +291,7 @@
       const useReal = total <= 44 || slot < 28;
       const mesh = YEP3D.createGLBActor('truck', {
         color: colHex,
-        scale: 1.0,
+        scale: 1.85,
         animSpeed: 1.8,
         forceGLB: useReal,
         crowdTotal: total,
@@ -378,10 +378,12 @@
       }
 
       topBanner.textContent = `🚚 Dẫn đầu: ${leader.name} · ⏱️ ${rem}s`;
-      camera.position.x += (leader.x * 0.35 - camera.position.x) * Math.min(1, dt * 4);
-      camera.position.y += (20 - camera.position.y) * Math.min(1, dt * 4);
-      camera.position.z += (leader.z + 32 - camera.position.z) * Math.min(1, dt * 4);
-      camera.lookAt(leader.x * 0.25, 2.5, leader.z - 20);
+      // Broadcast Side-Track TV Camera (Left -> Right!)
+      const focusZ = leader.z + 8;
+      camera.position.x += (44 - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (16 - camera.position.y) * Math.min(1, dt * 4);
+      camera.position.z += (focusZ - camera.position.z) * Math.min(1, dt * 4);
+      camera.lookAt(0, 2.5, focusZ - 2);
 
       if (++uiTick % 8 === 0) {
         const top8 = [...trucks].sort((a, b) => a.z - b.z).slice(0, 8);
@@ -405,13 +407,13 @@
         }
       }
       const w = winnerTruck.mesh.position;
-      camera.position.x += (w.x + Math.sin(t * 0.8) * 16 - camera.position.x) * Math.min(1, dt * 3);
-      camera.position.y += (10 - camera.position.y) * Math.min(1, dt * 3);
-      camera.position.z += (w.z + 18 - camera.position.z) * Math.min(1, dt * 3);
+      camera.position.x += (w.x + 24 + Math.sin(t * 0.8) * 5 - camera.position.x) * Math.min(1, dt * 3);
+      camera.position.y += (11 - camera.position.y) * Math.min(1, dt * 3);
+      camera.position.z += (w.z + 6 - camera.position.z) * Math.min(1, dt * 3);
       camera.lookAt(w.x, 3, w.z);
     } else {
-      camera.position.set(Math.sin(t * 0.24) * 14, 22, 34);
-      camera.lookAt(0, 2, -28);
+      camera.position.set(44, 17, 6 + Math.sin(t * 0.24) * 6);
+      camera.lookAt(0, 2.5, -10);
     }
 
     skyDome.position.copy(camera.position);
@@ -426,7 +428,7 @@
         labelItems.push({
           name: tr.name,
           pos: tr.mesh.position,
-          yOffset: 3.4,
+          yOffset: 5.0,
           color: tr.colorHex,
           priority: -tr.z * 20 + (boost ? 3000 : 0),
           highlight: isWin || boost,

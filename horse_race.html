@@ -518,21 +518,14 @@ Lê Văn C"></textarea>
       // All horses run on the same track area with depth offset
       const centerY = trackY + trackHeight * 0.5 + horse.depthOffset;
 
-      // Calculate screen position based on horse position minus camera offset
-      let x;
-      if (mode === MODE.WIN_CINEMATIC && horse.isWinner) {
-        // Winner stays centered on screen at 50% as camera follows
-        x = canvas.width * 0.5;
-      } else {
-        // Normal mode: position minus camera offset for scrolling effect
-        x = horse.position - cameraOffset + canvas.width * 0.2;
-      }
+      // Keep real world-space position so winning horse crosses the checkered finish line visibly!
+      const x = horse.position - cameraOffset + canvas.width * 0.2;
 
       const y = centerY;
 
-      // Fixed logical dimensions (independent of image load timing!)
-      const drawW = 104;
-      const drawH = 90;
+      // Enlarged stage-projector horse sprite dimensions
+      const drawW = 128;
+      const drawH = 110;
       const horseWidth = drawW;
       const horseHeight = drawH;
       const scale = 0.15;
@@ -666,20 +659,21 @@ Lê Văn C"></textarea>
     function drawSingleHorseLabel(horse, x, horseY, rank) {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const fontSize = horses.length > 50 ? 12 : horses.length > 25 ? 13 : 14;
+      const isTop = rank === 1 || horse.isWinner;
+      const baseFs = horses.length > 50 ? 15 : horses.length > 25 ? 16 : 18;
+      const fontSize = isTop ? baseFs + 2 : baseFs;
       const raw = String(horse.name || '');
-      const clean = raw.length > 20 ? raw.slice(0, 19) + '…' : raw;
+      const clean = raw.length > 24 ? raw.slice(0, 23) + '…' : raw;
       const text = rank ? `#${rank} ${clean}` : clean;
       ctx.font = `800 ${fontSize}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-      const nameWidth = ctx.measureText(text).width + 16;
+      const nameWidth = ctx.measureText(text).width + 24;
       const tagX = Math.round(x - nameWidth / 2);
-      const tagY = Math.round(horseY - 46);
-      const tagHeight = fontSize + 8;
+      const tagY = Math.round(horseY - 62);
+      const tagHeight = fontSize + 12;
 
-      const isTop = rank === 1 || horse.isWinner;
-      ctx.fillStyle = isTop ? '#fbbf24' : '#0b1120';
+      ctx.fillStyle = isTop ? '#fbbf24' : 'rgba(9, 12, 20, 0.94)';
       ctx.strokeStyle = isTop ? '#ffffff' : horse.color;
-      ctx.lineWidth = isTop ? 2.6 : 2.2;
+      ctx.lineWidth = isTop ? 3.2 : 2.5;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(tagX, tagY, Math.ceil(nameWidth), tagHeight, tagHeight / 2);
       else ctx.rect(tagX, tagY, Math.ceil(nameWidth), tagHeight);
@@ -700,8 +694,8 @@ Lê Văn C"></textarea>
       const useCull = total > 20;
       const now = Date.now();
       const placed = [];
-      const pad = 4;
-      const fontSize = total > 50 ? 12 : total > 25 ? 13 : 14;
+      const pad = 6;
+      const fontSize = total > 50 ? 15 : total > 25 ? 16 : 18;
       const trackY = canvas.height * 0.35;
       const trackHeight = canvas.height * 0.65;
 
@@ -718,19 +712,19 @@ Lê Văn C"></textarea>
 
       const toDraw = [];
       for (let rankIdx = 0; rankIdx < leadersFirst.length; rankIdx++) {
-        if (useCull && toDraw.length >= 24) break;
+        if (useCull && toDraw.length >= 22) break;
         const h = leadersFirst[rankIdx];
         const x = h.position - cameraOffset + canvas.width * 0.2;
-        if (x < -80 || x > canvas.width + 80) continue;
+        if (x < -100 || x > canvas.width + 100) continue;
         const hy = trackY + trackHeight * 0.5 + h.depthOffset;
         const rank = rankIdx < 3 ? rankIdx + 1 : 0;
         const raw = String(h.name || '');
-        const clean = raw.length > 20 ? raw.slice(0, 19) + '…' : raw;
+        const clean = raw.length > 24 ? raw.slice(0, 23) + '…' : raw;
         const text = rank ? `#${rank} ${clean}` : clean;
-        const pw = Math.ceil(ctx.measureText(text).width + 16);
-        const ph = fontSize + 8;
+        const pw = Math.ceil(ctx.measureText(text).width + 24);
+        const ph = fontSize + 12;
         const rx = Math.round(x - pw / 2);
-        const ry = Math.round(hy - 46);
+        const ry = Math.round(hy - 62);
 
         if (useCull) {
           let overlaps = false;
