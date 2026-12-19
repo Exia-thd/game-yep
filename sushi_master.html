@@ -3,760 +3,930 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>⚔️ Blade of Elements: Sushi Master</title>
-  <style>
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body { background:#07070f; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; }
-    canvas { display:block; cursor:crosshair; }
-    .hub-btn {
-      position:fixed; top:12px; left:12px; z-index:999;
-      background:rgba(0,0,0,.55); color:rgba(255,210,120,.8);
-      border:1px solid rgba(255,170,60,.3); font-family:'Segoe UI',sans-serif;
-      font-size:.75rem; padding:6px 14px; border-radius:20px;
-      cursor:pointer; text-decoration:none;
-      backdrop-filter:blur(8px); transition:all .2s;
-    }
-    .hub-btn:hover { background:rgba(255,120,30,.2); color:#ffd080; border-color:rgba(255,170,60,.6); }
-  </style>
+  <title>⚔️ Sushi Blade 3D · Kiếm Đạo Nguyên Tố</title>
   <link rel="stylesheet" href="shared/yep-ui.css" />
   <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #10080c;
+      color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+      user-select: none; touch-action: none;
+    }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #slash2d { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+
+    .top-bar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      display: none; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+      padding: 9px 20px; border-radius: 14px;
+      background: rgba(14, 9, 16, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .top-bar.active { display: inline-flex; }
+    .stat { font-size: 13.5px; font-weight: 800; color: #e2e8f0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .stat b { color: #fde047; font-variant-numeric: tabular-nums; font-size: 15.5px; }
+    .stat.lives b { color: #fb7185; letter-spacing: 2px; }
+    .stat.combo b { color: #38bdf8; }
+
+    /* Chef Order Ticket (Top-Left) */
+    .order-card {
+      position: fixed; top: 14px; left: 16px; z-index: 25; display: none;
+      width: 248px; padding: 11px 14px; border-radius: 14px;
+      background: rgba(18, 12, 22, 0.9); border: 1px solid rgba(251, 191, 36, 0.35);
+      backdrop-filter: blur(12px); box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    }
+    .order-card.active { display: block; }
+    .order-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 800; color: #fde68a; margin-bottom: 6px; letter-spacing: 0.4px; }
+    .order-rank { padding: 2px 7px; border-radius: 6px; background: rgba(251,191,36,0.18); color: #fde047; font-size: 10.5px; }
+    .order-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
+    .order-row { display: flex; justify-content: space-between; }
+    .order-row.done { color: #6ee7b7; text-decoration: line-through; opacity: 0.8; }
+
+    /* Ultimate Button (Bottom-Right) */
+    .ult-dock {
+      position: fixed; bottom: 16px; right: 16px; z-index: 26; display: none; align-items: center; gap: 10px;
+    }
+    .ult-dock.active { display: flex; }
+    .ult-btn {
+      min-height: 48px; padding: 10px 18px; border-radius: 12px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(14, 9, 16, 0.9);
+      color: #cbd5e1; font: inherit; font-size: 13.5px; font-weight: 800;
+      transition: transform 0.14s, background 0.16s;
+    }
+    .ult-btn.ready {
+      background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; border-color: #fde047;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.55); animation: ultBeat 0.7s infinite alternate;
+    }
+    @keyframes ultBeat { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+    .fever-banner {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 26;
+      padding: 7px 18px; border-radius: 10px;
+      background: rgba(245, 158, 11, 0.24); border: 1px solid rgba(251, 191, 36, 0.75);
+      color: #fde68a; font-size: 14px; font-weight: 900; letter-spacing: 0.8px;
+      display: none; pointer-events: none; white-space: nowrap;
+    }
+
+    .top-right-btn {
+      position: fixed; top: 14px; right: 14px; z-index: 30; display: none;
+      min-height: 40px; padding: 8px 14px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(14,9,16,0.9);
+      color: #f8fafc; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .top-right-btn.active { display: inline-flex; align-items: center; gap: 6px; }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+      padding: 18px; background: rgba(10, 6, 12, 0.68); backdrop-filter: blur(8px);
+    }
+    .overlay.open { display: flex; }
+    .card {
+      width: min(780px, 95vw); max-height: 90vh; overflow-y: auto;
+      padding: 26px 28px; border-radius: 22px; text-align: center;
+      background: rgba(16, 11, 20, 0.95); border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.68);
+    }
+    .kicker {
+      display: inline-block; padding: 5px 12px; border-radius: 8px; margin-bottom: 10px;
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.4);
+      color: #fda4af; font-size: 11.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    }
+    .card h1 { font-size: clamp(1.75rem, 3.8vw, 2.5rem); font-weight: 900; letter-spacing: -0.02em; }
+    .card .sub { margin: 8px auto 16px; max-width: 580px; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; opacity: 0.85; }
+
+    .blade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .blade-card {
+      padding: 13px 10px; border-radius: 13px; cursor: pointer;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+      transition: transform 0.14s, border-color 0.16s, background 0.16s;
+    }
+    .blade-card:hover { transform: translateY(-2px); background: rgba(255,255,255,0.08); }
+    .blade-card.selected { border-color: #fde047; background: rgba(245, 158, 11, 0.15); }
+    .blade-card .em { font-size: 26px; margin-bottom: 4px; }
+    .blade-card strong { display: block; font-size: 13.5px; color: #fff; margin-bottom: 3px; }
+    .blade-card span { display: block; font-size: 11px; color: #94a3b8; line-height: 1.38; }
+
+    .mode-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .mode-pill {
+      min-height: 42px; padding: 9px 18px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05);
+      color: #cbd5e1; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .mode-pill.active { background: #f8fafc; color: #090c14; border-color: transparent; font-weight: 800; }
+
+    .btn-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .btn-main {
+      min-height: 50px; padding: 12px 32px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #f43f5e, #f59e0b); color: #fff;
+      font: inherit; font-size: 16px; font-weight: 900;
+    }
+    .btn-ghost {
+      min-height: 46px; padding: 10px 22px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .res-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px auto 22px; max-width: 500px; }
+    .res-box { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+    .res-box span { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; }
+    .res-box strong { font-size: 20px; font-weight: 900; color: #fde047; }
+    @media (max-width: 660px) { .blade-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
 </head>
 <body>
-<a class="hub-btn" href="index.html">🍣 ← HUB</a>
-<canvas id="c"></canvas>
+
+<canvas id="stage3d"></canvas>
+<canvas id="slash2d"></canvas>
+
+<div class="order-card" id="orderCard">
+  <div class="order-head">
+    <span>📜 ĐƠN BẾP TRƯỞNG (+500)</span>
+    <span class="order-rank" id="chefRank">Học Việc</span>
+  </div>
+  <div class="order-rows" id="orderRows"></div>
+</div>
+
+<div class="top-bar" id="topBar">
+  <span class="stat">🍣 Điểm: <b id="uiScore">0</b></span>
+  <span class="stat combo">⚡ Combo: <b id="uiCombo">x1</b></span>
+  <span class="stat lives" id="uiModeStat">❤️ Mạng: <b id="uiLives">♥♥♥</b></span>
+  <span class="stat">🏆 Kỷ lục: <b id="uiBest">0</b></span>
+</div>
+<div class="fever-banner" id="feverBanner">✨ FEVER! ✨</div>
+<button type="button" class="top-right-btn" id="quitBtn">✕ Dừng chơi</button>
+
+<div class="ult-dock" id="ultDock">
+  <button type="button" class="ult-btn" id="ultBtn">⚡ TUYỆT CHIÊU (0% · Space)</button>
+</div>
+
+<!-- Start / Blade Select Overlay -->
+<div class="overlay open" id="menuOverlay">
+  <div class="card">
+    <div class="kicker">🍣 3D WebGL Katana Slicer · Orders · Boss Rush · Ultimates</div>
+    <h1>SUSHI BLADE 3D · KIẾM ĐẠO NGUYÊN TỐ</h1>
+    <p class="sub">
+      Chém tách đôi hải sản &amp; Sushi 3D `.glb` thật! Hoàn thành <b>Đơn Hàng Bếp Trưởng</b> để hồi mạng, chém <b>Nhất Kiếm Tam Sát</b>, xả liên hoàn <b>Boss Cá Vương</b> và tung <b>Tuyệt Chiêu Nguyên Tố (Space)</b>!
+    </p>
+
+    <div class="blade-grid" id="bladeGrid">
+      <div class="blade-card selected" data-blade="fire">
+        <div class="em">🔥</div>
+        <strong>Hỏa Đao</strong>
+        <span>+20% điểm · Ult: Hỏa Long thiêu rụi món &amp; hóa giải Bom!</span>
+      </div>
+      <div class="blade-card" data-blade="frost">
+        <div class="em">❄️</div>
+        <strong>Băng Đao</strong>
+        <span>Làm chậm gần đáy · Ult: Đóng băng thời gian 6 giây!</span>
+      </div>
+      <div class="blade-card" data-blade="thunder">
+        <div class="em">⚡</div>
+        <strong>Lôi Đao</strong>
+        <span>Combo ≥3 cộng sét · Ult: Thiên Lôi giật nổ toàn bộ!</span>
+      </div>
+      <div class="blade-card" data-blade="sakura">
+        <div class="em">🌸</div>
+        <strong>Anh Đào Đao</strong>
+        <span>Nhát chém +22% · Ult: Mưa Sushi 8s không Bom!</span>
+      </div>
+    </div>
+
+    <div class="mode-row" id="modeRow">
+      <button type="button" class="mode-pill active" data-mode="classic">⚔️ Classic (3 Mạng · Tránh Bom)</button>
+      <button type="button" class="mode-pill" data-mode="zen">⏱️ Zen Rush (60 Giây · Siêu Combo)</button>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-main" id="startBtn">⚔️ RÚT KIẾM BẮT ĐẦU!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over Overlay -->
+<div class="overlay" id="overOverlay">
+  <div class="card" style="max-width:540px;">
+    <div class="kicker">KẾT THÚC MÀN KIẾM ĐẠO</div>
+    <h1 id="overTitle" style="color:#fde047;">🏆 BẬC THẦY SUSHI 3D!</h1>
+    <div class="res-grid">
+      <div class="res-box"><span>Điểm số</span><strong id="rScore">0</strong></div>
+      <div class="res-box"><span>Danh hiệu</span><strong id="rRank">Đầu Bếp</strong></div>
+      <div class="res-box"><span>Đơn hoàn thành</span><strong id="rOrders">0</strong></div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-main" id="replayBtn">🔄 Chém tiếp ván mới</button>
+      <button type="button" class="btn-ghost" id="changeBladeBtn">⚔️ Đổi thanh kiếm</button>
+    </div>
+  </div>
+</div>
+
 <script>
-/* ════════════════════════════════════════════
-   BLADE OF ELEMENTS: SUSHI MASTER
-   ─ Slash ingredients, avoid bombs, chain combos
-════════════════════════════════════════════ */
-const canvas = document.getElementById('c');
-const ctx    = canvas.getContext('2d');
-// Performance guard: cap expensive software Gaussian shadowBlur on Canvas 2D
-(function(){
-  const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
-  if (desc && desc.set) {
-    Object.defineProperty(ctx, 'shadowBlur', {
-      get: () => desc.get.call(ctx),
-      set: (v) => {
-        const q = window.YEP ? YEP.getQuality().id : 'balanced';
-        const cap = q === 'low' ? 0 : (q === 'high' ? 10 : 5);
-        desc.set.call(ctx, Math.min(Number(v) || 0, cap));
-      }
+(() => {
+  'use strict';
+  const HS_KEY = 'yep_arcade_sushi_hs';
+  const BLADES = {
+    fire:    { name: 'Hỏa Đao',     ultName: '🔥 HỎA LONG TRẢM',     col: '#fb923c', core: '#fef08a', hex: 0xf97316, ptsMult: 1.2, hitMult: 1.0 },
+    frost:   { name: 'Băng Đao',    ultName: '❄️ BĂNG PHONG 6s',     col: '#38bdf8', core: '#e0f2fe', hex: 0x38bdf8, ptsMult: 1.0, hitMult: 1.0, slowLow: true },
+    thunder: { name: 'Lôi Đao',     ultName: '⚡ THIÊN LÔI LIÊN KÍCH', col: '#c084fc', core: '#f3e8ff', hex: 0xa855f7, ptsMult: 1.0, hitMult: 1.0, chain: true },
+    sakura:  { name: 'Anh Đào Đao', ultName: '🌸 VẠN HOA MƯA SUSHI',  col: '#fb7185', core: '#ffe4e6', hex: 0xf43f5e, ptsMult: 1.0, hitMult: 1.22 },
+  };
+  let bladeKey = 'fire';
+  let playMode = 'classic';
+
+  const bgm = YEP.createBgmPlayer(4);
+  YEP.mountStageHud({ position: 'bottom-left' });
+
+  let actx = null;
+  function getCtx() {
+    if (YEP.isMuted()) return null;
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    return actx;
+  }
+  function playBladeSfx(kind, combo = 1) {
+    const c = getCtx(); if (!c) return;
+    const t = c.currentTime;
+    if (kind === 'slice') {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      const base = 420 + Math.min(combo, 12) * 62;
+      o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(base * 1.65, t + 0.08);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.1);
+    } else if (kind === 'armor') {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(980, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.11);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.13);
+    } else if (kind === 'ult') {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(960, t + 0.35);
+      g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.42);
+    } else if (kind === 'bomb') {
+      const buf = c.createBuffer(1, c.sampleRate * 0.45, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.5);
+      const src = c.createBufferSource(); src.buffer = buf;
+      const g = c.createGain(); g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      src.connect(g).connect(c.destination); src.start(t);
+    }
+  }
+
+  // ── Three.js r128 Zen Izakaya 3D Stage ──
+  const canvas3d = document.getElementById('stage3d');
+  const slash2d = document.getElementById('slash2d');
+  const sctx = slash2d.getContext('2d');
+
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.localClippingEnabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+
+  YEP3D.preloadModels(['fish_koi', 'fish_snapper', 'fish_puffer', 'fish_gold', 'fruit_melon', 'fruit_orange']);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x160b14, 0.015);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 160);
+  camera.position.set(0, 1.5, 22);
+  camera.lookAt(0, 1.2, 0);
+
+  scene.add(new THREE.AmbientLight(0xffe4e6, 0.8));
+  const key = new THREE.DirectionalLight(0xfff1d6, 1.45);
+  key.position.set(10, 18, 16);
+  scene.add(key);
+  const rimWarm = new THREE.PointLight(0xf97316, 2.2, 42); rimWarm.position.set(-14, 6, 4); scene.add(rimWarm);
+  const rimPink = new THREE.PointLight(0xf43f5e, 1.8, 42); rimPink.position.set(14, 7, 4); scene.add(rimPink);
+
+  const woodTex = YEP3D.getProceduralTexture('wood', { repeat: [6, 3] });
+  const backWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(66, 36),
+    new THREE.MeshStandardMaterial({ color: 0x432018, map: woodTex, roughness: 0.82 })
+  );
+  backWall.position.set(0, 2, -16);
+  scene.add(backWall);
+
+  const latticeMat = new THREE.MeshStandardMaterial({ color: 0x3b1a10, roughness: 0.75 });
+  [-12, 0, 12].forEach((wx) => {
+    const shoji = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 13), new THREE.MeshBasicMaterial({ color: 0x45222c, transparent: true, opacity: 0.82 }));
+    shoji.position.set(wx, 4, -15.6); scene.add(shoji);
+    [-4.25, -1.4, 1.4, 4.25].forEach((ox) => {
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 13.2, 0.18), latticeMat);
+      vBar.position.set(wx + ox, 4, -15.45); scene.add(vBar);
     });
-  }
-})();
-let W, H;
-function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
-resize();
-window.addEventListener('resize', resize);
-
-/* ── Constants ── */
-const GRAVITY      = 0.26;
-const TRAIL_MAX    = 20;
-const SLICE_THRESH = 10;   // min px/frame to count as slice
-const STUN_FRAMES  = 90;   // 1.5s
-
-/* ── Ingredient definitions ──
-   r=radius  hp=hits-needed  pts=base-points  w=spawn-weight  spd=[min,max]
-   fx: twohit | electric | zigzag | armored | bonus | bomb                   */
-const DEFS = {
-  tuna:    { e:'🐟', name:'Cá Ngừ Lửa',    col:'#ff3344', glow:'#ff7788', r:36, hp:2, pts:100, w:22, spd:[7,11], fx:'twohit'   },
-  octopus: { e:'🐙', name:'Bạch Tuộc Điện', col:'#9922ff', glow:'#bb88ff', r:38, hp:1, pts:150, w:14, spd:[6,9],  fx:'electric' },
-  seaweed: { e:'🌿', name:'Rong Biển Gió',  col:'#22ff88', glow:'#88ffbb', r:30, hp:1, pts:80,  w:22, spd:[8,13], fx:'zigzag'   },
-  shrimp:  { e:'🦐', name:'Tôm Bọc Thép',  col:'#ff8833', glow:'#ffcc77', r:34, hp:2, pts:180, w:14, spd:[5,8],  fx:'armored'  },
-  sushi:   { e:'🍣', name:'Sushi Thần',     col:'#ffd700', glow:'#ffe880', r:28, hp:1, pts:400, w:6,  spd:[9,14], fx:'bonus'    },
-  bomb:    { e:'💣', name:'Bom',             col:'#333',    glow:'#888',    r:32, hp:1, pts:-1,  w:18, spd:[5,9],  fx:'bomb'     },
-};
-
-/* Weighted spawn pool */
-const POOL = [];
-Object.entries(DEFS).forEach(([k,d]) => { for (let i=0;i<d.w;i++) POOL.push(k); });
-
-/* ── Game state ── */
-const G = {
-  state: 'menu',       // menu | play | gameover
-  score: 0, lives: 3, combo: 0, maxCombo: 0, comboTimer: 0,
-  ingredients: [], particles: [], floats: [], blossoms: [],
-  stunned: 0,
-  powerBar: 0, activePower: null, powerTimer: 0,
-  spawnTimer: 0, spawnRate: 110,
-  frame: 0,
-  hs: +localStorage.getItem('sushi_hs') || 0,
-  dead: false,
-};
-
-/* Mouse / touch state */
-let mx = 0, my = 0;
-const trail = [];  // {x,y,t}
-
-/* ════════════════════════════════════════════
-   INGREDIENT
-════════════════════════════════════════════ */
-class Ingredient {
-  constructor(type) {
-    const d = DEFS[type];
-    this.type = type; this.def = d;
-    this.r = d.r; this.hp = d.hp; this.maxHp = d.hp;
-
-    // Spawn from bottom, random x
-    this.x = d.r + Math.random() * (W - d.r*2);
-    this.y = H + d.r;
-    // Scale launch speed so ingredients always reach ~50-70% of screen height
-    // regardless of device. Physics: h_peak = vy²/(2g), target h = 0.55*H
-    // → vScale = sqrt(H/450) keeps peak-height fraction constant vs reference 450px
-    const vScale = Math.sqrt(H / 450);
-    const spd = (d.spd[0] + Math.random() * (d.spd[1] - d.spd[0])) * vScale;
-    const ang = -Math.PI/2 + (Math.random() - 0.5) * 0.7;
-    this.vx = Math.cos(ang) * spd;
-    this.vy = Math.sin(ang) * spd;
-
-    this.rot = Math.random() * Math.PI*2;
-    this.rotSpd = (Math.random() - 0.5) * 0.07;
-    this.sliced = false; this.age = 0;
-
-    // Zigzag (seaweed)
-    this.zigT = 0; this.lastZig = 0;
-    // Electric (octopus)
-    this.flashT = 0; this.danger = false;
-    // Armored (shrimp)
-    this.shieldPulse = 0;
-  }
-
-  update(frozen) {
-    this.age++;
-    const sf = frozen ? 0.14 : 1;
-
-    if (this.def.fx === 'zigzag') {
-      this.zigT += 0.045 * sf;
-      const zig = Math.sin(this.zigT * 3) * 38;
-      this.x += this.vx * sf + (zig - this.lastZig);
-      this.lastZig = zig;
-    } else {
-      this.x += this.vx * sf;
-    }
-    this.y  += this.vy * sf;
-    this.vy += GRAVITY * Math.sqrt(H / 450) * sf; // scale gravity with screen so arc shape stays proportional
-    this.rot += this.rotSpd * sf;
-
-    // Wall bounce
-    if (this.x < this.r  && this.vx < 0) this.vx *= -0.65;
-    if (this.x > W-this.r && this.vx > 0) this.vx *= -0.65;
-
-    // Electric flash cycle: dangerous for 35 frames every 110 frames
-    if (this.def.fx === 'electric') {
-      this.flashT++;
-      this.danger = (this.flashT % 110) < 35;
-    }
-    if (this.def.fx === 'armored' && this.hp > 1) {
-      this.shieldPulse = (this.shieldPulse + 0.09) % (Math.PI*2);
-    }
-
-    return this.y > H + this.r * 2; // true = off-screen
-  }
-
-  draw() {
-    const d = this.def;
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.rot);
-
-    // Armored shield ring
-    if (d.fx === 'armored' && this.hp > 1) {
-      const a = 0.4 + 0.3 * Math.sin(this.shieldPulse);
-      ctx.strokeStyle = `rgba(255,200,80,${a})`;
-      ctx.lineWidth = 4;
-      ctx.shadowColor = '#ffcc44'; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.arc(0, 0, this.r + 9, 0, Math.PI*2); ctx.stroke();
-    }
-
-    // Tuna second-hit glow
-    if (d.fx === 'twohit' && this.hp === 1) {
-      ctx.shadowColor = '#ff8800'; ctx.shadowBlur = 28;
-    } else {
-      ctx.shadowColor = this.danger ? '#00aaff' : d.glow;
-      ctx.shadowBlur = 18;
-    }
-
-    // Electric arcs
-    if (this.danger) {
-      ctx.strokeStyle = 'rgba(0,190,255,0.75)';
-      ctx.lineWidth = 2.5;
-      for (let i = 0; i < 4; i++) {
-        const a = (i/4)*Math.PI*2 + this.age * 0.12;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a)*this.r, Math.sin(a)*this.r);
-        ctx.lineTo(Math.cos(a)*(this.r+16), Math.sin(a)*(this.r+16));
-        ctx.stroke();
-      }
-    }
-
-    // Emoji
-    ctx.font = `${Math.round(this.r * 1.35)}px serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(d.e, 0, 0);
-
-    // Bomb fuse
-    if (d.fx === 'bomb') {
-      ctx.strokeStyle = '#ff9900'; ctx.lineWidth = 2;
-      ctx.shadowColor = '#ff9900'; ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.moveTo(this.r*0.4, -this.r*0.6);
-      ctx.quadraticCurveTo(this.r*0.9, -this.r*1.2, this.r*0.25, -this.r*1.45);
-      ctx.stroke();
-      if (this.age % 8 < 4) {
-        ctx.fillStyle = '#ffff00';
-        ctx.shadowColor = '#ffff00'; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.arc(this.r*0.25, -this.r*1.45, 3.5, 0, Math.PI*2); ctx.fill();
-      }
-    }
-
-    ctx.restore();
-  }
-}
-
-/* ════════════════════════════════════════════
-   PARTICLES
-════════════════════════════════════════════ */
-function spawnParticles(x, y, col, n=10, star=false) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const spd = (star ? 3 : 2) + Math.random() * (star ? 8 : 5);
-    const life = 28 + Math.random() * 28;
-    G.particles.push({ x, y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd - (star?2.5:1),
-      r: (star?4:2) + Math.random()*(star?5:3), col, life, maxLife: life, star });
-  }
-}
-
-function spawnSlice(x, y, col) {
-  spawnParticles(x, y, col, 14, false);
-  // Sushi pieces
-  for (let i = 0; i < 5; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const spd = 3 + Math.random() * 5;
-    const life = 45 + Math.random() * 20;
-    G.particles.push({ x, y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd - 2.5,
-      r: 9 + Math.random() * 8, col, life, maxLife: 65, star: false, sushi: true });
-  }
-}
-
-function drawParticles() {
-  ctx.save();
-  G.particles = G.particles.filter(p => {
-    p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.vx *= 0.98; p.life--;
-    if (p.life <= 0) return false;
-    const a = p.life / p.maxLife;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = p.col;
-    ctx.shadowColor = p.col; ctx.shadowBlur = 6;
-    if (p.star) {
-      ctx.save(); ctx.translate(p.x, p.y);
-      ctx.beginPath();
-      for (let i = 0; i < 5; i++) {
-        const a1 = (i/5)*Math.PI*2 - Math.PI/2;
-        const a2 = ((i+0.5)/5)*Math.PI*2 - Math.PI/2;
-        if (i===0) ctx.moveTo(Math.cos(a1)*p.r, Math.sin(a1)*p.r);
-        else ctx.lineTo(Math.cos(a1)*p.r, Math.sin(a1)*p.r);
-        ctx.lineTo(Math.cos(a2)*p.r*0.4, Math.sin(a2)*p.r*0.4);
-      }
-      ctx.closePath(); ctx.fill(); ctx.restore();
-    } else {
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
-    }
-    return true;
+    [-6.5, -2.2, 2.2, 6.5].forEach((oy) => {
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.24, 0.18), latticeMat);
+      hBar.position.set(wx, 4 + oy, -15.45); scene.add(hBar);
+    });
   });
-  ctx.restore();
-}
 
-/* ════════════════════════════════════════════
-   FLOAT TEXTS
-════════════════════════════════════════════ */
-function floatText(txt, x, y, col='#fff') {
-  G.floats.push({ txt, x, y, vy: -2.2, life: 62, maxLife: 62, col });
-}
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(50, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x7c4a26, map: woodTex, roughness: 0.55 }));
+  counter.position.set(0, -10.2, -3); scene.add(counter);
 
-function drawFloats() {
-  const s = Math.max(0.85, Math.min(Math.min(W, H) / 600, 1.4));
-  ctx.save();
-  G.floats = G.floats.filter(f => {
-    f.y += f.vy; f.life--;
-    if (f.life <= 0) return false;
-    ctx.globalAlpha = Math.min(1, f.life / 20);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `bold ${Math.round(20*s)}px 'Segoe UI', sans-serif`;
-    ctx.fillStyle = f.col; ctx.shadowColor = f.col; ctx.shadowBlur = 10;
-    ctx.fillText(f.txt, f.x, f.y);
-    return true;
+  const lanterns = [];
+  [-15, -6, 6, 15].forEach((lx, i) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xea580c, emissiveIntensity: 0.75, roughness: 0.5 }));
+    body.scale.set(0.85, 1.35, 0.85); g.add(body);
+    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.35, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    capT.position.y = 1.75; g.add(capT);
+    const capB = capT.clone(); capB.position.y = -1.75; g.add(capB);
+    g.position.set(lx, 10.5 - (i % 2) * 1.4, -11); scene.add(g);
+    lanterns.push({ mesh: g, phase: i * 1.4 });
   });
-  ctx.restore();
-}
 
-/* ════════════════════════════════════════════
-   BLADE TRAIL
-════════════════════════════════════════════ */
-function drawTrail() {
-  const now = Date.now();
-  const pts = trail.filter(p => now - p.t < 180);
-  if (pts.length < 2) return;
-  const fire = G.activePower === 'fire';
-  const dbl  = G.activePower === 'double';
-  ctx.save();
-
-  function drawLine(pts, yOff, alpha, col1, col2, glow) {
-    for (let i = 1; i < pts.length; i++) {
-      const p0 = pts[i-1], p1 = pts[i];
-      const age = (now - p1.t) / 180;
-      const a = (1 - age) * 0.92 * alpha;
-      if (a < 0.02) continue;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y + yOff);
-      ctx.lineTo(p1.x, p1.y + yOff);
-      ctx.lineWidth = (1 - age) * 9 + 2;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = fire
-        ? `rgba(255,${Math.round(80+age*120)},0,${a})`
-        : `rgba(255,255,255,${a})`;
-      ctx.shadowColor = fire ? '#ff6600' : glow;
-      ctx.shadowBlur = 16;
-      ctx.stroke();
-    }
-  }
-
-  drawLine(pts, 0,  1,   '#fff', '#88ddff', '#88ddff');
-  if (dbl) {
-    ctx.globalAlpha = 0.55;
-    drawLine(pts, 44, 0.8, '#ffd700', '#ffd700', '#ffd700');
-  }
-
-  ctx.restore();
-}
-
-/* ════════════════════════════════════════════
-   SLICE DETECTION
-════════════════════════════════════════════ */
-function segCircle(x1,y1,x2,y2,cx,cy,r) {
-  const dx=x2-x1, dy=y2-y1, fx=x1-cx, fy=y1-cy;
-  const a=dx*dx+dy*dy, b=2*(fx*dx+fy*dy), c=fx*fx+fy*fy-r*r;
-  let d=b*b-4*a*c;
-  if (d < 0) return false;
-  d = Math.sqrt(d);
-  const t1=(-b-d)/(2*a), t2=(-b+d)/(2*a);
-  return (t1>=0&&t1<=1)||(t2>=0&&t2<=1);
-}
-
-function trySlice(x1,y1,x2,y2) {
-  if (G.stunned > 0 || G.state !== 'play') return;
-  if (Math.hypot(x2-x1,y2-y1) < SLICE_THRESH) return;
-
-  const dbl = G.activePower === 'double';
-
-  G.ingredients.forEach(ing => {
-    if (ing.sliced) return;
-    const hit  = segCircle(x1,y1,x2,y2,ing.x,ing.y,ing.r);
-    const hit2 = dbl && segCircle(x1,y1+44,x2,y2+44,ing.x,ing.y,ing.r);
-    if (!hit && !hit2) return;
-
-    /* Electric stun */
-    if (ing.def.fx === 'electric' && ing.danger) {
-      G.stunned = STUN_FRAMES;
-      spawnParticles(ing.x, ing.y, '#00aaff', 18, true);
-      floatText('⚡ STUNNED!', ing.x, ing.y - 40, '#44ddff');
-      return;
-    }
-
-    /* Bomb */
-    if (ing.def.fx === 'bomb') {
-      if (G.activePower === 'fire') {
-        spawnParticles(ing.x, ing.y, '#ff7700', 18, true);
-        floatText('🔥 DEFLECTED!', ing.x, ing.y - 40, '#ff8800');
-      } else {
-        loseLife(ing.x, ing.y);
-      }
-      ing.sliced = true;
-      return;
-    }
-
-    /* Normal hit */
-    ing.hp--;
-    if (ing.hp <= 0) {
-      ing.sliced = true;
-      const mult  = G.combo >= 5 ? 3 : G.combo >= 3 ? 2 : 1;
-      const pts   = ing.def.pts * mult;
-      G.score += pts; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
-      G.comboTimer = 100;
-      G.powerBar = Math.min(100, G.powerBar + 8 + Math.min(G.combo, 8));
-
-      const label = G.combo >= 3 ? `${G.combo}× COMBO! +${pts}` : `+${pts}`;
-      const col   = G.combo >= 5 ? '#ffd700' : G.combo >= 3 ? '#ff9933' : '#ffffff';
-      floatText(label, ing.x, ing.y - 36, col);
-      spawnSlice(ing.x, ing.y, ing.def.col);
-      if (hit2) spawnSlice(ing.x, ing.y + 44, ing.def.col);
-      if (G.powerBar >= 100 && !G.activePower) activatePower();
-    } else {
-      /* Partial hit */
-      spawnParticles(ing.x, ing.y, ing.def.col, 10);
-      const msg = ing.def.fx === 'armored' ? '🛡 CRACKED!' : '💥 HIT!';
-      floatText(msg, ing.x, ing.y - 36, ing.def.col);
-    }
-  });
-}
-
-/* ════════════════════════════════════════════
-   LIVES & POWER-UPS
-════════════════════════════════════════════ */
-function loseLife(x, y) {
-  G.lives--; G.combo = 0;
-  spawnParticles(x, y, '#ff2222', 22, true);
-  floatText('💥 BOOM!', x, y - 40, '#ff4444');
-  if (G.lives <= 0 && !G.dead) {
-    G.dead = true;
-    setTimeout(() => {
-      if (G.score > G.hs) { G.hs = G.score; localStorage.setItem('sushi_hs', G.hs); }
-      G.state = 'gameover';
-    }, 700);
-  }
-}
-
-const POWER_SEQ = ['freeze','double','fire'];
-let powerIdx = 0;
-function activatePower() {
-  G.activePower = POWER_SEQ[powerIdx++ % 3];
-  G.powerTimer  = 310; G.powerBar = 0;
-  const lbl = { freeze:'❄️ ĐÓNG BĂNG THỜI GIAN!', double:'⚔️ SONG KIẾM!', fire:'🔥 LỬA RỰC CHÁY!' };
-  floatText(lbl[G.activePower], W/2, H/2, '#ffd700');
-}
-
-/* ════════════════════════════════════════════
-   SPAWNER
-════════════════════════════════════════════ */
-function spawn() {
-  G.ingredients.push(new Ingredient(POOL[Math.floor(Math.random()*POOL.length)]));
-}
-
-/* ════════════════════════════════════════════
-   BACKGROUND
-════════════════════════════════════════════ */
-function initBlossoms() {
-  G.blossoms = Array.from({length:32}, () => ({
-    x: Math.random()*W, y: Math.random()*H,
-    vx:(Math.random()-.5)*.45, vy:.3+Math.random()*.5,
-    rot:Math.random()*Math.PI*2, rs:(Math.random()-.5)*.025,
-    sz:4+Math.random()*8, a:.15+Math.random()*.5,
+  const PETAL_COUNT = 110;
+  const petalMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.45, 0.28),
+    new THREE.MeshBasicMaterial({ color: 0xfda4af, side: THREE.DoubleSide, transparent: true, opacity: 0.78 }),
+    PETAL_COUNT
+  );
+  scene.add(petalMesh);
+  const petals = Array.from({ length: PETAL_COUNT }, () => ({
+    x: (Math.random() - 0.5) * 44, y: (Math.random() - 0.5) * 26, z: -12 + Math.random() * 14,
+    vx: -1.4 - Math.random() * 1.4, vy: -1.2 - Math.random() * 1.2, rot: Math.random() * 6.28,
   }));
-}
 
-function drawBg() {
-  const grd = ctx.createLinearGradient(0,0,0,H);
-  grd.addColorStop(0,'#07070f'); grd.addColorStop(1,'#180a28');
-  ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
-
-  // Moon
-  ctx.save();
-  ctx.shadowColor = 'rgba(255,240,180,.6)'; ctx.shadowBlur = 50;
-  ctx.fillStyle = 'rgba(255,248,220,.82)';
-  ctx.beginPath(); ctx.arc(W-110, 80, 44, 0, Math.PI*2); ctx.fill();
-  ctx.restore();
-
-  // Mountain silhouette
-  ctx.fillStyle = '#0d0618';
-  ctx.beginPath();
-  ctx.moveTo(0,H);
-  ctx.lineTo(W*.28,H*.43); ctx.lineTo(W*.38,H*.6);
-  ctx.lineTo(W*.6,H*.38);  ctx.lineTo(W*.73,H*.58);
-  ctx.lineTo(W,   H*.48);  ctx.lineTo(W,H);
-  ctx.closePath(); ctx.fill();
-
-  // Ground line
-  ctx.fillStyle = 'rgba(255,200,100,.07)';
-  ctx.fillRect(0, H-2, W, 2);
-
-  // Cherry blossoms
-  G.blossoms.forEach(b => {
-    b.x += b.vx; b.y += b.vy; b.rot += b.rs;
-    if (b.y > H+20) { b.y=-10; b.x=Math.random()*W; }
-    ctx.save();
-    ctx.translate(b.x,b.y); ctx.rotate(b.rot);
-    ctx.globalAlpha = b.a;
-    ctx.fillStyle = '#ffaabb';
-    for (let i=0;i<5;i++) {
-      ctx.save(); ctx.rotate((i/5)*Math.PI*2);
-      ctx.beginPath();
-      ctx.ellipse(0,-b.sz*.65, b.sz*.32, b.sz*.58, 0, 0, Math.PI*2);
-      ctx.fill(); ctx.restore();
+  const SPLASH_MAX = 240;
+  const splashMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), SPLASH_MAX);
+  scene.add(splashMesh);
+  const splashes = Array.from({ length: SPLASH_MAX }, () => ({ life: 0, max: 1, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, c: new THREE.Color(0xf97316) }));
+  let splashIdx = 0;
+  function burstJuice(pos, hex, count = 20) {
+    for (let i = 0; i < count; i++) {
+      const p = splashes[splashIdx++ % SPLASH_MAX];
+      p.life = 0.45 + Math.random() * 0.45; p.max = p.life;
+      p.x = pos.x; p.y = pos.y; p.z = pos.z;
+      const a = Math.random() * Math.PI * 2, spd = 3 + Math.random() * 11;
+      p.vx = Math.cos(a) * spd; p.vy = 2 + Math.random() * 8; p.vz = (Math.random() - 0.5) * 6;
+      p.c.setHex(i % 4 === 0 ? 0xffffff : hex);
     }
-    ctx.restore();
-  });
-}
-
-/* ════════════════════════════════════════════
-   HUD
-════════════════════════════════════════════ */
-function drawHUD() {
-  const s = Math.max(0.85, Math.min(Math.min(W, H) / 600, 1.3));
-  ctx.save();
-  ctx.shadowBlur = 0;
-
-  // Score
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.font = `bold ${Math.round(30*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = '#fff'; ctx.shadowColor = '#ffd080'; ctx.shadowBlur = 14;
-  ctx.fillText(G.score.toLocaleString(), 14, 14);
-  ctx.font = `${Math.round(12*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = 'rgba(255,220,130,.45)'; ctx.shadowBlur = 0;
-  ctx.fillText(`🏆 ${G.hs.toLocaleString()}`, 14, 52);
-
-  // Combo
-  if (G.combo >= 2) {
-    const ca = Math.min(1, G.comboTimer / 40);
-    ctx.textAlign = 'center';
-    ctx.font = `bold ${Math.round(24*s)}px 'Segoe UI', sans-serif`;
-    const cc = G.combo >= 5 ? '#ffd700' : '#ff9933';
-    ctx.fillStyle = `rgba(${G.combo>=5?'255,210,0':'255,150,50'},${ca})`;
-    ctx.shadowColor = cc; ctx.shadowBlur = 20;
-    ctx.fillText(`${G.combo}× COMBO`, W/2, 14);
   }
 
-  // Lives
-  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-  ctx.font = `${Math.round(24*s)}px serif`;
-  for (let i = 0; i < 3; i++) {
-    ctx.globalAlpha = i < G.lives ? 1 : 0.18;
-    ctx.shadowColor = '#ff4444'; ctx.shadowBlur = 10;
-    ctx.fillText('❤️', W - 10 - (2-i)*34*s, 12);
-  }
-  ctx.globalAlpha = 1;
+  // ── Verified Proportioned 3D Models (Sculpted Nigiri + 6 Verified Quaternius CC0 .glbs + Iron Bomb) ──
+  const RICE_MAT = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+  const NORI_MAT = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+  const SALMON_MAT = new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0x9f1239, emissiveIntensity: 0.18, roughness: 0.25 });
+  const BOMB_MAT = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.25 });
 
-  // Stun bar
-  if (G.stunned > 0) {
-    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.font = `bold ${Math.round(18*s)}px 'Segoe UI', sans-serif`;
-    ctx.fillStyle = '#44ccff'; ctx.shadowColor = '#00aaff'; ctx.shadowBlur = 18;
-    ctx.fillText(`⚡ STUNNED – ${(G.stunned/60).toFixed(1)}s`, W/2, H - 16);
-  }
-
-  // Power bar
-  const pbx=16, pby=H-12, pbw=Math.round(170*s), pbh=Math.round(8*s);
-  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.shadowBlur = 0;
-  ctx.fillRect(pbx, pby-pbh, pbw, pbh);
-  const pwc = G.activePower==='fire' ? '#ff6600' : G.activePower==='freeze' ? '#44ddff' : G.activePower==='double' ? '#ffd700' : '#a855f7';
-  ctx.fillStyle = pwc; ctx.shadowColor = pwc; ctx.shadowBlur = 8;
-  ctx.fillRect(pbx, pby-pbh, pbw * (G.powerBar/100), pbh);
-  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
-  ctx.strokeRect(pbx, pby-pbh, pbw, pbh);
-
-  // Power label
-  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  ctx.font = `${Math.round(9*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = 'rgba(255,255,255,.45)';
-  if (G.activePower) {
-    const icons = { freeze:'❄️', double:'⚔️', fire:'🔥' };
-    ctx.fillText(`${icons[G.activePower]} ${G.activePower.toUpperCase()} – ${(G.powerTimer/60).toFixed(1)}s`, pbx, pby-pbh-4);
-  } else {
-    ctx.fillText(`POWER: ${Math.round(G.powerBar)}%`, pbx, pby-pbh-4);
-  }
-
-  ctx.restore();
-}
-
-/* ════════════════════════════════════════════
-   SCREENS
-════════════════════════════════════════════ */
-function roundRect(x,y,w,h,r) {
-  ctx.beginPath();
-  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
-  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
-  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
-  ctx.closePath();
-}
-
-function btn(label, x, y, w, h, bg, tc='#000') {
-  ctx.fillStyle = bg; ctx.shadowColor = bg; ctx.shadowBlur = 18;
-  roundRect(x,y,w,h,h/2); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.fillStyle = tc;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `bold ${Math.round(15*Math.max(0.85,Math.min(Math.min(W,H)/600,1.3)))}px 'Segoe UI', sans-serif`;
-  ctx.fillText(label, x+w/2, y+h/2);
-  return {x,y,w,h};
-}
-
-let startBtn, retryBtn, menuBtn2;
-
-function drawMenu() {
-  drawBg();
-  const s = Math.max(0.85, Math.min(Math.min(W, H) / 600, 1.5));
-  ctx.save(); ctx.textAlign = 'center';
-
-  // Title
-  ctx.shadowColor = 'rgba(255,170,50,.75)'; ctx.shadowBlur = 40;
-  ctx.font = `900 ${Math.round(46*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = '#ffd080'; ctx.fillText('⚔️ BLADE OF ELEMENTS', W/2, H*.26);
-  ctx.font = `700 ${Math.round(22*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = 'rgba(255,200,120,.85)';
-  ctx.fillText('✨ SUSHI MASTER ✨', W/2, H*.26 + 52*s);
-  ctx.shadowBlur = 0;
-
-  // Orbiting ingredients preview
-  ['🐟','🐙','🌿','🦐','🍣','💣'].forEach((e,i) => {
-    const a = (i/6)*Math.PI*2 + G.frame*0.009;
-    ctx.font = `${Math.round(30*s)}px serif`;
-    ctx.fillText(e, W/2 + Math.cos(a)*110*s, H*.5 + Math.sin(a)*44*s);
-  });
-
-  // Rules
-  ctx.font = `${Math.round(12.5*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  const rules = [
-    '✂️ Vuốt nhanh để chém nguyên liệu',
-    '🐟 Cá Ngừ & 🦐 Tôm: cần chém 2 lần  •  🌿 Rong Biển: bay zigzag',
-    '🐙 Bạch Tuộc: ĐỪNG chém khi phát điện ⚡  •  💣 Bom: TRÁNH tuyệt đối!',
-    '🔋 Tích combo → thanh năng lượng → kỹ năng đặc biệt tự kích hoạt',
+  const ITEMS = [
+    { kind: 'nigiri',  glb: null,           scale: 1.0,  pts: 130, hp: 1, col: 0xfb7185, w: 22, label: 'Nigiri Cá Hồi' },
+    { kind: 'koi',     glb: 'fish_koi',     scale: 1.45, pts: 140, hp: 1, col: 0xf97316, w: 22, label: 'Cá Koi' },
+    { kind: 'snapper', glb: 'fish_snapper', scale: 1.45, pts: 130, hp: 1, col: 0xef4444, w: 18, label: 'Cá Hồng' },
+    { kind: 'puffer',  glb: 'fish_puffer',  scale: 1.4,  pts: 240, hp: 2, col: 0xfbbf24, w: 14, label: 'Cá Nóc Giáp' },
+    { kind: 'melon',   glb: 'fruit_melon',  scale: 1.4,  pts: 110, hp: 1, col: 0x4ade80, w: 18, label: 'Dưa Hấu' },
+    { kind: 'orange',  glb: 'fruit_orange', scale: 1.45, pts: 110, hp: 1, col: 0xfb923c, w: 14, label: 'Cam Yuzu' },
+    { kind: 'golden',  glb: 'fish_gold',    scale: 1.55, pts: 420, hp: 1, col: 0xfde047, w: 7,  label: 'Cá Vàng' },
+    { kind: 'bomb',    glb: null,           scale: 1.0,  pts: 0,   hp: 1, col: 0xef4444, w: 16, label: 'Bom Sắt Gai' },
   ];
-  rules.forEach((r,i) => ctx.fillText(r, W/2, H*.66 + i*24*s));
+  const POOL = [];
+  ITEMS.forEach((it) => { for (let i = 0; i < it.w; i++) POOL.push(it); });
+  const ORDER_POOL = ['nigiri', 'koi', 'snapper', 'melon', 'orange'];
 
-  startBtn = btn('▶ BẮT ĐẦU', W/2-80*s, H*.8, 160*s, 48*s, 'rgba(255,150,40,.92)');
-
-  ctx.font = `${Math.round(11*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = 'rgba(255,220,110,.4)';
-  ctx.fillText(`🏆 Kỷ lục: ${G.hs.toLocaleString()}`, W/2, H*.94);
-  ctx.restore();
-}
-
-function drawGameOver() {
-  drawBg();
-  const s = Math.max(0.85, Math.min(Math.min(W, H) / 600, 1.5));
-  ctx.save(); ctx.textAlign = 'center';
-
-  ctx.font = `900 ${Math.round(44*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = '#ff4444'; ctx.shadowColor = '#ff2200'; ctx.shadowBlur = 32;
-  ctx.fillText('⚔️ GAME OVER', W/2, H*.3);
-  ctx.shadowBlur = 0;
-
-  ctx.font = `bold ${Math.round(28*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = '#ffd080';
-  ctx.fillText(G.score.toLocaleString(), W/2, H*.42);
-  ctx.font = `${Math.round(14*s)}px 'Segoe UI', sans-serif`;
-  ctx.fillStyle = 'rgba(255,255,255,.45)';
-  ctx.fillText(`Combo cao nhất: ${G.maxCombo}×  •  Kỷ lục: ${G.hs.toLocaleString()}`, W/2, H*.5);
-
-  retryBtn = btn('🔄 CHƠI LẠI', W/2-80*s, H*.6, 160*s, 48*s, 'rgba(255,150,40,.92)');
-
-  // Menu button
-  ctx.fillStyle = 'rgba(255,255,255,.08)';
-  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
-  const mx=W/2-55*s, my=H*.73, mw=110*s, mh=34*s;
-  roundRect(mx,my,mw,mh,17*s); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.font = `${Math.round(13*s)}px 'Segoe UI', sans-serif`;
-  ctx.textBaseline = 'middle';
-  ctx.fillText('← Menu', W/2, my+mh/2);
-  menuBtn2 = {x:mx,y:my,w:mw,h:mh};
-
-  ctx.restore();
-}
-
-/* ════════════════════════════════════════════
-   INPUT
-════════════════════════════════════════════ */
-function onMove(x,y) {
-  const spd = Math.hypot(x-mx, y-my);
-  if (spd > SLICE_THRESH && G.state === 'play') {
-    trySlice(mx,my,x,y);
-    trail.push({x,y,t:Date.now()});
-    if (trail.length > TRAIL_MAX) trail.shift();
-  }
-  mx=x; my=y;
-}
-
-function onDown(x,y) {
-  mx=x; my=y;
-  function inBtn(b) { return b && x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h; }
-  if (G.state==='menu'     && inBtn(startBtn))  startGame();
-  if (G.state==='gameover' && inBtn(retryBtn))  startGame();
-  if (G.state==='gameover' && inBtn(menuBtn2)) { G.state='menu'; initBlossoms(); }
-}
-
-canvas.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
-canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
-canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
-
-/* ════════════════════════════════════════════
-   GAME INIT
-════════════════════════════════════════════ */
-function startGame() {
-  Object.assign(G, {
-    state:'play', score:0, lives:3, combo:0, maxCombo:0, comboTimer:0,
-    ingredients:[], particles:[], floats:[], stunned:0,
-    powerBar:0, activePower:null, powerTimer:0,
-    spawnTimer:0, spawnRate:110, frame:0, dead:false,
-  });
-  trail.length = 0;
-  initBlossoms();
-}
-
-/* ════════════════════════════════════════════
-   MAIN LOOP
-════════════════════════════════════════════ */
-function loop() {
-  if (document.hidden) { requestAnimationFrame(loop); return; }
-  G.frame++;
-  ctx.clearRect(0,0,W,H);
-
-  if (G.state === 'menu')     { drawMenu();     requestAnimationFrame(loop); return; }
-  if (G.state === 'gameover') { drawGameOver(); requestAnimationFrame(loop); return; }
-
-  /* ── PLAY ── */
-  const frozen = G.activePower === 'freeze';
-  drawBg();
-
-  // Spawn
-  G.spawnTimer++;
-  if (G.spawnTimer >= G.spawnRate) {
-    spawn(); G.spawnTimer = 0;
-    G.spawnRate = Math.max(38, G.spawnRate - 0.25);
-    if (G.score > 1500 && Math.random() < 0.3) spawn();
-    if (G.score > 4000 && Math.random() < 0.2) spawn();
+  function buildItem3D(def, clipPlane, customScale = 1) {
+    const root = new THREE.Group();
+    let armorRing = null;
+    if (def.glb) {
+      const opts = { scale: def.scale * customScale, shadow: false, forceGLB: true, centerY: true };
+      if (def.kind === 'golden' || def.kind === 'boss') {
+        opts.color = 0xfde047; opts.tintStrength = 0.45; opts.emissive = 0xd97706; opts.emissiveIntensity = 0.5;
+      }
+      if (clipPlane) opts.clippingPlanes = [clipPlane];
+      root.add(YEP3D.createGLBActor(def.glb, opts));
+      if (!clipPlane && def.kind === 'puffer') {
+        armorRing = new THREE.Mesh(
+          new THREE.TorusGeometry(2.0, 0.15, 8, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.65, metalness: 0.9, roughness: 0.2 })
+        );
+        root.add(armorRing);
+      }
+      if (!clipPlane && (def.kind === 'golden' || def.kind === 'boss')) {
+        const aura = new THREE.Mesh(new THREE.TorusGeometry(2.1 * customScale, 0.1, 8, 28), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        root.add(aura);
+      }
+    } else if (def.kind === 'nigiri') {
+      const rMat = clipPlane ? RICE_MAT.clone() : RICE_MAT;
+      const sMat = clipPlane ? SALMON_MAT.clone() : SALMON_MAT;
+      const nMat = clipPlane ? NORI_MAT.clone() : NORI_MAT;
+      if (clipPlane) [rMat, sMat, nMat].forEach((m) => { m.clippingPlanes = [clipPlane]; m.side = THREE.DoubleSide; });
+      const rice = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 1.35), rMat); rice.position.y = -0.2; root.add(rice);
+      const fish = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 1.55), sMat); fish.position.y = 0.42; root.add(fish);
+      const nori = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.25, 1.62), nMat); nori.position.y = 0.08; root.add(nori);
+    } else {
+      const core = new THREE.Mesh(new THREE.SphereGeometry(1.35, 18, 16), BOMB_MAT); root.add(core);
+      for (let i = 0; i < 8; i++) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.78, 6), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.65 }));
+        const a = (i / 8) * Math.PI * 2;
+        sp.position.set(Math.cos(a) * 1.42, Math.sin(a) * 1.42, 0); sp.rotation.z = a - Math.PI / 2;
+        root.add(sp);
+      }
+      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.46), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      spark.position.set(0, 2.0, 0); spark.name = 'fuseSpark'; root.add(spark);
+    }
+    return { root, armorRing };
   }
 
-  // Update ingredients
-  G.ingredients = G.ingredients.filter(ing => {
-    const off = ing.update(frozen);
-    if (off && !ing.sliced && ing.def.fx !== 'bomb') {
-      // Missed — lose a life
-      G.lives--; G.combo = 0;
-      floatText('Miss!', ing.x, H-45, '#ff8888');
-      if (G.lives <= 0 && !G.dead) {
-        G.dead = true;
-        setTimeout(() => {
-          if (G.score > G.hs) { G.hs=G.score; localStorage.setItem('sushi_hs',G.hs); }
-          G.state = 'gameover';
-        }, 700);
+  // ── Game State ──
+  let state = 'menu';
+  let score = 0, lives = 3, zenTime = 60, combo = 0, maxCombo = 0, comboTimer = 0;
+  let feverTimer = 0, freezeTimer = 0, sakuraFrenzy = 0;
+  let ultGauge = 0, ordersDone = 0, nextBossScore = 1500;
+  let spawnCd = 0.5, flashAlpha = 0, flashColor = '#ffffff';
+  let highScore = Number(localStorage.getItem(HS_KEY) || 0);
+
+  let currentOrder = [];
+  let swipeHits = 0, swipeWindow = 0;
+  let bossObj = null;
+
+  const activeItems = [];
+  const slicedHalves = [];
+  const floats = [];
+  const trail = [];
+  let pointerDown = false, lastPtr = null;
+
+  function getRankTitle(n) {
+    if (n >= 6) return '👑 Kiếm Thánh Sushi';
+    if (n >= 4) return '⚔️ Sư Phụ Izakaya';
+    if (n >= 2) return '🍣 Đầu Bếp Chính';
+    return '🥢 Học Việc';
+  }
+
+  function generateOrder() {
+    const a = ORDER_POOL[Math.floor(Math.random() * ORDER_POOL.length)];
+    let b = ORDER_POOL[Math.floor(Math.random() * ORDER_POOL.length)];
+    while (b === a) b = ORDER_POOL[Math.floor(Math.random() * ORDER_POOL.length)];
+    const defA = ITEMS.find((x) => x.kind === a);
+    const defB = ITEMS.find((x) => x.kind === b);
+    currentOrder = [
+      { kind: a, label: defA.label, need: 2, have: 0 },
+      { kind: b, label: defB.label, need: 1 + (ordersDone >= 2 ? 1 : 0), have: 0 },
+    ];
+    renderOrderCard();
+  }
+
+  function renderOrderCard() {
+    document.getElementById('chefRank').textContent = getRankTitle(ordersDone);
+    document.getElementById('orderRows').innerHTML = currentOrder
+      .map((r) => `<div class="order-row ${r.have >= r.need ? 'done' : ''}"><span>${r.label}</span><span>${Math.min(r.have, r.need)} / ${r.need}</span></div>`)
+      .join('');
+  }
+
+  function progressOrder(kind, sx, sy) {
+    let changed = false;
+    currentOrder.forEach((r) => {
+      if (r.kind === kind && r.have < r.need) { r.have++; changed = true; }
+    });
+    if (!changed) return;
+    renderOrderCard();
+    if (currentOrder.every((r) => r.have >= r.need)) {
+      ordersDone++;
+      score += 500;
+      if (playMode === 'classic' && lives < 3) lives++;
+      ultGauge = Math.min(100, ultGauge + 25);
+      YEP.playSfx('win');
+      addFloat(sx, sy - 38, '📜 HOÀN THÀNH ĐƠN! +500 · ❤️+1', '#6ee7b7');
+      YEP.toast(`📜 Xong đơn #${ordersDone}! Thưởng +500 điểm!`);
+      generateOrder();
+      updateHud();
+    }
+  }
+
+  function spawnBossRush() {
+    const def = { kind: 'boss', glb: 'fish_gold', scale: 1.55, pts: 100, col: 0xfde047, label: 'BOSS CÁ VƯƠNG' };
+    const built = buildItem3D(def, null, 2.0);
+    built.root.position.set(0, 1.5, 2.5);
+    scene.add(built.root);
+    bossObj = { root: built.root, def, hp: 12, maxHp: 12, timer: 4.2, hitCd: 0 };
+    YEP.playSfx('ult');
+    showFeverBanner('👑 BOSS CÁ VƯƠNG XUẤT HIỆN · CHÉM LIÊN HOÀN 12 NHÁT!!');
+  }
+
+  function showFeverBanner(txt) {
+    const b = document.getElementById('feverBanner');
+    b.textContent = txt;
+    b.style.display = 'block';
+  }
+
+  function clearBoard() {
+    activeItems.forEach((it) => scene.remove(it.root)); activeItems.length = 0;
+    slicedHalves.forEach((h) => scene.remove(h.mesh)); slicedHalves.length = 0;
+    if (bossObj) { scene.remove(bossObj.root); bossObj = null; }
+    floats.length = 0;
+  }
+
+  function updateHud() {
+    document.getElementById('uiScore').textContent = String(score);
+    document.getElementById('uiCombo').textContent = `x${Math.max(1, combo)}`;
+    document.getElementById('uiBest').textContent = String(Math.max(highScore, score));
+    const statEl = document.getElementById('uiModeStat');
+    if (playMode === 'classic') {
+      statEl.innerHTML = `❤️ Mạng: <b id="uiLives">${'♥'.repeat(Math.max(0, lives))}${'♡'.repeat(Math.max(0, 3 - lives))}</b>`;
+    } else {
+      statEl.innerHTML = `⏱️ Giờ: <b id="uiLives" style="color:#38bdf8">${Math.ceil(zenTime)}s</b>`;
+    }
+    const ub = document.getElementById('ultBtn');
+    const b = BLADES[bladeKey];
+    ub.classList.toggle('ready', ultGauge >= 100);
+    ub.textContent = ultGauge >= 100 ? `${b.ultName} (SPACE!)` : `⚡ Nộ Kiếm: ${Math.floor(ultGauge)}%`;
+
+    if (bossObj) showFeverBanner(`👑 BOSS CÁ VƯƠNG · CÒN ${bossObj.hp} NHÁT CHÉM (${bossObj.timer.toFixed(1)}s)!`);
+    else if (freezeTimer > 0) showFeverBanner(`❄️ BĂNG PHONG THẾ GIỚI (${freezeTimer.toFixed(1)}s)!`);
+    else if (sakuraFrenzy > 0) showFeverBanner(`🌸 VẠN HOA MƯA SUSHI KHÔNG BOM (${sakuraFrenzy.toFixed(1)}s)!`);
+    else if (feverTimer > 0) showFeverBanner(`✨ HOÀNG KIM FEVER · x2 ĐIỂM (${feverTimer.toFixed(1)}s)!`);
+    else document.getElementById('feverBanner').style.display = 'none';
+  }
+
+  function castBladeUltimate() {
+    if (state !== 'play' || ultGauge < 100) return;
+    ultGauge = 0;
+    playBladeSfx('ult');
+    const b = BLADES[bladeKey];
+    flashColor = b.col; flashAlpha = 0.45;
+    YEP.toast(`⚡ KÍCH HOẠT: ${b.ultName}!`);
+
+    if (bladeKey === 'fire' || bladeKey === 'thunder') {
+      // Instantly slice all active food & vaporize bombs safely!
+      for (let i = activeItems.length - 1; i >= 0; i--) {
+        const it = activeItems[i];
+        if (it.def.kind === 'bomb') {
+          burstJuice(it.root.position, 0xfde047, 20);
+          scene.remove(it.root); activeItems.splice(i, 1);
+        } else {
+          sliceFoodItem(i, 1, 0.3, slash2d.width * 0.5, slash2d.height * 0.45);
+        }
+      }
+    } else if (bladeKey === 'frost') {
+      freezeTimer = 6.0;
+    } else {
+      sakuraFrenzy = 7.5;
+    }
+    updateHud();
+  }
+
+  function spawnWave() {
+    if (bossObj) return;
+    const count = sakuraFrenzy > 0 ? 4 : (feverTimer > 0 ? 3 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 2));
+    for (let i = 0; i < count; i++) {
+      let def = POOL[Math.floor(Math.random() * POOL.length)];
+      if ((playMode === 'zen' || sakuraFrenzy > 0) && def.kind === 'bomb') def = ITEMS[i % 5];
+      const built = buildItem3D(def, null);
+      const startX = (Math.random() - 0.5) * 18;
+      const startZ = (Math.random() - 0.5) * 3.0;
+      built.root.position.set(startX, -11.5, startZ);
+      scene.add(built.root);
+      activeItems.push({
+        ...built, def, hp: def.hp,
+        x: startX, y: -11.5, z: startZ,
+        vx: -startX * (0.22 + Math.random() * 0.14) + (Math.random() - 0.5) * 3.5,
+        vy: 19.2 + Math.random() * 4.2,
+        rx: (Math.random() - 0.5) * 3.2, ry: (Math.random() - 0.5) * 3.2,
+        hitCd: 0,
+      });
+    }
+  }
+
+  function addFloat(sx, sy, text, color) { floats.push({ x: sx, y: sy, text, color, life: 1.05 }); }
+
+  function sliceFoodItem(index, swDx, swDy, sx, sy) {
+    const it = activeItems[index];
+    const blade = BLADES[bladeKey];
+    combo++; if (combo > maxCombo) maxCombo = combo;
+    comboTimer = 1.25;
+    ultGauge = Math.min(100, ultGauge + 8);
+    playBladeSfx('slice', combo);
+
+    swipeHits++; swipeWindow = 0.18;
+    const feverMult = feverTimer > 0 ? 2 : 1;
+    const chainBonus = blade.chain && combo >= 3 ? 65 : 0;
+    const gained = Math.round((it.def.pts * blade.ptsMult + chainBonus) * (1 + Math.min(combo - 1, 8) * 0.15) * feverMult);
+    score += gained;
+
+    if (swipeHits === 3) {
+      score += 350;
+      addFloat(sx, sy - 42, '⚡ NHẤT KIẾM TAM SÁT! +350', '#fde047');
+      YEP.playSfx('win');
+    }
+    if (it.def.kind === 'golden') {
+      feverTimer = 6.0; flashColor = '#fde047'; flashAlpha = 0.35; YEP.playSfx('win');
+      addFloat(sx, sy - 26, '✨ HOÀNG KIM FEVER x2!', '#fde047');
+    }
+    addFloat(sx, sy, `+${gained}${combo >= 2 ? ` · ${combo}x!` : ''}`, blade.core);
+    burstJuice(it.root.position, it.def.col, 22);
+    progressOrder(it.def.kind, sx, sy);
+
+    // Real 3D Clipping-Plane Split into 2 Flying Halves (Clamped Z so it never flies into camera!)
+    const cutNormalLocal = new THREE.Vector3(-swDy, swDx, 0).normalize();
+    [-1, 1].forEach((dir) => {
+      const localN = cutNormalLocal.clone().multiplyScalar(dir);
+      const plane = new THREE.Plane(localN.clone(), 0);
+      const halfBuilt = buildItem3D(it.def, plane);
+      halfBuilt.root.position.copy(it.root.position);
+      halfBuilt.root.rotation.copy(it.root.rotation);
+      scene.add(halfBuilt.root);
+      slicedHalves.push({
+        mesh: halfBuilt.root, plane, localNormal: localN,
+        vx: it.vx + localN.x * 5.2 + dir * 2.5,
+        vy: Math.max(2.5, it.vy * 0.5 + 4 + localN.y * 2.5),
+        vz: (Math.random() - 0.5) * 2.5 - 1.5, // slightly away from camera!
+        rx: dir * 5.2, ry: dir * 4.4, life: 1.35,
+      });
+    });
+
+    scene.remove(it.root);
+    activeItems.splice(index, 1);
+    if (!bossObj && score >= nextBossScore) {
+      nextBossScore += 1800;
+      spawnBossRush();
+    }
+    updateHud();
+  }
+
+  function endGame(reasonTitle) {
+    state = 'over'; YEP.setRoundActive(false);
+    if (score > highScore) { highScore = score; localStorage.setItem(HS_KEY, String(highScore)); }
+    document.getElementById('topBar').classList.remove('active');
+    document.getElementById('orderCard').classList.remove('active');
+    document.getElementById('ultDock').classList.remove('active');
+    document.getElementById('quitBtn').classList.remove('active');
+    document.getElementById('feverBanner').style.display = 'none';
+    document.getElementById('overTitle').textContent = reasonTitle;
+    document.getElementById('rScore').textContent = String(score);
+    document.getElementById('rRank').textContent = getRankTitle(ordersDone);
+    document.getElementById('rOrders').textContent = String(ordersDone);
+    document.getElementById('overOverlay').classList.add('open');
+    YEP.playSfx('win');
+  }
+
+  function startGame() {
+    clearBoard();
+    state = 'play';
+    score = 0; lives = 3; zenTime = 60; combo = 0; maxCombo = 0; comboTimer = 0;
+    feverTimer = 0; freezeTimer = 0; sakuraFrenzy = 0; ultGauge = 25; ordersDone = 0; nextBossScore = 1500;
+    spawnCd = 0.35;
+    document.getElementById('menuOverlay').classList.remove('open');
+    document.getElementById('overOverlay').classList.remove('open');
+    document.getElementById('topBar').classList.add('active');
+    document.getElementById('orderCard').classList.add('active');
+    document.getElementById('ultDock').classList.add('active');
+    document.getElementById('quitBtn').classList.add('active');
+    YEP.setRoundActive(true);
+    bgm.start(); YEP.playSfx('pop');
+    generateOrder();
+    updateHud();
+  }
+
+  function segPointDist(ax, ay, bx, by, px, py) {
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    if (len2 < 0.001) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  const projV = new THREE.Vector3();
+  function checkSliceSegment(x1, y1, x2, y2) {
+    if (state !== 'play') return;
+    if (Math.hypot(x2 - x1, y2 - y1) < 5) return;
+    const blade = BLADES[bladeKey];
+    const W = slash2d.width, H = slash2d.height;
+
+    // 1. Boss Rush Rapid Slashing!
+    if (bossObj && bossObj.hitCd <= 0) {
+      projV.copy(bossObj.root.position).project(camera);
+      const bx = (projV.x * 0.5 + 0.5) * W, by = (-projV.y * 0.5 + 0.5) * H;
+      if (segPointDist(x1, y1, x2, y2, bx, by) < 130) {
+        bossObj.hp--; bossObj.hitCd = 0.08;
+        score += 110; combo++; ultGauge = Math.min(100, ultGauge + 6);
+        playBladeSfx('slice', combo);
+        burstJuice(bossObj.root.position, 0xfde047, 16);
+        addFloat(bx + (Math.random() - 0.5) * 90, by - 40, '⚔️ +110 RUSH!', '#fde047');
+        if (bossObj.hp <= 0) {
+          score += 800;
+          burstJuice(bossObj.root.position, 0xfde047, 55);
+          flashColor = '#fde047'; flashAlpha = 0.45;
+          YEP.playSfx('win');
+          addFloat(bx, by, '👑 HẠ BOSS CÁ VƯƠNG! +800!', '#fde047');
+          scene.remove(bossObj.root); bossObj = null;
+        }
+        updateHud();
+        return;
       }
     }
-    if (off || ing.sliced) return false;
-    ing.draw();
-    return true;
+
+    // 2. Normal Flying 3D Ingredients
+    for (let i = activeItems.length - 1; i >= 0; i--) {
+      const it = activeItems[i];
+      if (it.hitCd > 0) continue;
+      projV.set(it.x, it.y, it.z).project(camera);
+      const sx = (projV.x * 0.5 + 0.5) * W, sy = (-projV.y * 0.5 + 0.5) * H;
+      if (segPointDist(x1, y1, x2, y2, sx, sy) > 68 * blade.hitMult) continue;
+
+      if (it.def.kind === 'bomb') {
+        playBladeSfx('bomb'); burstJuice(it.root.position, 0xef4444, 48);
+        flashColor = '#ef4444'; flashAlpha = 0.65;
+        scene.remove(it.root); activeItems.splice(i, 1); combo = 0;
+        if (playMode === 'classic') { endGame('💥 CHÉM TRÚNG BOM SẮT GAI!'); return; }
+        else { score = Math.max(0, score - 300); addFloat(sx, sy, '-300 BOM!', '#fca5a5'); updateHud(); continue; }
+      }
+      if (it.hp > 1) {
+        it.hp--; it.hitCd = 0.2;
+        if (it.armorRing) { it.root.remove(it.armorRing); it.armorRing = null; }
+        playBladeSfx('armor'); burstJuice(it.root.position, 0xfde047, 18);
+        addFloat(sx, sy, '💥 VỠ GIÁP!', '#fde047');
+        continue;
+      }
+      sliceFoodItem(i, x2 - x1, -(y2 - y1), sx, sy);
+    }
+  }
+
+  window.addEventListener('pointerdown', (e) => { pointerDown = true; lastPtr = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointerup', () => { pointerDown = false; lastPtr = null; });
+  window.addEventListener('pointermove', (e) => {
+    const x = e.clientX, y = e.clientY;
+    if (state !== 'play') { lastPtr = { x, y }; return; }
+    if (e.pointerType === 'mouse' || pointerDown) {
+      trail.push({ x, y, life: 1.0 }); if (trail.length > 26) trail.shift();
+      if (lastPtr) checkSliceSegment(lastPtr.x, lastPtr.y, x, y);
+    }
+    lastPtr = { x, y };
+  });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space' && state === 'play') { e.preventDefault(); castBladeUltimate(); } });
+  document.getElementById('ultBtn').addEventListener('click', castBladeUltimate);
+
+  document.querySelectorAll('.blade-card').forEach((c) => {
+    c.addEventListener('click', () => {
+      bladeKey = c.dataset.blade;
+      document.querySelectorAll('.blade-card').forEach((x) => x.classList.toggle('selected', x === c));
+      YEP.playSfx('tick');
+    });
+  });
+  document.querySelectorAll('.mode-pill').forEach((b) => {
+    b.addEventListener('click', () => {
+      playMode = b.dataset.mode;
+      document.querySelectorAll('.mode-pill').forEach((x) => x.classList.toggle('active', x === b));
+      YEP.playSfx('tick');
+    });
+  });
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('replayBtn').addEventListener('click', startGame);
+  document.getElementById('changeBladeBtn').addEventListener('click', () => {
+    document.getElementById('overOverlay').classList.remove('open');
+    document.getElementById('menuOverlay').classList.add('open');
+    state = 'menu';
+  });
+  document.getElementById('quitBtn').addEventListener('click', async () => {
+    const ok = await YEP.confirm({
+      title: '✕ Dừng màn chơi hiện tại?',
+      message: 'Điểm số và đơn hàng hiện tại sẽ kết thúc.',
+      confirmText: 'Về chọn kiếm',
+      cancelText: 'Chém tiếp',
+      danger: true,
+    });
+    if (ok !== true) return;
+    clearBoard(); state = 'menu'; YEP.setRoundActive(false);
+    ['topBar', 'orderCard', 'ultDock', 'quitBtn'].forEach((id) => document.getElementById(id).classList.remove('active'));
+    document.getElementById('feverBanner').style.display = 'none';
+    document.getElementById('menuOverlay').classList.add('open');
   });
 
-  drawParticles();
-  drawTrail();
-  drawFloats();
-  drawHUD();
+  function resize() {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, YEP.getQuality().maxDpr));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+    slash2d.width = window.innerWidth; slash2d.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('yep:qualitychange', resize);
+  resize();
 
-  // Tick timers
-  if (G.stunned   > 0) G.stunned--;
-  if (G.comboTimer > 0) { G.comboTimer--; if (!G.comboTimer) G.combo = 0; }
-  if (G.activePower) { G.powerTimer--; if (G.powerTimer <= 0) G.activePower = null; }
+  const dummy = new THREE.Object3D();
+  const _wNormal = new THREE.Vector3();
+  const loop = YEP.createSafeLoop((rawDt, t) => {
+    const timeMult = freezeTimer > 0 ? 0.25 : (feverTimer > 0 ? 0.65 : 1.0);
+    const dt = rawDt * timeMult;
+    if (feverTimer > 0) feverTimer = Math.max(0, feverTimer - rawDt);
+    if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - rawDt);
+    if (sakuraFrenzy > 0) sakuraFrenzy = Math.max(0, sakuraFrenzy - rawDt);
+    if (swipeWindow > 0) { swipeWindow -= rawDt; if (swipeWindow <= 0) swipeHits = 0; }
 
-  // Prune old trail points
-  const now = Date.now();
-  while (trail.length && now - trail[0].t > 200) trail.shift();
+    lanterns.forEach((l) => { l.mesh.rotation.z = Math.sin(t * 1.4 + l.phase) * 0.08; });
 
-  requestAnimationFrame(loop);
-}
+    for (let i = 0; i < PETAL_COUNT; i++) {
+      const p = petals[i];
+      p.x += p.vx * rawDt; p.y += p.vy * rawDt; p.rot += rawDt * 1.6;
+      if (p.y < -14) { p.y = 14; p.x = (Math.random() - 0.5) * 44; }
+      if (p.x < -24) p.x = 24;
+      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rot, p.rot * 0.7, p.rot * 0.4); dummy.scale.setScalar(1); dummy.updateMatrix();
+      petalMesh.setMatrixAt(i, dummy.matrix);
+    }
+    petalMesh.instanceMatrix.needsUpdate = true;
 
-initBlossoms();
-loop();
+    if (state === 'play') {
+      if (playMode === 'zen') { zenTime -= rawDt; if (zenTime <= 0) endGame('⏱️ HẾT GIỜ ZEN RUSH 60s!'); }
+      if (comboTimer > 0) { comboTimer -= rawDt; if (comboTimer <= 0) combo = 0; }
+
+      // Boss Rush Timer & Hover Animation
+      if (bossObj) {
+        bossObj.timer -= rawDt;
+        if (bossObj.hitCd > 0) bossObj.hitCd -= rawDt;
+        bossObj.root.rotation.y += rawDt * 2.4;
+        bossObj.root.position.y = 1.6 + Math.sin(t * 5) * 0.7;
+        if (bossObj.timer <= 0) { scene.remove(bossObj.root); bossObj = null; }
+      }
+
+      spawnCd -= dt;
+      if (spawnCd <= 0) {
+        spawnWave();
+        spawnCd = sakuraFrenzy > 0 ? 0.55 : (feverTimer > 0 ? 0.85 : Math.max(0.75, 1.5 - score / 16000));
+      }
+
+      const frostActive = Boolean(BLADES[bladeKey].slowLow);
+      for (let i = activeItems.length - 1; i >= 0; i--) {
+        const it = activeItems[i];
+        if (it.hitCd > 0) it.hitCd = Math.max(0, it.hitCd - rawDt);
+        const itemDt = frostActive && it.vy < 0 && it.y < -2 ? dt * 0.58 : dt;
+        it.vy -= 17.5 * itemDt; it.x += it.vx * itemDt; it.y += it.vy * itemDt;
+        it.root.position.set(it.x, it.y, it.z);
+        it.root.rotation.x += it.rx * itemDt; it.root.rotation.y += it.ry * itemDt;
+        const fuse = it.root.getObjectByName('fuseSpark');
+        if (fuse) fuse.scale.setScalar(0.7 + Math.sin(t * 28) * 0.4);
+
+        if (it.y < -13.5 && it.vy < 0) {
+          const missedFood = it.def.kind !== 'bomb';
+          scene.remove(it.root); activeItems.splice(i, 1);
+          if (missedFood && playMode === 'classic' && sakuraFrenzy <= 0) {
+            lives--; combo = 0; flashColor = '#ef4444'; flashAlpha = 0.35;
+            if (lives <= 0) { endGame('💔 ĐỂ RƠI QUÁ 3 MÓN SUSHI!'); break; }
+          }
+        }
+      }
+      updateHud();
+    }
+
+    YEP3D.updateMixers(rawDt);
+    for (let i = slicedHalves.length - 1; i >= 0; i--) {
+      const h = slicedHalves[i]; h.life -= rawDt; h.vy -= 22 * rawDt;
+      h.mesh.position.x += h.vx * rawDt; h.mesh.position.y += h.vy * rawDt; h.mesh.position.z = Math.min(8, h.mesh.position.z + h.vz * rawDt);
+      h.mesh.rotation.x += h.rx * rawDt; h.mesh.rotation.y += h.ry * rawDt;
+      if (h.plane && h.localNormal) {
+        _wNormal.copy(h.localNormal).applyEuler(h.mesh.rotation).normalize();
+        h.plane.setFromNormalAndCoplanarPoint(_wNormal, h.mesh.position);
+      }
+      if (h.life <= 0 || h.mesh.position.y < -16) { scene.remove(h.mesh); slicedHalves.splice(i, 1); }
+    }
+
+    for (let i = 0; i < SPLASH_MAX; i++) {
+      const p = splashes[i];
+      if (p.life > 0) {
+        p.life -= rawDt; p.vy -= 20 * rawDt;
+        p.x += p.vx * rawDt; p.y += p.vy * rawDt; p.z += p.vz * rawDt;
+        dummy.position.set(p.x, p.y, p.z); dummy.scale.setScalar(Math.max(0.01, p.life / p.max)); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+        splashMesh.setMatrixAt(i, dummy.matrix); splashMesh.setColorAt(i, p.c);
+      } else {
+        dummy.position.set(0, -99, 0); dummy.scale.setScalar(0.001); dummy.updateMatrix(); splashMesh.setMatrixAt(i, dummy.matrix);
+      }
+    }
+    splashMesh.instanceMatrix.needsUpdate = true;
+    if (splashMesh.instanceColor) splashMesh.instanceColor.needsUpdate = true;
+
+    renderer.render(scene, camera);
+
+    const W = slash2d.width, H = slash2d.height;
+    sctx.clearRect(0, 0, W, H);
+    if (flashAlpha > 0) {
+      sctx.fillStyle = flashColor; sctx.globalAlpha = flashAlpha; sctx.fillRect(0, 0, W, H); sctx.globalAlpha = 1;
+      flashAlpha = Math.max(0, flashAlpha - rawDt * 2.2);
+    }
+
+    const blade = BLADES[bladeKey];
+    for (let i = trail.length - 1; i >= 0; i--) { trail[i].life -= rawDt * 4.8; if (trail[i].life <= 0) trail.splice(i, 1); }
+    if (trail.length >= 2) {
+      sctx.lineCap = 'round';
+      for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1], b = trail[i], frac = i / trail.length;
+        sctx.strokeStyle = blade.col; sctx.lineWidth = Math.max(2, frac * 16); sctx.globalAlpha = Math.max(0, b.life * 0.72);
+        sctx.beginPath(); sctx.moveTo(a.x, a.y); sctx.lineTo(b.x, b.y); sctx.stroke();
+        sctx.strokeStyle = blade.core; sctx.lineWidth = Math.max(1, frac * 6); sctx.globalAlpha = Math.max(0, b.life);
+        sctx.beginPath(); sctx.moveTo(a.x, a.y); sctx.lineTo(b.x, b.y); sctx.stroke();
+      }
+      sctx.globalAlpha = 1;
+    }
+
+    sctx.font = '900 22px "Be Vietnam Pro", sans-serif'; sctx.textAlign = 'center';
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i]; f.life -= rawDt * 1.15; f.y -= rawDt * 58;
+      if (f.life <= 0) { floats.splice(i, 1); continue; }
+      sctx.globalAlpha = Math.min(1, f.life * 1.4);
+      sctx.fillStyle = '#090c14'; sctx.fillText(f.text, f.x + 2, f.y + 2);
+      sctx.fillStyle = f.color; sctx.fillText(f.text, f.x, f.y);
+    }
+    sctx.globalAlpha = 1;
+  });
+  loop.start();
+})();
 </script>
 </body>
 </html>

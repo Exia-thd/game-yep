@@ -2,959 +2,1032 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>⚡ NEON PROTOCOL: CYBER SYNDICATE</title>
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>⚡ Neon Protocol 3D · Cyber Core Defense</title>
   <link rel="stylesheet" href="shared/yep-ui.css" />
   <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #040712;
+      color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+      user-select: none; touch-action: none;
+    }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+    #hud2d { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 16; }
 
-    :root {
-      --bg: #050510;
-      --panel: rgba(0,255,180,0.04);
-      --border: rgba(0,255,180,0.15);
-      --neon: #00ffb4;
-      --neon2: #00cfff;
-      --neon3: #ff3cac;
-      --neon4: #f7b731;
-      --text: #c8fae8;
-      --muted: rgba(200,250,232,0.45);
-      --red: #ff4d6d;
+    /* Top Minimalist Cyber HUD (positioned cleanly between top-left Stage HUD and top-right Quit) */
+    .top-bar {
+      position: fixed; top: 14px; right: 148px; z-index: 25;
+      display: none; align-items: center; gap: 12px; flex-wrap: nowrap;
+      padding: 9px 16px; border-radius: 14px;
+      background: rgba(8, 12, 24, 0.88); border: 1px solid rgba(34, 211, 238, 0.25);
+      backdrop-filter: blur(12px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
     }
+    .top-bar.active { display: inline-flex; }
+    .stat { font-size: 13.5px; font-weight: 800; color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .stat b { color: #22d3ee; font-variant-numeric: tabular-nums; font-size: 15px; }
+    .stat.nc b { color: #fde047; }
+    .stat.hp b { color: #34d399; }
+    .stat.hp.low b { color: #ef4444; }
 
-    html { scroll-behavior: smooth; }
-    body {
-      background: var(--bg);
-      font-family: 'Share Tech Mono', monospace;
-      color: var(--text);
-      min-height: 100vh;
-      overflow-x: hidden;
+    .top-right-btn {
+      position: fixed; top: 14px; right: 14px; z-index: 30; display: none;
+      min-height: 40px; padding: 8px 14px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(8,12,24,0.9);
+      color: #f8fafc; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
     }
+    .top-right-btn.active { display: inline-flex; align-items: center; gap: 6px; }
 
-    /* ── Scanline overlay ── */
-    body::before {
-      content: '';
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.12) 2px, rgba(0,0,0,.12) 4px);
+    /* Bottom-Center Single-Row Cyber Build & Skills Dock (Stage HUD is top-left -> 0 overlap!) */
+    .cmd-dock {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 25;
+      display: none; align-items: center; gap: 6px; flex-wrap: nowrap;
+      padding: 7px 10px; border-radius: 14px; max-width: 96vw; overflow-x: auto;
+      background: rgba(8, 12, 24, 0.92); border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
+    .cmd-dock.active { display: inline-flex; }
+    .dock-sep { width: 1px; height: 30px; background: rgba(255, 255, 255, 0.12); margin: 0 2px; flex-shrink: 0; }
+    .dock-btn {
+      min-height: 40px; padding: 6px 10px; border-radius: 9px; flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      transition: background 0.14s, border-color 0.14s, transform 0.12s; white-space: nowrap;
+    }
+    .dock-btn small { font-size: 10.5px; font-weight: 700; color: #94a3b8; }
+    .dock-btn:hover:not(:disabled) { background: rgba(34, 211, 238, 0.16); border-color: rgba(34, 211, 238, 0.55); transform: translateY(-1px); }
+    .dock-btn.selected { background: rgba(34, 211, 238, 0.22); border-color: #22d3ee; color: #fff; }
+    .dock-btn.skill { border-color: rgba(250, 204, 21, 0.35); background: rgba(250, 204, 21, 0.08); color: #fde68a; }
+    .dock-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
-    /* ── Header ── */
-    header {
-      position: relative; z-index: 10;
-      background: rgba(0,0,0,.7);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    .hint-pill {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 24;
+      padding: 6px 16px; border-radius: 10px; background: rgba(8, 12, 24, 0.78);
+      border: 1px solid rgba(34, 211, 238, 0.28); color: #7dd3fc;
+      font-size: 12.5px; font-weight: 700; display: none; pointer-events: none; white-space: nowrap;
     }
-    .logo {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.05rem; font-weight: 900;
-      color: var(--neon);
-      text-shadow: 0 0 12px var(--neon), 0 0 30px rgba(0,255,180,.3);
-      letter-spacing: 2px;
-    }
-    .logo span { color: var(--neon3); }
-    .back-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-family: 'Share Tech Mono', monospace;
-      font-size: .78rem;
-      padding: 6px 14px; cursor: pointer; border-radius: 4px;
-      transition: all .2s;
-    }
-    .back-btn:hover { border-color: var(--neon2); color: var(--neon2); }
+    .hint-pill.active { display: block; }
 
-    /* ── Level badge ── */
-    .lvl-badge {
-      font-family: 'Orbitron', sans-serif; font-size: .7rem;
-      background: linear-gradient(90deg, var(--neon), var(--neon2));
-      color: #000; padding: 4px 10px; border-radius: 20px; font-weight: 700;
+    .overlay {
+      position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+      padding: 18px; background: rgba(4, 7, 18, 0.66); backdrop-filter: blur(8px);
     }
-
-    /* ── Resource bar ── */
-    .res-bar {
-      position: relative; z-index: 10;
-      background: rgba(0,0,0,.8);
-      border-bottom: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; gap: 6px;
-      padding: 10px 20px;
+    .overlay.open { display: flex; }
+    .card {
+      width: min(680px, 95vw); max-height: 90vh; overflow-y: auto;
+      padding: 28px 30px; border-radius: 22px; text-align: center;
+      background: rgba(10, 15, 28, 0.94); border: 1px solid rgba(34, 211, 238, 0.24);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.7);
     }
-    .res {
-      display: flex; align-items: center; gap: 7px;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 6px; padding: 6px 12px; font-size: .78rem;
+    .kicker {
+      display: inline-block; padding: 5px 12px; border-radius: 8px; margin-bottom: 10px;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7; font-size: 11.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
     }
-    .res-icon { font-size: 1rem; }
-    .res-label { color: var(--muted); font-size: .68rem; }
-    .res-val { color: var(--neon); font-weight: 700; font-size: .9rem; }
-    .res-val.blue { color: var(--neon2); }
-    .res-val.yellow { color: var(--neon4); }
-    .res-val.pink { color: var(--neon3); }
-
-    /* ── Energy bar visual ── */
-    .energy-wrap { display: flex; flex-direction: column; gap: 2px; }
-    .energy-track {
-      width: 90px; height: 5px;
-      background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden;
+    .card h1 { font-size: clamp(1.75rem, 3.8vw, 2.5rem); font-weight: 900; letter-spacing: -0.02em; }
+    .card .sub { margin: 8px auto 18px; max-width: 540px; font-size: 14px; color: #94a3b8; line-height: 1.55; }
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; text-align: left; }
+    .feat-box {
+      padding: 13px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .energy-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--neon2), var(--neon));
-      border-radius: 3px;
-      transition: width .5s;
-      box-shadow: 0 0 6px var(--neon);
+    .feat-box strong { display: block; font-size: 13px; color: #f8fafc; margin-bottom: 4px; }
+    .feat-box span { font-size: 11.5px; color: #94a3b8; line-height: 1.45; }
+    .btn-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .btn-main {
+      min-height: 50px; padding: 12px 32px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #10b981, #22d3ee); color: #052e16;
+      font: inherit; font-size: 16px; font-weight: 900;
     }
-
-    /* ── Main layout ── */
-    .game-wrap {
-      position: relative; z-index: 10;
-      display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: 0;
-      min-height: calc(100vh - 120px);
+    .btn-ghost {
+      min-height: 46px; padding: 10px 22px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
     }
-    @media (max-width: 700px) {
-      .game-wrap { grid-template-columns: 1fr; }
-    }
-
-    /* ── Sidebar (The Rig) ── */
-    .sidebar {
-      background: rgba(0,0,0,.6);
-      border-right: 1px solid var(--border);
-      padding: 20px 16px;
-      display: flex; flex-direction: column; gap: 16px;
-    }
-    .panel-title {
-      font-family: 'Orbitron', sans-serif;
-      font-size: .7rem; letter-spacing: 3px;
-      color: var(--muted);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px; margin-bottom: 4px;
-    }
-    .rig-stat {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .rig-stat-left { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
-    .rig-icon { font-size: 1.2rem; }
-    .rig-name { color: var(--text); }
-    .rig-lv { font-family: 'Orbitron', sans-serif; font-size: .65rem; color: var(--neon); }
-    .upgrade-btn {
-      background: transparent;
-      border: 1px solid var(--neon);
-      color: var(--neon);
-      font-family: 'Share Tech Mono', monospace;
-      font-size: .7rem; padding: 4px 10px; cursor: pointer; border-radius: 4px;
-      transition: all .2s; white-space: nowrap;
-    }
-    .upgrade-btn:hover:not(:disabled) {
-      background: rgba(0,255,180,.1);
-      box-shadow: 0 0 8px rgba(0,255,180,.3);
-    }
-    .upgrade-btn:disabled { opacity: .35; cursor: not-allowed; border-color: var(--muted); color: var(--muted); }
-    .upgrade-cost { font-size: .65rem; color: var(--muted); margin-top: 2px; text-align: right; }
-    .progress-wrap { margin-top: 4px; }
-    .progress-label { font-size: .65rem; color: var(--muted); margin-bottom: 3px; display: flex; justify-content: space-between; }
-    .progress-track { height: 4px; background: rgba(255,255,255,.07); border-radius: 2px; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 2px; transition: width .4s; }
-
-    /* ── Tabs ── */
-    .main-panel { display: flex; flex-direction: column; }
-    .tabs {
-      display: flex; background: rgba(0,0,0,.7);
-      border-bottom: 1px solid var(--border);
-    }
-    .tab {
-      flex: 1; padding: 12px 8px; text-align: center;
-      font-size: .75rem; cursor: pointer; border: none;
-      background: transparent; color: var(--muted);
-      font-family: 'Share Tech Mono', monospace;
-      border-bottom: 2px solid transparent;
-      transition: all .2s; letter-spacing: 1px;
-    }
-    .tab:hover { color: var(--text); }
-    .tab.active { color: var(--neon); border-bottom-color: var(--neon); }
-    .tab-content { display: none; padding: 20px; flex: 1; overflow-y: auto; }
-    .tab-content.active { display: block; }
-
-    /* ── Mission cards ── */
-    .mission-grid { display: flex; flex-direction: column; gap: 12px; }
-    .mission-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px; padding: 16px;
-      transition: border-color .2s;
-    }
-    .mission-card:hover { border-color: rgba(0,255,180,.35); }
-    .mission-card.locked { opacity: .45; }
-    .mc-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
-    .mc-title { font-family: 'Orbitron', sans-serif; font-size: .8rem; color: var(--neon); }
-    .mc-diff {
-      font-size: .65rem; padding: 2px 8px; border-radius: 10px;
-      font-family: 'Orbitron', sans-serif;
-    }
-    .diff-easy { background: rgba(0,255,180,.15); color: var(--neon); border: 1px solid rgba(0,255,180,.3); }
-    .diff-medium { background: rgba(247,183,49,.15); color: var(--neon4); border: 1px solid rgba(247,183,49,.3); }
-    .diff-hard { background: rgba(255,61,172,.15); color: var(--neon3); border: 1px solid rgba(255,61,172,.3); }
-    .diff-elite { background: rgba(120,0,255,.15); color: #b97fff; border: 1px solid rgba(120,0,255,.3); }
-    .mc-desc { font-size: .75rem; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
-    .mc-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .mc-rewards { display: flex; gap: 10px; font-size: .72rem; }
-    .reward { display: flex; align-items: center; gap: 4px; }
-    .mc-costs { display: flex; gap: 8px; font-size: .7rem; color: var(--muted); }
-    .run-btn {
-      background: linear-gradient(90deg, var(--neon), var(--neon2));
-      color: #000; border: none; border-radius: 5px;
-      font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: .7rem;
-      padding: 7px 16px; cursor: pointer; transition: all .2s;
-    }
-    .run-btn:hover:not(:disabled) { filter: brightness(1.15); box-shadow: 0 0 12px rgba(0,255,180,.4); }
-    .run-btn:disabled { opacity: .35; cursor: not-allowed; }
-    .run-btn.running {
-      background: linear-gradient(90deg, #f7b731, #ff8c00);
-      animation: pulse 1s ease-in-out infinite;
-    }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .7; } }
-
-    /* Mission progress */
-    .mc-progress { margin-top: 10px; display: none; }
-    .mc-progress.show { display: block; }
-    .mp-bar { height: 4px; background: rgba(255,255,255,.07); border-radius: 2px; overflow: hidden; margin-top: 4px; }
-    .mp-fill { height: 100%; background: linear-gradient(90deg, var(--neon2), var(--neon)); border-radius: 2px; transition: width .3s; }
-    .mp-label { font-size: .65rem; color: var(--muted); }
-
-    /* ── Tech Tree ── */
-    .tech-branches { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
-    @media (max-width: 600px) { .tech-branches { grid-template-columns: 1fr; } }
-    .tech-branch { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-    .branch-title { font-family: 'Orbitron', sans-serif; font-size: .72rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-    .branch-agg { color: var(--neon3); }
-    .branch-def { color: var(--neon2); }
-    .branch-min { color: var(--neon4); }
-    .tech-node {
-      background: rgba(0,0,0,.4); border: 1px solid var(--border);
-      border-radius: 6px; padding: 10px; margin-bottom: 8px;
-      transition: border-color .2s;
-    }
-    .tech-node.unlocked { border-color: var(--neon); background: rgba(0,255,180,.05); }
-    .tech-node.locked-req { opacity: .4; }
-    .tn-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .tn-name { font-size: .75rem; font-weight: 700; }
-    .tn-status { font-size: .65rem; }
-    .tn-desc { font-size: .68rem; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
-    .tn-cost { font-size: .65rem; color: var(--neon4); margin-bottom: 6px; }
-    .unlock-btn {
-      background: transparent; border: 1px solid var(--neon4); color: var(--neon4);
-      font-family: 'Share Tech Mono', monospace; font-size: .68rem;
-      padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: all .2s; width: 100%;
-    }
-    .unlock-btn:hover:not(:disabled) { background: rgba(247,183,49,.1); }
-    .unlock-btn:disabled { opacity: .3; cursor: not-allowed; }
-    .unlock-btn.done { border-color: var(--neon); color: var(--neon); cursor: default; }
-
-    /* ── Log ── */
-    .log-wrap {
-      background: rgba(0,0,0,.5); border: 1px solid var(--border);
-      border-radius: 8px; height: 420px; overflow-y: auto;
-      padding: 14px; font-size: .75rem; line-height: 1.7;
-    }
-    .log-wrap::-webkit-scrollbar { width: 4px; }
-    .log-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-    .log-line { margin-bottom: 2px; }
-    .log-time { color: rgba(200,250,232,.3); margin-right: 8px; }
-    .log-success { color: var(--neon); }
-    .log-fail { color: var(--red); }
-    .log-info { color: var(--neon2); }
-    .log-warn { color: var(--neon4); }
-    .log-sys { color: var(--neon3); }
-
-    /* ── Notification toast ── */
-    #toast {
-      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
-      background: rgba(0,0,0,.9); border: 1px solid var(--neon);
-      border-radius: 8px; padding: 12px 20px;
-      font-size: .8rem; color: var(--neon);
-      box-shadow: 0 0 20px rgba(0,255,180,.3);
-      transform: translateY(80px); opacity: 0;
-      transition: all .35s cubic-bezier(.34,1.56,.64,1);
-      max-width: 280px;
-    }
-    #toast.show { transform: translateY(0); opacity: 1; }
-
-    /* ── Stats section in sidebar ── */
-    .stat-row { display: flex; justify-content: space-between; font-size: .73rem; margin-bottom: 6px; }
-    .stat-row .label { color: var(--muted); }
-    .stat-row .value { color: var(--text); }
-    .stat-row .value.good { color: var(--neon); }
-
-    /* ── XP bar ── */
-    .xp-section { margin-top: 4px; }
-    .xp-track { height: 6px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; margin-top: 4px; }
-    .xp-fill { height: 100%; background: linear-gradient(90deg, var(--neon3), var(--neon4)); border-radius: 3px; transition: width .5s; }
-
-    /* Scrollbar global */
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .res-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px auto 22px; max-width: 480px; }
+    .res-box { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+    .res-box span { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; }
+    .res-box strong { font-size: 22px; font-weight: 900; color: #fde047; }
+    @media (max-width: 640px) { .feat-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">⚡ NEON <span>PROTOCOL</span> // CYBER SYNDICATE</div>
-  <div style="display:flex;gap:10px;align-items:center;">
-    <span class="lvl-badge" id="lvl-badge">LV 1</span>
-    <button class="back-btn" onclick="YEP.confirmReturnHub('index.html')">← HUB</button>
-  </div>
-</header>
+<canvas id="stage3d"></canvas>
+<canvas id="hud2d"></canvas>
 
-<div class="res-bar">
-  <div class="res">
-    <span class="res-icon">💠</span>
-    <div>
-      <div class="res-label">NANO-CREDITS</div>
-      <div class="res-val" id="res-nc">500</div>
+<div class="top-bar" id="topBar">
+  <span class="stat hp" id="hpStat">🛡️ Lõi: <b id="uiHp">100%</b></span>
+  <span class="stat nc">💎 Nano-Credits: <b id="uiNc">160</b></span>
+  <span class="stat">🌊 Wave: <b id="uiWave">1</b></span>
+  <span class="stat">🏆 Điểm: <b id="uiScore">0</b></span>
+  <span class="stat">👾 Đã diệt: <b id="uiKills">0</b></span>
+</div>
+
+<div class="hint-pill" id="hintPill">🎯 Click Virus 3D để bắn Laser · Click ụ Lục Giác sáng quanh Lõi để xây/nâng cấp Tháp 3D!</div>
+<button type="button" class="top-right-btn" id="quitBtn">✕ Dừng thủ lõi</button>
+
+<div class="cmd-dock" id="cmdDock">
+  <button type="button" class="dock-btn selected" data-build="laser">⚡ Laser<small>80 NC</small></button>
+  <button type="button" class="dock-btn" data-build="cryo">❄️ Cryo<small>100 NC</small></button>
+  <button type="button" class="dock-btn" data-build="plasma">💥 Pháo AoE<small>130 NC</small></button>
+  <button type="button" class="dock-btn" data-build="miner">💎 Máy Đào<small>120 NC · Buff</small></button>
+  <button type="button" class="dock-btn" data-build="sell" style="border-color:rgba(248,113,113,0.4);color:#fca5a5;">💰 Bán<small>Hoàn 70%</small></button>
+  <div class="dock-sep"></div>
+  <button type="button" class="dock-btn skill" id="skillEmp">1 · 💥 EMP<small id="empCd">Sẵn sàng</small></button>
+  <button type="button" class="dock-btn skill" id="skillShield">2 · 🛡️ Khiên<small id="shieldCd">Sẵn sàng</small></button>
+  <button type="button" class="dock-btn skill" id="skillOver">3 · 🔥 Overclock<small id="overCd">Sẵn sàng</small></button>
+</div>
+
+<!-- Start Overlay -->
+<div class="overlay open" id="menuOverlay">
+  <div class="card">
+    <div class="kicker">⚡ 3D WebGL Cyber Defense · Mini Arcade</div>
+    <h1>NEON PROTOCOL 3D · CYBER CORE</h1>
+    <p class="sub">
+      Bảo vệ Lõi Lượng Tử 3D giữa thành phố Cyber! Click bắn tia Plasma trực tiếp vào đàn Virus 3D, xây &amp; nâng cấp Tháp Laser / Cryo / Máy Đào ngay trên 6 ụ lục giác quanh Lõi!
+    </p>
+    <div class="feat-grid">
+      <div class="feat-box">
+        <strong>🎯 Bắn Laser trực tiếp 3D</strong>
+        <span>Click vào Virus / Boss Virus đang lao vào Lõi để phóng tia Plasma tiêu diệt tức thì.</span>
+      </div>
+      <div class="feat-box">
+        <strong>🏗️ Xây &amp; Nâng cấp 6 ụ 3D</strong>
+        <span>Chọn loại tháp bên dưới rồi click vào ụ lục giác phát sáng (click lại để nâng cấp Lv.2 → Lv.3).</span>
+      </div>
+      <div class="feat-box">
+        <strong>💥 3 Kỹ năng Cyber (1/2/3)</strong>
+        <span>EMP quét toàn bản đồ, Khiên hồi giáp Lõi, và Overclock nhân đôi tốc độ bắn!</span>
+      </div>
     </div>
-  </div>
-  <div class="res">
-    <span class="res-icon">🔷</span>
-    <div>
-      <div class="res-label">DATA FRAGS</div>
-      <div class="res-val blue" id="res-df">10</div>
+    <div class="btn-row">
+      <button type="button" class="btn-main" id="startBtn">⚡ KÍCH HOẠT HỆ THỐNG PHÒNG THỦ</button>
     </div>
-  </div>
-  <div class="res">
-    <span class="res-icon">⚡</span>
-    <div class="energy-wrap">
-      <div class="res-label">ENERGY <span id="res-en-num">100</span>/<span id="res-en-max">100</span></div>
-      <div class="energy-track"><div class="energy-fill" id="energy-fill" style="width:100%"></div></div>
-    </div>
-  </div>
-  <div class="res">
-    <span class="res-icon">📊</span>
-    <div>
-      <div class="res-label">MISSIONS DONE</div>
-      <div class="res-val yellow" id="res-missions">0</div>
-    </div>
+    <div style="margin-top:12px;font-size:12.5px;color:#64748b;font-weight:700;" id="bestHint"></div>
   </div>
 </div>
 
-<div class="game-wrap">
-
-  <!-- ── Sidebar ── -->
-  <div class="sidebar">
-    <div>
-      <div class="panel-title">// THE RIG</div>
-
-      <!-- CPU -->
-      <div class="rig-stat">
-        <div class="rig-stat-left">
-          <span class="rig-icon">🖥️</span>
-          <div>
-            <div class="rig-name">CPU Clusters</div>
-            <div class="rig-lv" id="cpu-lv">LV 1 — Speed x1.0</div>
-          </div>
-        </div>
-        <div>
-          <button class="upgrade-btn" id="btn-cpu" onclick="upgrade('cpu')">UPGRADE</button>
-          <div class="upgrade-cost" id="cost-cpu">500 NC</div>
-        </div>
-      </div>
-      <div class="progress-wrap" style="margin-bottom:12px;">
-        <div class="progress-label"><span>Proc. Speed</span><span id="cpu-pct">20%</span></div>
-        <div class="progress-track"><div class="progress-fill" id="cpu-bar" style="width:20%;background:linear-gradient(90deg,#00ffb4,#00cfff);"></div></div>
-      </div>
-
-      <!-- Storage -->
-      <div class="rig-stat">
-        <div class="rig-stat-left">
-          <span class="rig-icon">💾</span>
-          <div>
-            <div class="rig-name">Storage Arrays</div>
-            <div class="rig-lv" id="stor-lv">LV 1 — Cap x1.0</div>
-          </div>
-        </div>
-        <div>
-          <button class="upgrade-btn" id="btn-stor" onclick="upgrade('stor')">UPGRADE</button>
-          <div class="upgrade-cost" id="cost-stor">400 NC</div>
-        </div>
-      </div>
-      <div class="progress-wrap" style="margin-bottom:12px;">
-        <div class="progress-label"><span>Capacity</span><span id="stor-pct">20%</span></div>
-        <div class="progress-track"><div class="progress-fill" id="stor-bar" style="width:20%;background:linear-gradient(90deg,#f7b731,#ff8c00);"></div></div>
-      </div>
-
-      <!-- Cooling -->
-      <div class="rig-stat">
-        <div class="rig-stat-left">
-          <span class="res-icon">❄️</span>
-          <div>
-            <div class="rig-name">Cooling System</div>
-            <div class="rig-lv" id="cool-lv">LV 1 — Regen 1/5s</div>
-          </div>
-        </div>
-        <div>
-          <button class="upgrade-btn" id="btn-cool" onclick="upgrade('cool')">UPGRADE</button>
-          <div class="upgrade-cost" id="cost-cool">350 NC</div>
-        </div>
-      </div>
-      <div class="progress-wrap">
-        <div class="progress-label"><span>Cooling</span><span id="cool-pct">20%</span></div>
-        <div class="progress-track"><div class="progress-fill" id="cool-bar" style="width:20%;background:linear-gradient(90deg,#00cfff,#7b2fff);"></div></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="panel-title">// OPERATOR STATS</div>
-      <div class="stat-row"><span class="label">Level</span><span class="value good" id="stat-lv">1</span></div>
-      <div class="stat-row"><span class="label">XP</span><span class="value" id="stat-xp">0 / 200</span></div>
-      <div class="xp-section">
-        <div class="xp-track"><div class="xp-fill" id="xp-bar" style="width:0%"></div></div>
-      </div>
-      <div class="stat-row" style="margin-top:10px;"><span class="label">Total NC earned</span><span class="value" id="stat-nc-total">0</span></div>
-      <div class="stat-row"><span class="label">Total DF earned</span><span class="value" id="stat-df-total">0</span></div>
-      <div class="stat-row"><span class="label">Tech unlocked</span><span class="value" id="stat-tech">0 / 9</span></div>
-      <div class="stat-row"><span class="label">Success rate</span><span class="value good" id="stat-rate">—</span></div>
-    </div>
+<!-- Roguelite Cyber-Deck Card Picker Between Waves -->
+<div class="overlay" id="deckOverlay">
+  <div class="card" style="max-width:740px;">
+    <div class="kicker">⚡ WAVE HOÀN TẤT · CHỌN THẺ NÂNG CẤP CYBER-DECK</div>
+    <h1 style="font-size:1.7rem;margin-bottom:14px;">CHỌN 1 MODUL NÂNG CẤP VĨNH VIỄN</h1>
+    <div class="feat-grid" id="deckGrid" style="margin-bottom:0;"></div>
   </div>
-
-  <!-- ── Main Panel ── -->
-  <div class="main-panel">
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('missions')">📡 MISSIONS</button>
-      <button class="tab" onclick="switchTab('tech')">🔬 TECH TREE</button>
-      <button class="tab" onclick="switchTab('log')">📟 SYS LOG</button>
-    </div>
-
-    <!-- MISSIONS TAB -->
-    <div class="tab-content active" id="tab-missions">
-      <div class="mission-grid" id="mission-grid">
-        <!-- populated by JS -->
-      </div>
-    </div>
-
-    <!-- TECH TREE TAB -->
-    <div class="tab-content" id="tab-tech">
-      <div style="margin-bottom:16px;font-size:.75rem;color:var(--muted);">
-        Spend <span style="color:var(--neon2)">Data Fragments (DF)</span> to unlock tech nodes. Each branch shapes your playstyle.
-      </div>
-      <div class="tech-branches" id="tech-grid">
-        <!-- populated by JS -->
-      </div>
-    </div>
-
-    <!-- LOG TAB -->
-    <div class="tab-content" id="tab-log">
-      <div class="log-wrap" id="log-wrap"></div>
-    </div>
-  </div>
-
 </div>
 
-<div id="toast"></div>
+<!-- Game Over Overlay -->
+<div class="overlay" id="overOverlay">
+  <div class="card" style="max-width:500px;">
+    <div class="kicker" style="background:rgba(239,68,68,0.18);border-color:rgba(248,113,113,0.45);color:#fca5a5;">⚠️ FIREWALL BREACHED</div>
+    <h1>LÕI LƯỢNG TỬ ĐÃ SẬP!</h1>
+    <div class="res-grid">
+      <div class="res-box"><span>Điểm số</span><strong id="rScore">0</strong></div>
+      <div class="res-box"><span>Wave trụ được</span><strong id="rWave">1</strong></div>
+      <div class="res-box"><span>Kỷ lục</span><strong id="rBest">0</strong></div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-main" id="replayBtn">🔄 Thủ Lõi lại từ đầu</button>
+    </div>
+  </div>
+</div>
 
 <script>
-/* ═══════════════════════════════════
-   GAME STATE
-═══════════════════════════════════ */
-const G = {
-  nc: 500, df: 10, energy: 100,
-  xp: 0, level: 1,
-  missionsDone: 0, missionsFailed: 0,
-  ncTotal: 0, dfTotal: 0,
-  rig: { cpu: 1, stor: 1, cool: 1 },
-  tech: {
-    // Aggressive
-    exploit1: false, darknet: false, icebreaker: false,
-    // Defense
-    firewall: false, encryption: false, ghost: false,
-    // Mining
-    miner: false, optimizer: false, cluster: false,
-  },
-  activeMissions: {}, // key: missionId, value: {endTime, timerId}
-};
+(() => {
+  'use strict';
+  const HS_KEY = 'yep_arcade_neon_hs';
+  const TURRET_TYPES = {
+    laser:  { name: 'Tháp Laser',    cost: 80,  col: 0x22d3ee, range: 22, cd: 0.72, dmg: 18 },
+    cryo:   { name: 'Tháp Cryo',     cost: 100, col: 0x38bdf8, range: 20, cd: 1.05, dmg: 9, slow: true },
+    plasma: { name: 'Pháo Plasma AoE', cost: 130, col: 0xf97316, range: 24, cd: 1.45, dmg: 26, splash: 7.5 },
+    miner:  { name: 'Máy Đào NC',    cost: 120, col: 0xfbbf24, range: 0,  cd: 2.5,  income: 28 },
+  };
 
-/* ═══════════════════════════════════
-   DERIVED STATS
-═══════════════════════════════════ */
-function maxEnergy() { return 100 + (G.rig.cool - 1) * 25; }
-function regenRate()  { return G.rig.cool; } // energy per 5s tick
-function taskSpeed()  {
-  const base = 1 / G.rig.cpu;
-  return G.tech.optimizer ? base * 0.75 : base;
-}
-function xpNeeded(lv) { return lv * 200; }
+  const bgm = YEP.createBgmPlayer(0);
+  YEP.mountStageHud({ position: 'top-left' });
 
-/* ═══════════════════════════════════
-   MISSIONS DEFINITION
-═══════════════════════════════════ */
-const MISSIONS = [
-  {
-    id: 'scan_corp',
-    title: 'SCAN // NeoCorp Network',
-    diff: 'easy', diffLabel: 'EASY',
-    desc: 'Quét mạng nội bộ NeoCorp để tìm lỗ hổng. Đây là nhiệm vụ đơn giản, phù hợp mới vào nghề.',
-    energy: 20, time: 8,
-    reward: { nc: 300, df: 0, xp: 40 },
-    unlock: 1,
-  },
-  {
-    id: 'leech_wifi',
-    title: 'LEECH // Public Relay Node',
-    diff: 'easy', diffLabel: 'EASY',
-    desc: 'Khai thác relay node công cộng để thu thập Nano-Credits thụ động.',
-    energy: 15, time: 6,
-    reward: { nc: 200, df: 1, xp: 25 },
-    unlock: 1,
-  },
-  {
-    id: 'breach_bank',
-    title: 'BREACH // Zeta Bank Firewall',
-    diff: 'medium', diffLabel: 'MEDIUM',
-    desc: 'Phá tường lửa của Zeta Bank. Cần CPU mạnh để xử lý thuật toán giải mã.',
-    energy: 40, time: 14,
-    reward: { nc: 1200, df: 5, xp: 100 },
-    unlock: 3,
-  },
-  {
-    id: 'ghost_corp',
-    title: 'INFILTRATE // MegaCorp HQ',
-    diff: 'medium', diffLabel: 'MEDIUM',
-    desc: 'Xâm nhập vào mạng nội bộ MegaCorp mà không để lại dấu vết. Data Fragments trôi nổi khắp nơi.',
-    energy: 35, time: 12,
-    reward: { nc: 900, df: 8, xp: 90 },
-    unlock: 4,
-  },
-  {
-    id: 'raid_gov',
-    title: 'RAID // Government Archive',
-    diff: 'hard', diffLabel: 'HARD',
-    desc: 'Đột kích kho lưu trữ chính phủ để lấy dữ liệu tuyệt mật. Rủi ro cao, phần thưởng cực lớn.',
-    energy: 60, time: 20,
-    reward: { nc: 3500, df: 18, xp: 220 },
-    unlock: 6,
-  },
-  {
-    id: 'takeover',
-    title: 'TAKEOVER // Syndicate Server Farm',
-    diff: 'hard', diffLabel: 'HARD',
-    desc: 'Chiếm quyền kiểm soát server farm của Syndicate đối địch. Cần kỹ năng tổng hợp ở đỉnh cao.',
-    energy: 70, time: 24,
-    reward: { nc: 5000, df: 25, xp: 300 },
-    unlock: 8,
-  },
-  {
-    id: 'worldboss',
-    title: '⚡ WORLD BOSS // Aether Corporation',
-    diff: 'elite', diffLabel: 'ELITE',
-    desc: 'Aether Corp — tập đoàn kiểm soát 80% mạng lưới toàn cầu. Chỉ Operator đạt Level 10+ mới dám thách thức.',
-    energy: 100, time: 40,
-    reward: { nc: 15000, df: 80, xp: 800 },
-    unlock: 10,
-  },
-];
-
-/* ═══════════════════════════════════
-   RIG UPGRADE CONFIG
-═══════════════════════════════════ */
-const RIG_MAX = 5;
-function rigCost(type, lv) {
-  const base = { cpu: 500, stor: 400, cool: 350 };
-  return Math.round(base[type] * Math.pow(1.9, lv - 1));
-}
-
-/* ═══════════════════════════════════
-   TECH TREE DEFINITION
-═══════════════════════════════════ */
-const TECH_TREE = {
-  aggressive: {
-    title: '⚔️ AGGRESSIVE HACKING',
-    color: 'var(--neon3)',
-    nodes: [
-      { id: 'exploit1', name: 'Exploit v1.0', cost: 8, req: null, desc: 'Nhiệm vụ tấn công nhận thêm +25% NC.' },
-      { id: 'darknet', name: 'Darknet Access', cost: 15, req: 'exploit1', desc: 'Mở khóa nhiệm vụ hạng HARD sớm hơn 2 level.' },
-      { id: 'icebreaker', name: 'ICEbreaker', cost: 30, req: 'darknet', desc: 'Giảm 30% energy cho tất cả nhiệm vụ.' },
-    ]
-  },
-  defense: {
-    title: '🛡️ DIGITAL DEFENSE',
-    color: 'var(--neon2)',
-    nodes: [
-      { id: 'firewall', name: 'Firewall v1', cost: 8, req: null, desc: 'Tăng 20% XP nhận được từ mọi nhiệm vụ.' },
-      { id: 'encryption', name: 'AES-512 Encrypt', cost: 15, req: 'firewall', desc: 'Nhiệm vụ thất bại không mất energy.' },
-      { id: 'ghost', name: 'Ghost Protocol', cost: 30, req: 'encryption', desc: 'Tất cả nhiệm vụ có +15% cơ hội thành công.' },
-    ]
-  },
-  mining: {
-    title: '⛏️ MINING & OPTIMIZATION',
-    color: 'var(--neon4)',
-    nodes: [
-      { id: 'miner', name: 'Passive Miner', cost: 10, req: null, desc: 'Thu thập +10 NC mỗi 10 giây tự động.' },
-      { id: 'optimizer', name: 'Task Optimizer', cost: 18, req: 'miner', desc: 'Giảm 25% thời gian thực hiện nhiệm vụ.' },
-      { id: 'cluster', name: 'Data Cluster', cost: 35, req: 'optimizer', desc: 'Nhiệm vụ thành công nhận thêm +40% DF.' },
-    ]
+  // Synthesized Cyber SFX
+  let actx = null;
+  function getCtx() {
+    if (YEP.isMuted()) return null;
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    return actx;
   }
-};
-
-/* ═══════════════════════════════════
-   LOG
-═══════════════════════════════════ */
-const logEl = document.getElementById('log-wrap');
-function addLog(msg, type = 'info') {
-  const t = new Date();
-  const ts = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
-  const div = document.createElement('div');
-  div.className = 'log-line';
-  div.innerHTML = `<span class="log-time">[${ts}]</span><span class="log-${type}">${msg}</span>`;
-  logEl.appendChild(div);
-  logEl.scrollTop = logEl.scrollHeight;
-  // Keep max 150 lines
-  while (logEl.children.length > 150) logEl.removeChild(logEl.firstChild);
-}
-
-/* ═══════════════════════════════════
-   TOAST
-═══════════════════════════════════ */
-let toastTimer;
-function toast(msg, color = 'var(--neon)') {
-  const el = document.getElementById('toast');
-  el.style.borderColor = color;
-  el.style.color = color;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
-}
-
-/* ═══════════════════════════════════
-   SUCCESS CHANCE
-═══════════════════════════════════ */
-function successChance(m) {
-  const base = { easy: 0.92, medium: 0.75, hard: 0.60, elite: 0.45 };
-  let ch = base[m.diff];
-  if (G.tech.ghost) ch += 0.15;
-  // CPU helps on hard missions
-  if (m.diff === 'hard' || m.diff === 'elite') ch += (G.rig.cpu - 1) * 0.05;
-  return Math.min(0.97, ch);
-}
-
-/* ═══════════════════════════════════
-   RUN MISSION
-═══════════════════════════════════ */
-function runMission(id) {
-  const m = MISSIONS.find(x => x.id === id);
-  if (!m) return;
-  if (G.activeMissions[id]) return;
-
-  let cost = m.energy;
-  if (G.tech.icebreaker) cost = Math.round(cost * 0.7);
-
-  if (G.energy < cost) { toast('⚡ Không đủ Energy!', 'var(--red)'); return; }
-  if (G.level < m.unlock) { toast('🔒 Level chưa đủ!', 'var(--red)'); return; }
-
-  G.energy -= cost;
-  updateUI();
-
-  const duration = Math.round(m.time * taskSpeed() * 1000);
-  const endTime = Date.now() + duration;
-  G.activeMissions[id] = { endTime };
-
-  addLog(`▶ Khởi động nhiệm vụ: ${m.title}`, 'info');
-
-  // Animate progress bar
-  const prog = document.getElementById(`prog-${id}`);
-  const fill = document.getElementById(`fill-${id}`);
-  const btn  = document.getElementById(`btn-${id}`);
-  if (prog) { prog.classList.add('show'); }
-  if (btn)  { btn.textContent = '⏳ RUNNING...'; btn.classList.add('running'); btn.disabled = true; }
-
-  const interval = setInterval(() => {
-    const remaining = endTime - Date.now();
-    const pct = Math.max(0, Math.min(100, 100 - (remaining / duration * 100)));
-    if (fill) fill.style.width = pct + '%';
-    if (remaining <= 0) {
-      clearInterval(interval);
-      completeMission(id, m);
+  function playCyberSfx(kind) {
+    const c = getCtx(); if (!c) return;
+    const t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    if (kind === 'laser') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(980, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.09);
+      g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    } else if (kind === 'emp') {
+      o.type = 'sine'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.45);
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+    } else if (kind === 'build') {
+      o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(840, t + 0.15);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    } else if (kind === 'kill') {
+      o.type = 'square'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
     }
-  }, 200);
-
-  G.activeMissions[id].interval = interval;
-}
-
-function completeMission(id, m) {
-  delete G.activeMissions[id];
-
-  const prog = document.getElementById(`prog-${id}`);
-  const fill = document.getElementById(`fill-${id}`);
-  const btn  = document.getElementById(`btn-${id}`);
-  if (prog) prog.classList.remove('show');
-  if (fill) fill.style.width = '0%';
-  if (btn)  { btn.textContent = '▶ EXECUTE'; btn.classList.remove('running'); btn.disabled = false; }
-
-  const success = Math.random() < successChance(m);
-  G.missionsDone++;
-
-  if (success) {
-    let nc = m.reward.nc;
-    let df = m.reward.df;
-    let xp = m.reward.xp;
-
-    if (G.tech.exploit1 && (m.diff === 'medium' || m.diff === 'hard' || m.diff === 'elite')) nc = Math.round(nc * 1.25);
-    if (G.tech.cluster && df > 0) df = Math.round(df * 1.4);
-    if (G.tech.firewall) xp = Math.round(xp * 1.2);
-
-    const ncCap = 5000 * G.rig.stor;
-    G.nc = Math.min(ncCap, G.nc + nc);
-    G.df += df;
-    G.ncTotal += nc;
-    G.dfTotal += df;
-    gainXP(xp);
-
-    addLog(`✅ [${m.title}] — +${nc} NC | +${df} DF | +${xp} XP`, 'success');
-    toast(`✅ Mission complete! +${nc} NC`, 'var(--neon)');
-  } else {
-    if (!G.tech.encryption) { /* energy already spent */ }
-    addLog(`❌ [${m.title}] — MISSION FAILED. Tường lửa phản công!`, 'fail');
-    toast('❌ Mission failed!', 'var(--red)');
-    G.missionsFailed++;
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.5);
   }
 
-  updateUI();
-}
+  // ── Three.js r128 Cyberpunk Mainframe Scene ──
+  const canvas = document.getElementById('stage3d');
+  const hud2d = document.getElementById('hud2d');
+  const hctx = hud2d.getContext('2d');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
 
-/* ═══════════════════════════════════
-   XP / LEVEL
-═══════════════════════════════════ */
-function gainXP(amount) {
-  G.xp += amount;
-  const needed = xpNeeded(G.level);
-  if (G.xp >= needed) {
-    G.xp -= needed;
-    G.level++;
-    toast(`🎉 LEVEL UP! Now LV ${G.level}`, 'var(--neon4)');
-    addLog(`🎉 Level Up! → LV ${G.level}. Nhiệm vụ mới được mở khóa!`, 'sys');
-    renderMissions(); // re-render to unlock new missions
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x040816, 0.012);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 260);
+  camera.position.set(0, 26, 30);
+  camera.lookAt(0, 1.5, 0);
+
+  scene.add(new THREE.AmbientLight(0x6488b8, 0.72));
+  const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+  dirLight.position.set(16, 32, 18);
+  scene.add(dirLight);
+  const coreLight = new THREE.PointLight(0x22d3ee, 3.2, 42);
+  coreLight.position.set(0, 7, 0);
+  scene.add(coreLight);
+
+  YEP3D.createSkyDome(scene, 'cyber');
+  YEP3D.preloadModels(['robot', 'crystal_a', 'crystal_b', 'turret_single', 'turret_double', 'generator', 'craft_miner', 'cyber_drone', 'cyber_boss', 'craft_racer', 'craft_speederC', 'alien_boss', 'cyber_server', 'wireless_tower', 'hangar_small']);
+
+  // Crisp Procedural Neon Cyber Grid Floor
+  const ncCanv = document.createElement('canvas'); ncCanv.width = 256; ncCanv.height = 256;
+  const nctx = ncCanv.getContext('2d');
+  nctx.fillStyle = '#070e1f'; nctx.fillRect(0, 0, 256, 256);
+  nctx.strokeStyle = 'rgba(34, 211, 238, 0.28)'; nctx.lineWidth = 2;
+  for (let p = 0; p <= 256; p += 32) {
+    nctx.beginPath(); nctx.moveTo(p, 0); nctx.lineTo(p, 256); nctx.stroke();
+    nctx.beginPath(); nctx.moveTo(0, p); nctx.lineTo(256, p); nctx.stroke();
   }
-}
+  const gridTex = new THREE.CanvasTexture(ncCanv);
+  gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping;
+  gridTex.repeat.set(16, 16);
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(72, 48),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: gridTex, emissive: 0x0c4a6e, emissiveIntensity: 0.2, roughness: 0.45, metalness: 0.45 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
 
-/* ═══════════════════════════════════
-   UPGRADE
-═══════════════════════════════════ */
-function upgrade(type) {
-  const lv = G.rig[type];
-  if (lv >= RIG_MAX) return;
-  const cost = rigCost(type, lv);
-  if (G.nc < cost) { toast('💠 Không đủ Nano-Credits!', 'var(--red)'); return; }
-  G.nc -= cost;
-  G.rig[type]++;
-  const names = { cpu: 'CPU Clusters', stor: 'Storage Arrays', cool: 'Cooling System' };
-  addLog(`🔧 Upgrade: ${names[type]} → LV ${G.rig[type]}`, 'warn');
-  toast(`🔧 ${names[type]} upgraded to LV ${G.rig[type]}!`, 'var(--neon4)');
-  updateUI();
-}
-
-/* ═══════════════════════════════════
-   UNLOCK TECH
-═══════════════════════════════════ */
-function unlockTech(id) {
-  let node;
-  for (const branch of Object.values(TECH_TREE)) {
-    node = branch.nodes.find(n => n.id === id);
-    if (node) break;
-  }
-  if (!node) return;
-  if (G.tech[id]) { toast('Already unlocked!'); return; }
-  if (node.req && !G.tech[node.req]) { toast('🔒 Cần unlock node trước!', 'var(--red)'); return; }
-  if (G.df < node.cost) { toast('🔷 Không đủ Data Fragments!', 'var(--red)'); return; }
-  G.df -= node.cost;
-  G.tech[id] = true;
-  addLog(`🔬 Tech unlocked: ${node.name}`, 'sys');
-  toast(`🔬 ${node.name} activated!`, 'var(--neon3)');
-  updateUI();
-  renderTech();
-}
-
-/* ═══════════════════════════════════
-   PASSIVE SYSTEMS
-═══════════════════════════════════ */
-// Energy regen
-setInterval(() => {
-  const max = maxEnergy();
-  if (G.energy < max) {
-    G.energy = Math.min(max, G.energy + regenRate());
-    updateResources();
-  }
-}, 5000);
-
-// Passive miner
-setInterval(() => {
-  if (G.tech.miner) {
-    const cap = 5000 * G.rig.stor;
-    G.nc = Math.min(cap, G.nc + 10);
-    G.ncTotal += 10;
-    updateResources();
-  }
-}, 10000);
-
-/* ═══════════════════════════════════
-   RENDER MISSIONS
-═══════════════════════════════════ */
-function renderMissions() {
-  const grid = document.getElementById('mission-grid');
-  grid.innerHTML = '';
-
-  MISSIONS.forEach(m => {
-    const locked = G.level < m.unlock;
-    let energyCost = m.energy;
-    if (G.tech.icebreaker) energyCost = Math.round(energyCost * 0.7);
-    const chance = Math.round(successChance(m) * 100);
-    const timeStr = Math.round(m.time * taskSpeed()) + 's';
-
-    const card = document.createElement('div');
-    card.className = 'mission-card' + (locked ? ' locked' : '');
-    card.innerHTML = `
-      <div class="mc-head">
-        <div class="mc-title">${m.title}</div>
-        <div class="mc-diff diff-${m.diff}">${m.diffLabel}</div>
-      </div>
-      <div class="mc-desc">${m.desc}${locked ? `<br><span style="color:var(--neon3)">🔒 Yêu cầu Level ${m.unlock}</span>` : ''}</div>
-      <div class="mc-foot">
-        <div>
-          <div class="mc-rewards">
-            ${m.reward.nc ? `<div class="reward"><span>💠</span><span style="color:var(--neon)">${m.reward.nc} NC</span></div>` : ''}
-            ${m.reward.df ? `<div class="reward"><span>🔷</span><span style="color:var(--neon2)">${m.reward.df} DF</span></div>` : ''}
-            <div class="reward"><span>✨</span><span style="color:var(--neon4)">${m.reward.xp} XP</span></div>
-          </div>
-          <div class="mc-costs" style="margin-top:4px;">
-            <span>⚡ ${energyCost} energy</span>
-            <span>⏱ ~${timeStr}</span>
-            <span>🎯 ${chance}% success</span>
-          </div>
-        </div>
-        <button class="run-btn" id="btn-${m.id}" onclick="runMission('${m.id}')" ${locked ? 'disabled' : ''}>▶ EXECUTE</button>
-      </div>
-      <div class="mc-progress" id="prog-${m.id}">
-        <div class="mp-label">Processing...</div>
-        <div class="mp-bar"><div class="mp-fill" id="fill-${m.id}" style="width:0%"></div></div>
-      </div>
-    `;
-    grid.appendChild(card);
+  // 6 Glowing Circuit Lanes radiating from Center Core
+  const LANE_COUNT = 6;
+  const laneAngles = Array.from({ length: LANE_COUNT }, (_, i) => (i / LANE_COUNT) * Math.PI * 2);
+  laneAngles.forEach((ang) => {
+    const lane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.4, 34),
+      new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.28 })
+    );
+    lane.rotation.x = -Math.PI / 2;
+    lane.rotation.z = -ang + Math.PI / 2;
+    lane.position.set(Math.cos(ang) * 19, 0.05, Math.sin(ang) * 19);
+    scene.add(lane);
   });
-}
 
-/* ═══════════════════════════════════
-   RENDER TECH TREE
-═══════════════════════════════════ */
-function renderTech() {
-  const grid = document.getElementById('tech-grid');
-  grid.innerHTML = '';
+  // Outer Real 3D Cyber Server City (.glb wireless towers, servers & cyber hangars)
+  const dummy = new THREE.Object3D();
+  const cityModels = ['cyber_server', 'wireless_tower', 'hangar_small'];
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const dist = 38 + (i % 2) * 7;
+    const key = cityModels[i % cityModels.length];
+    const m = YEP3D.createGLBActor(key, { scale: 1.55, shadow: false, forceGLB: true, extraRotY: -a + Math.PI / 2 });
+    m.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist);
+    scene.add(m);
+  }
 
-  Object.entries(TECH_TREE).forEach(([key, branch]) => {
-    const col = document.createElement('div');
-    col.className = 'tech-branch';
-    col.innerHTML = `<div class="branch-title branch-${key === 'aggressive' ? 'agg' : key === 'defense' ? 'def' : 'min'}" style="color:${branch.color}">${branch.title}</div>`;
+  // Centerpiece 3D Quantum Mainframe Core (Real crystal_a.glb + Firewall Rings)
+  const coreGroup = new THREE.Group();
+  scene.add(coreGroup);
+  const pedestal = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.4, 4.2, 1.4, 6),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
+  );
+  pedestal.position.y = 0.7;
+  coreGroup.add(pedestal);
 
-    branch.nodes.forEach(node => {
-      const unlocked = G.tech[node.id];
-      const reqOk = !node.req || G.tech[node.req];
-      const canAfford = G.df >= node.cost;
-
-      const el = document.createElement('div');
-      el.className = 'tech-node' + (unlocked ? ' unlocked' : (!reqOk ? ' locked-req' : ''));
-      el.innerHTML = `
-        <div class="tn-head">
-          <div class="tn-name" style="color:${branch.color}">${node.name}</div>
-          <div class="tn-status">${unlocked ? '✅' : (reqOk ? '🔓' : '🔒')}</div>
-        </div>
-        <div class="tn-desc">${node.desc}</div>
-        ${!unlocked ? `<div class="tn-cost">Cost: ${node.cost} DF${node.req ? ` · Requires: ${TECH_TREE[key].nodes.find(n=>n.id===node.req)?.name}` : ''}</div>` : ''}
-        ${unlocked
-          ? `<button class="unlock-btn done" disabled>ACTIVE</button>`
-          : `<button class="unlock-btn" onclick="unlockTech('${node.id}')" ${!reqOk || !canAfford ? 'disabled' : ''}>
-              ${!reqOk ? '🔒 LOCKED' : (canAfford ? 'UNLOCK' : `Need ${node.cost} DF`)}
-             </button>`
-        }
-      `;
-      col.appendChild(el);
-    });
-
-    grid.appendChild(col);
+  const coreCrystal = YEP3D.createGLBActor('crystal_a', {
+    scale: 1.45, color: 0x22d3ee, tintStrength: 0.65, emissive: 0x06b6d4, emissiveIntensity: 0.7,
+    shadow: false, forceGLB: true, centerY: true,
   });
-}
+  coreCrystal.position.y = 4.6;
+  coreGroup.add(coreCrystal);
 
-/* ═══════════════════════════════════
-   UPDATE UI
-═══════════════════════════════════ */
-function updateResources() {
-  const max = maxEnergy();
-  document.getElementById('res-nc').textContent = G.nc.toLocaleString();
-  document.getElementById('res-df').textContent = G.df;
-  document.getElementById('res-en-num').textContent = G.energy;
-  document.getElementById('res-en-max').textContent = max;
-  document.getElementById('energy-fill').style.width = (G.energy / max * 100) + '%';
-  document.getElementById('res-missions').textContent = G.missionsDone;
-}
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.12, 8, 36), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+  ring1.position.y = 4.6; coreGroup.add(ring1);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.3, 0.1, 8, 36), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+  ring2.position.y = 4.6; coreGroup.add(ring2);
 
-function updateUI() {
-  updateResources();
+  const coreShield = new THREE.Mesh(
+    new THREE.SphereGeometry(5.2, 24, 18),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.24, wireframe: true })
+  );
+  coreShield.position.y = 4.2;
+  coreShield.visible = false;
+  coreGroup.add(coreShield);
 
-  // Rig
-  const rigData = [
-    { key: 'cpu', lv: 'cpu-lv', bar: 'cpu-bar', pct: 'cpu-pct', label: v => `LV ${v} — Speed x${v.toFixed(1)}` },
-    { key: 'stor', lv: 'stor-lv', bar: 'stor-bar', pct: 'stor-pct', label: v => `LV ${v} — Cap x${v.toFixed(1)}` },
-    { key: 'cool', lv: 'cool-lv', bar: 'cool-bar', pct: 'cool-pct', label: v => `LV ${v} — Regen ${v}/5s` },
-  ];
-  rigData.forEach(r => {
-    const lv = G.rig[r.key];
-    document.getElementById(r.lv).textContent = r.label(lv);
-    const pct = ((lv - 1) / (RIG_MAX - 1) * 80 + 20);
-    document.getElementById(r.bar).style.width = pct + '%';
-    document.getElementById(r.pct).textContent = Math.round(pct) + '%';
-    const btn = document.getElementById(`btn-${r.key}`);
-    const costEl = document.getElementById(`cost-${r.key}`);
-    if (lv >= RIG_MAX) {
-      btn.textContent = 'MAX'; btn.disabled = true;
-      costEl.textContent = 'MAXED';
+  // Patrolling 3D Sentinel Robot (RobotExpressive.glb)
+  const sentinel = YEP3D.createGLBActor('robot', { color: 0x22d3ee, scale: 1.05, animSpeed: 1.3 });
+  scene.add(sentinel);
+
+  // 6 Interactive 3D Hex Turret Pads around Core
+  const pads = [];
+  const padHitMeshes = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const px = Math.cos(a) * 9.5;
+    const pz = Math.sin(a) * 9.5;
+    const padGroup = new THREE.Group();
+    padGroup.position.set(px, 0, pz);
+
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.9, 2.15, 0.45, 6),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0ea5e9, emissiveIntensity: 0.25, metalness: 0.7, roughness: 0.35 })
+    );
+    base.position.y = 0.22;
+    base.userData.padIndex = i;
+    padGroup.add(base);
+    padHitMeshes.push(base);
+
+    const outline = new THREE.Mesh(
+      new THREE.RingGeometry(1.7, 2.0, 6),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    );
+    outline.rotation.x = -Math.PI / 2; outline.position.y = 0.48;
+    padGroup.add(outline);
+
+    scene.add(padGroup);
+    pads.push({ idx: i, x: px, z: pz, group: padGroup, turretMesh: null, type: null, level: 0, cd: 0, disabledTimer: 0, spent: 0 });
+  }
+
+  function rebuildPadVisual(pad) {
+    if (pad.turretMesh) pad.group.remove(pad.turretMesh);
+    if (!pad.type) { pad.turretMesh = null; return; }
+    const def = TURRET_TYPES[pad.type];
+    const g = new THREE.Group();
+    const sc = 0.88 + pad.level * 0.16;
+
+    if (pad.type === 'laser') {
+      const m = YEP3D.createGLBActor(pad.level >= 2 ? 'turret_double' : 'turret_single', {
+        scale: sc, color: def.col, tintStrength: 0.35, shadow: false, forceGLB: true,
+      });
+      m.position.y = 0.45; m.name = 'aimHead'; g.add(m);
+    } else if (pad.type === 'cryo') {
+      const m = YEP3D.createGLBActor('crystal_b', {
+        scale: sc * 1.1, color: 0x38bdf8, tintStrength: 0.65, emissive: 0x0284c7, emissiveIntensity: 0.55,
+        shadow: false, forceGLB: true,
+      });
+      m.position.y = 0.45; m.name = 'spin'; g.add(m);
+    } else if (pad.type === 'plasma') {
+      const m = YEP3D.createGLBActor('craft_miner', {
+        scale: sc * 0.92, color: 0xf97316, tintStrength: 0.45, emissive: 0x9a3412, emissiveIntensity: 0.4,
+        shadow: false, forceGLB: true,
+      });
+      m.position.y = 0.65; m.name = 'aimHead'; g.add(m);
     } else {
-      const cost = rigCost(r.key, lv);
-      btn.disabled = G.nc < cost;
-      costEl.textContent = cost.toLocaleString() + ' NC';
+      const m = YEP3D.createGLBActor('generator', {
+        scale: sc * 1.05, color: 0xfbbf24, tintStrength: 0.4, emissive: 0xb45309, emissiveIntensity: 0.35,
+        shadow: false, forceGLB: true,
+      });
+      m.position.y = 0.45; m.name = 'spin'; g.add(m);
+    }
+    // Floating level halo rings (Lv1..Lv3)
+    for (let lv = 1; lv <= pad.level; lv++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1.3 + lv * 0.2, 0.06, 6, 24), new THREE.MeshBasicMaterial({ color: def.col }));
+      r.rotation.x = Math.PI / 2; r.position.y = 0.65 + lv * 0.55;
+      g.add(r);
+    }
+    pad.turretMesh = g;
+    pad.group.add(g);
+  }
+
+  // Laser Beam VFX & Explosion Sparks
+  const beams = [];
+  function spawnBeam(fromV, toV, hex, width = 0.16) {
+    const dist = fromV.distanceTo(toV);
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(width, width, dist, 6),
+      new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.95 })
+    );
+    mesh.position.copy(fromV).add(toV).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), toV.clone().sub(fromV).normalize());
+    scene.add(mesh);
+    beams.push({ mesh, life: 0.16, max: 0.16 });
+  }
+
+  const SPARK_MAX = 200;
+  const sparkMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0xffffff }), SPARK_MAX);
+  scene.add(sparkMesh);
+  const sparks = Array.from({ length: SPARK_MAX }, () => ({ life: 0, max: 1, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, c: new THREE.Color(0xef4444) }));
+  let sparkCursor = 0;
+  function burst(pos, hex, count = 18) {
+    for (let i = 0; i < count; i++) {
+      const s = sparks[sparkCursor++ % SPARK_MAX];
+      s.life = 0.35 + Math.random() * 0.35; s.max = s.life;
+      s.x = pos.x; s.y = pos.y; s.z = pos.z;
+      const a = Math.random() * Math.PI * 2, spd = 4 + Math.random() * 12;
+      s.vx = Math.cos(a) * spd; s.vy = 2 + Math.random() * 8; s.vz = Math.sin(a) * spd;
+      s.c.setHex(i % 3 === 0 ? 0xfde047 : hex);
+    }
+  }
+
+  const empDomes = [];
+  const enemies = [];
+  const floatDmgs = [];
+  const deck = { chainClick: 0, critChance: 0.08, cryoFreeze: false, ncMult: 1, shieldExtra: 0 };
+  const DECK_CARDS = [
+    { title: '⚡ Sét Lan Click (+2 mục tiêu)', desc: 'Click bắn Virus sẽ phóng sét lan sang các Virus kế bên!', apply: () => { deck.chainClick += 2; } },
+    { title: '💥 Chí Mạng Cyber (+22%)', desc: 'Tăng +22% tỷ lệ đòn chí mạng gây x2.4 sát thương!', apply: () => { deck.critChance = Math.min(0.75, deck.critChance + 0.22); } },
+    { title: '❄️ Đóng Băng Cryo Tuyệt Đối', desc: 'Tháp Cryo làm giảm tới 78% tốc độ di chuyển Virus.', apply: () => { deck.cryoFreeze = true; } },
+    { title: '🛡️ Vá Lõi +30% & Khiên +2s', desc: 'Hồi ngay +30% Lõi Lượng Tử và tăng thời gian Khiên!', apply: () => { coreHp = Math.min(100, coreHp + 30); deck.shieldExtra += 2; } },
+    { title: '💎 Mạng Đào Siêu Tốc (+30% NC)', desc: 'Tăng +30% Nano-Credits nhận từ diệt Virus & Máy Đào.', apply: () => { deck.ncMult += 0.3; } },
+  ];
+
+  // ── Game State ──
+  let phase = 'menu'; // menu | play | deck | over
+  let selectedBuild = 'laser';
+  let coreHp = 100;
+  let nc = 160;
+  let wave = 1;
+  let score = 0;
+  let kills = 0;
+  let waveRemaining = 0;
+  let spawnTimer = 0;
+  let empCd = 0, shieldCd = 0, overCd = 0;
+  let shieldActive = 0, overActive = 0;
+  let highScore = Number(localStorage.getItem(HS_KEY) || 0);
+
+  if (highScore > 0) document.getElementById('bestHint').textContent = `🏆 Kỷ lục điểm cao: ${highScore}`;
+
+  function updateHud() {
+    document.getElementById('uiHp').textContent = `${Math.max(0, Math.round(coreHp))}%`;
+    document.getElementById('hpStat').classList.toggle('low', coreHp <= 30);
+    document.getElementById('uiNc').textContent = String(Math.floor(nc));
+    document.getElementById('uiWave').textContent = String(wave);
+    document.getElementById('uiScore').textContent = String(score);
+    document.getElementById('uiKills').textContent = String(kills);
+
+    const setSkill = (btnId, cdId, cdVal, actVal) => {
+      const b = document.getElementById(btnId);
+      const s = document.getElementById(cdId);
+      if (actVal > 0) { s.textContent = `🔥 ${actVal.toFixed(1)}s`; b.disabled = true; }
+      else if (cdVal > 0) { s.textContent = `⏳ ${Math.ceil(cdVal)}s`; b.disabled = true; }
+      else { s.textContent = 'Sẵn sàng'; b.disabled = false; }
+    };
+    setSkill('skillEmp', 'empCd', empCd, 0);
+    setSkill('skillShield', 'shieldCd', shieldCd, shieldActive);
+    setSkill('skillOver', 'overCd', overCd, overActive);
+  }
+
+  function spawnEnemy(archetype = 'random', spawnPos = null) {
+    const ang = laneAngles[Math.floor(Math.random() * LANE_COUNT)] + (Math.random() - 0.5) * 0.14;
+    const dist = 34;
+    const isBoss = archetype === 'boss';
+    let kind = archetype;
+    if (kind === 'random') {
+      const r = Math.random();
+      if (wave >= 3 && r < 0.18) kind = 'splitter';
+      else if (wave >= 2 && r < 0.38) kind = 'armored';
+      else if (r < 0.68) kind = 'disruptor';
+      else kind = 'scout';
+    }
+
+    const stats = {
+      scout:     { model: 'craft_racer',    sc: 1.25, hp: 20 + wave * 9,   spd: 7.0 + wave * 0.38, col: 0xf97316, nc: 14, pts: 75,  lbl: 'Scout' },
+      disruptor: { model: 'cyber_drone',    sc: 1.3,  hp: 30 + wave * 12,  spd: 4.8 + wave * 0.3,  col: 0xef4444, nc: 18, pts: 95,  lbl: 'Drone Phá Tháp' },
+      armored:   { model: 'craft_speederC', sc: 1.45, hp: 62 + wave * 20,  spd: 3.4 + wave * 0.2,  col: 0xa855f7, nc: 26, pts: 140, lbl: 'Xe Giáp' },
+      splitter:  { model: 'alien_boss',     sc: 0.95, hp: 42 + wave * 14,  spd: 4.4 + wave * 0.25, col: 0x10b981, nc: 24, pts: 130, lbl: 'Splitter x2' },
+      mini:      { model: 'craft_racer',    sc: 0.85, hp: 14 + wave * 5,   spd: 7.8 + wave * 0.3,  col: 0x34d399, nc: 8,  pts: 45,  lbl: 'Mini' },
+      boss:      { model: 'cyber_boss',     sc: 1.4,  hp: 190 + wave * 55, spd: 2.7 + wave * 0.12, col: 0xf43f5e, nc: 110, pts: 600, lbl: 'BOSS MECH' },
+    }[kind];
+
+    const g = new THREE.Group();
+    const mesh = YEP3D.createGLBActor(stats.model, {
+      scale: stats.sc, color: stats.col, tintStrength: 0.34, emissive: 0x500724, emissiveIntensity: 0.25,
+      shadow: false, forceGLB: true, forceAnimate: isBoss,
+    });
+    mesh.position.y = isBoss || kind === 'splitter' ? 0.1 : 1.0;
+    g.add(mesh);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(isBoss ? 2.5 : 1.35, isBoss ? 3.0 : 1.65, 24),
+      new THREE.MeshBasicMaterial({ color: isBoss ? 0xfde047 : stats.col, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.15; g.add(ring);
+
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(isBoss ? 3.8 : 2.5, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = isBoss ? 2.6 : 1.8; g.add(hit);
+
+    if (spawnPos) g.position.copy(spawnPos);
+    else g.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+    g.lookAt(0, 0, 0);
+    scene.add(g);
+
+    const enemy = {
+      group: g, body: mesh, hitMesh: hit, kind, label: stats.lbl,
+      hp: stats.hp, maxHp: stats.hp, speed: stats.spd, isBoss,
+      rewardNc: stats.nc, rewardPts: stats.pts,
+      slowTimer: 0, abilityCd: isBoss ? 5.5 : 4.2, alive: true,
+    };
+    hit.userData.enemy = enemy;
+    enemies.push(enemy);
+  }
+
+  function addFloatDmg(worldPos, text, col) {
+    floatDmgs.push({ pos: worldPos.clone(), text, col, life: 0.85, max: 0.85 });
+  }
+
+  function damageEnemy(en, baseDmg, fromPos, beamHex) {
+    if (!en.alive) return;
+    const isCrit = Math.random() < deck.critChance;
+    const dmg = Math.round(baseDmg * (isCrit ? 2.4 : 1));
+    const targetPos = en.group.position.clone(); targetPos.y += en.isBoss ? 2.6 : 1.6;
+    if (fromPos) spawnBeam(fromPos, targetPos, isCrit ? 0xfde047 : (beamHex || 0x22d3ee), isCrit ? 0.28 : (en.isBoss ? 0.24 : 0.16));
+    en.hp -= dmg;
+    burst(targetPos, isCrit ? 0xfde047 : (beamHex || 0x22d3ee), isCrit ? 14 : 7);
+    addFloatDmg(targetPos, isCrit ? `💥 ${dmg}!` : `-${dmg}`, isCrit ? '#fde047' : '#e2e8f0');
+
+    if (en.hp <= 0) {
+      en.alive = false;
+      scene.remove(en.group);
+      kills++;
+      nc += Math.round(en.rewardNc * deck.ncMult);
+      score += en.rewardPts;
+      burst(targetPos, en.isBoss ? 0xfde047 : 0xef4444, en.isBoss ? 42 : 20);
+      playCyberSfx('kill');
+      // Splitter spawns 2 fast Mini-Viruses!
+      if (en.kind === 'splitter') {
+        [-1.8, 1.8].forEach((ox) => {
+          const sp = en.group.position.clone(); sp.x += ox; sp.z += ox * 0.6;
+          spawnEnemy('mini', sp);
+        });
+      }
+      updateHud();
+    }
+  }
+
+  function openDeckPicker() {
+    phase = 'deck';
+    const picks = DECK_CARDS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const grid = document.getElementById('deckGrid');
+    grid.innerHTML = picks
+      .map((c, i) => `<div class="feat-box" data-card="${i}" style="cursor:pointer;border-color:rgba(34,211,238,0.35);"><strong>${c.title}</strong><span>${c.desc}</span></div>`)
+      .join('');
+    grid.querySelectorAll('[data-card]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const chosen = picks[Number(el.dataset.card)];
+        chosen.apply();
+        YEP.playSfx('pop');
+        YEP.toast(`⚡ Đã kích hoạt: ${chosen.title}!`);
+        document.getElementById('deckOverlay').classList.remove('open');
+        phase = 'play';
+        startWave(wave + 1);
+      });
+    });
+    document.getElementById('deckOverlay').classList.add('open');
+  }
+
+  function startWave(w) {
+    wave = w;
+    waveRemaining = 6 + w * 3;
+    spawnTimer = 0.4;
+    if (w % 3 === 0) {
+      spawnEnemy('boss');
+      YEP.toast(`🚨 WAVE ${w} · BOSS MECH KHỔNG LỒ XUẤT HIỆN!`);
+    } else {
+      YEP.toast(`🌊 WAVE ${w} · Đợt tấn công mới!`);
+    }
+    updateHud();
+  }
+
+  function resetGame() {
+    enemies.forEach((e) => scene.remove(e.group)); enemies.length = 0; floatDmgs.length = 0;
+    pads.forEach((p) => { p.type = null; p.level = 0; p.cd = 0; p.disabledTimer = 0; p.spent = 0; rebuildPadVisual(p); });
+    coreHp = 100; nc = 180; score = 0; kills = 0;
+    deck.chainClick = 0; deck.critChance = 0.08; deck.cryoFreeze = false; deck.ncMult = 1; deck.shieldExtra = 0;
+    empCd = 0; shieldCd = 0; overCd = 0; shieldActive = 0; overActive = 0;
+    phase = 'play';
+    YEP.setRoundActive(true);
+    document.getElementById('menuOverlay').classList.remove('open');
+    document.getElementById('overOverlay').classList.remove('open');
+    document.getElementById('deckOverlay').classList.remove('open');
+    document.getElementById('topBar').classList.add('active');
+    document.getElementById('cmdDock').classList.add('active');
+    document.getElementById('hintPill').classList.add('active');
+    document.getElementById('quitBtn').classList.add('active');
+    bgm.start();
+    startWave(1);
+  }
+
+  function triggerGameOver() {
+    phase = 'over';
+    YEP.setRoundActive(false);
+    if (score > highScore) { highScore = score; localStorage.setItem(HS_KEY, String(highScore)); }
+    document.getElementById('topBar').classList.remove('active');
+    document.getElementById('cmdDock').classList.remove('active');
+    document.getElementById('hintPill').classList.remove('active');
+    document.getElementById('quitBtn').classList.remove('active');
+    document.getElementById('rScore').textContent = String(score);
+    document.getElementById('rWave').textContent = String(wave);
+    document.getElementById('rBest').textContent = String(highScore);
+    document.getElementById('overOverlay').classList.add('open');
+  }
+
+  // Skills
+  function castEmp() {
+    if (phase !== 'play' || empCd > 0) return;
+    empCd = 14;
+    playCyberSfx('emp');
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(2, 24, 18),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.45, wireframe: true })
+    );
+    dome.position.y = 2;
+    scene.add(dome);
+    empDomes.push({ mesh: dome, age: 0, max: 0.7 });
+    enemies.slice().forEach((e) => {
+      if (!e.alive) return;
+      damageEnemy(e, 55 + wave * 12, null, 0x22d3ee);
+      if (e.alive) {
+        const push = e.group.position.clone().normalize().multiplyScalar(8);
+        e.group.position.add(push);
+      }
+    });
+    updateHud();
+  }
+  function castShield() {
+    if (phase !== 'play' || shieldCd > 0) return;
+    shieldCd = 18; shieldActive = 6 + deck.shieldExtra;
+    coreHp = Math.min(100, coreHp + 20);
+    playCyberSfx('build');
+    YEP.toast(`🛡️ Khiên Firewall kích hoạt ${shieldActive}s (+20% Lõi)!`);
+    updateHud();
+  }
+  function castOverclock() {
+    if (phase !== 'play' || overCd > 0) return;
+    overCd = 16; overActive = 7;
+    playCyberSfx('build');
+    YEP.toast('🔥 OVERCLOCK x2 tốc độ & sát thương!');
+    updateHud();
+  }
+
+  // 3D Raycast Click on Enemies OR Hex Turret Pads
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const pointerParallax = { x: 0, y: 0 };
+
+  canvas.addEventListener('pointermove', (e) => {
+    pointerParallax.x = (e.clientX / window.innerWidth - 0.5) * 2;
+    pointerParallax.y = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (phase !== 'play') return;
+    ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+    ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+
+    // 1. Check Enemy Clicks first (with optional Chain Lightning Deck buff!)
+    const enemyHits = raycaster.intersectObjects(enemies.filter((x) => x.alive).map((x) => x.hitMesh), false);
+    if (enemyHits.length) {
+      const en = enemyHits[0].object.userData.enemy;
+      if (en && en.alive) {
+        playCyberSfx('laser');
+        const clickDmg = (overActive > 0 ? 48 : 26) + wave * 3;
+        const originPos = en.group.position.clone(); originPos.y += 1.6;
+        damageEnemy(en, clickDmg, new THREE.Vector3(0, 4.6, 0), overActive > 0 ? 0xfde047 : 0x22d3ee);
+        if (deck.chainClick > 0) {
+          const others = enemies.filter((x) => x.alive && x !== en && x.group.position.distanceTo(en.group.position) < 13).slice(0, deck.chainClick);
+          others.forEach((o2) => damageEnemy(o2, Math.round(clickDmg * 0.65), originPos, 0xc084fc));
+        }
+        return;
+      }
+    }
+
+    // 2. Check Hex Pad Clicks to Build / Upgrade / Sell 3D Turrets
+    const padHits = raycaster.intersectObjects(padHitMeshes, false);
+    if (padHits.length) {
+      const pad = pads[padHits[0].object.userData.padIndex];
+      if (!pad) return;
+      if (selectedBuild === 'sell') {
+        if (!pad.type) { YEP.toast('ℹ️ Ô lục giác này đang trống'); return; }
+        const refund = Math.round((pad.spent || 80) * 0.7);
+        nc += refund;
+        pad.type = null; pad.level = 0; pad.spent = 0; pad.disabledTimer = 0;
+        rebuildPadVisual(pad);
+        playCyberSfx('build');
+        YEP.toast(`💰 Đã bán tháp · Hoàn lại +${refund} NC!`);
+        updateHud();
+        return;
+      }
+      if (!pad.type) {
+        const def = TURRET_TYPES[selectedBuild];
+        if (!def) return;
+        if (nc < def.cost) { YEP.toast(`⚠️ Cần ${def.cost} NC để xây ${def.name}`); return; }
+        nc -= def.cost;
+        pad.type = selectedBuild; pad.level = 1; pad.cd = 0.2; pad.spent = def.cost;
+        rebuildPadVisual(pad);
+        burst(new THREE.Vector3(pad.x, 1.5, pad.z), def.col, 22);
+        playCyberSfx('build');
+        YEP.toast(`🏗️ Đã xây ${def.name} Lv.1!`);
+        updateHud();
+      } else if (pad.level < 3) {
+        const def = TURRET_TYPES[pad.type];
+        const upCost = Math.round(def.cost * (pad.level === 1 ? 1.1 : 1.6));
+        if (nc < upCost) { YEP.toast(`⚠️ Cần ${upCost} NC để nâng cấp Lv.${pad.level + 1}`); return; }
+        nc -= upCost; pad.spent += upCost; pad.level++;
+        rebuildPadVisual(pad);
+        burst(new THREE.Vector3(pad.x, 2, pad.z), 0xfde047, 26);
+        playCyberSfx('build');
+        YEP.toast(`⬆️ Nâng cấp ${def.name} lên Lv.${pad.level}!`);
+        updateHud();
+      } else {
+        YEP.toast(`✨ ${TURRET_TYPES[pad.type].name} đã đạt cấp tối đa Lv.3! (Chọn 💰 Bán nếu muốn đổi tháp)`);
+      }
     }
   });
 
-  // Stats
-  const needed = xpNeeded(G.level);
-  document.getElementById('lvl-badge').textContent = `LV ${G.level}`;
-  document.getElementById('stat-lv').textContent = G.level;
-  document.getElementById('stat-xp').textContent = `${G.xp} / ${needed}`;
-  document.getElementById('xp-bar').style.width = (G.xp / needed * 100) + '%';
-  document.getElementById('stat-nc-total').textContent = G.ncTotal.toLocaleString();
-  document.getElementById('stat-df-total').textContent = G.dfTotal;
-  document.getElementById('stat-tech').textContent = Object.values(G.tech).filter(Boolean).length + ' / 9';
-  const total = G.missionsDone + G.missionsFailed;
-  document.getElementById('stat-rate').textContent = total ? Math.round(G.missionsDone / total * 100) + '%' : '—';
-}
+  // UI Bindings
+  document.querySelectorAll('[data-build]').forEach((b) => {
+    b.addEventListener('click', () => {
+      selectedBuild = b.dataset.build;
+      document.querySelectorAll('[data-build]').forEach((x) => x.classList.toggle('selected', x === b));
+      YEP.playSfx('tick');
+    });
+  });
+  document.getElementById('skillEmp').addEventListener('click', castEmp);
+  document.getElementById('skillShield').addEventListener('click', castShield);
+  document.getElementById('skillOver').addEventListener('click', castOverclock);
+  document.getElementById('startBtn').addEventListener('click', resetGame);
+  document.getElementById('replayBtn').addEventListener('click', resetGame);
+  document.getElementById('quitBtn').addEventListener('click', async () => {
+    const ok = await YEP.confirm({
+      title: '✕ Dừng trận thủ Lõi 3D?',
+      message: 'Tiến trình wave và các tháp 3D hiện tại sẽ kết thúc.',
+      confirmText: 'Về màn hình chính',
+      cancelText: 'Thủ tiếp',
+      danger: true,
+    });
+    if (ok !== true) return;
+    phase = 'menu';
+    YEP.setRoundActive(false);
+    document.getElementById('topBar').classList.remove('active');
+    document.getElementById('cmdDock').classList.remove('active');
+    document.getElementById('hintPill').classList.remove('active');
+    document.getElementById('quitBtn').classList.remove('active');
+    document.getElementById('menuOverlay').classList.add('open');
+  });
 
-/* ═══════════════════════════════════
-   TABS
-═══════════════════════════════════ */
-function switchTab(name) {
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
-  event.currentTarget.classList.add('active');
-  if (name === 'tech') renderTech();
-}
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Digit1') castEmp();
+    if (e.code === 'Digit2') castShield();
+    if (e.code === 'Digit3') castOverclock();
+  });
 
-/* ═══════════════════════════════════
-   INIT
-═══════════════════════════════════ */
-renderMissions();
-updateUI();
-addLog('🟢 NEON PROTOCOL v2.088 — System online. Welcome, Operator.', 'sys');
-addLog('💡 Tip: Chạy nhiệm vụ để kiếm NC và DF. Nâng cấp The Rig để tăng hiệu suất.', 'info');
-addLog('💡 Tip: Unlock Tech Tree để mở thêm khả năng đặc biệt.', 'info');
+  function resize() {
+    const q = YEP.getQuality();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    hud2d.width = window.innerWidth;
+    hud2d.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('yep:qualitychange', resize);
+  resize();
+
+  const loop = YEP.createSafeLoop((dt, t) => {
+    YEP3D.updateMixers(dt);
+
+    // Core & Sentinel animations
+    coreCrystal.rotation.y = t * 1.1;
+    coreCrystal.position.y = 4.6 + Math.sin(t * 2.5) * 0.35;
+    ring1.rotation.set(t * 0.9, t * 0.7, 0);
+    ring2.rotation.set(-t * 0.6, 0, t * 0.8);
+    coreShield.visible = shieldActive > 0;
+    if (coreShield.visible) coreShield.rotation.y = t * 1.4;
+
+    const sentAng = t * 0.85;
+    sentinel.position.set(Math.cos(sentAng) * 5.8, 0, Math.sin(sentAng) * 5.8);
+    sentinel.rotation.y = -sentAng;
+
+    // Gentle camera parallax
+    const targetCamX = phase === 'menu' ? Math.sin(t * 0.25) * 22 : pointerParallax.x * 4.5;
+    const targetCamZ = phase === 'menu' ? Math.cos(t * 0.25) * 26 : 30 + pointerParallax.y * 2.5;
+    camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 3);
+    camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 3);
+    camera.lookAt(0, 2.2, 0);
+
+    if (phase === 'play') {
+      if (empCd > 0) empCd = Math.max(0, empCd - dt);
+      if (shieldCd > 0) shieldCd = Math.max(0, shieldCd - dt);
+      if (overCd > 0) overCd = Math.max(0, overCd - dt);
+      if (shieldActive > 0) shieldActive = Math.max(0, shieldActive - dt);
+      if (overActive > 0) overActive = Math.max(0, overActive - dt);
+
+      // Spawner
+      if (waveRemaining > 0) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnEnemy('random');
+          waveRemaining--;
+          spawnTimer = Math.max(0.42, 1.32 - wave * 0.08);
+        }
+      } else if (enemies.every((e) => !e.alive)) {
+        score += 250; nc += Math.round(45 * deck.ncMult);
+        YEP.playSfx('win');
+        openDeckPicker();
+      }
+
+      // Auto Turrets Logic (with Miner aura buff + Plasma AoE splash + Disruptor stun!)
+      const minerCount = pads.filter((p) => p.type === 'miner' && p.disabledTimer <= 0).length;
+      const fireMult = (overActive > 0 ? 2.0 : 1.0) * (1 + minerCount * 0.15);
+      pads.forEach((pad) => {
+        if (!pad.type) return;
+        if (pad.disabledTimer > 0) { pad.disabledTimer = Math.max(0, pad.disabledTimer - dt); return; }
+        const spin = pad.turretMesh?.getObjectByName('spin');
+        if (spin) spin.rotation.y += dt * (2.2 + pad.level);
+        pad.cd -= dt * fireMult;
+        if (pad.cd > 0) return;
+
+        const def = TURRET_TYPES[pad.type];
+        if (pad.type === 'miner') {
+          pad.cd = def.cd;
+          nc += Math.round(def.income * pad.level * deck.ncMult);
+          burst(new THREE.Vector3(pad.x, 2.6, pad.z), 0xfde047, 8);
+          return;
+        }
+        let best = null, bestD = def.range + pad.level * 2;
+        const pPos = new THREE.Vector3(pad.x, 2.4, pad.z);
+        for (let i = 0; i < enemies.length; i++) {
+          const en = enemies[i]; if (!en.alive) continue;
+          const d = pPos.distanceTo(en.group.position);
+          if (d < bestD) { bestD = d; best = en; }
+        }
+        if (best) {
+          pad.cd = def.cd / (1 + (pad.level - 1) * 0.35);
+          const aim = pad.turretMesh?.getObjectByName('aimHead');
+          if (aim) aim.rotation.y = Math.atan2(best.group.position.x - pad.x, best.group.position.z - pad.z);
+          const baseD = def.dmg * (1 + (pad.level - 1) * 0.55) * (overActive > 0 ? 1.5 : 1);
+          if (def.splash) {
+            const center = best.group.position.clone();
+            enemies.slice().forEach((e2) => {
+              if (e2.alive && e2.group.position.distanceTo(center) <= def.splash) {
+                damageEnemy(e2, baseD, e2 === best ? pPos : null, def.col);
+              }
+            });
+            burst(center, 0xf97316, 18);
+          } else {
+            if (def.slow) best.slowTimer = deck.cryoFreeze ? 2.6 : 2.0;
+            damageEnemy(best, baseD, pPos, def.col);
+          }
+        }
+      });
+
+      // Move Enemies + Enemy Special Abilities (Disruptor & Boss Minions!)
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        if (!en.alive) { enemies.splice(i, 1); continue; }
+        if (en.slowTimer > 0) en.slowTimer = Math.max(0, en.slowTimer - dt);
+        const slowFactor = deck.cryoFreeze ? 0.22 : 0.45;
+        const spd = en.speed * (en.slowTimer > 0 ? slowFactor : 1.0);
+        const dist = Math.hypot(en.group.position.x, en.group.position.z);
+
+        // Disruptor briefly disables nearest turret; Boss spawns mini-drones!
+        en.abilityCd -= dt;
+        if (en.abilityCd <= 0) {
+          if (en.kind === 'disruptor' && dist < 24) {
+            en.abilityCd = 6.5;
+            const livePad = pads.find((p) => p.type && p.disabledTimer <= 0 && Math.hypot(p.x - en.group.position.x, p.z - en.group.position.z) < 16);
+            if (livePad) {
+              livePad.disabledTimer = 2.2;
+              spawnBeam(en.group.position.clone().setY(1.8), new THREE.Vector3(livePad.x, 1.8, livePad.z), 0xef4444, 0.2);
+              addFloatDmg(new THREE.Vector3(livePad.x, 3, livePad.z), '⚡ TÊ LIỆT 2s!', '#fca5a5');
+            }
+          } else if (en.isBoss) {
+            en.abilityCd = 5.5;
+            const sp = en.group.position.clone(); sp.x += (Math.random() - 0.5) * 4;
+            spawnEnemy('mini', sp);
+          }
+        }
+
+        if (dist > 3.8) {
+          const factor = (dist - spd * dt) / dist;
+          en.group.position.x *= factor; en.group.position.z *= factor;
+          en.group.lookAt(0, 0, 0);
+          if (!en.isBoss) en.body.position.y = 1.0 + Math.sin(t * 5 + i) * 0.32;
+        } else {
+          // Breached Core!
+          en.alive = false;
+          scene.remove(en.group);
+          enemies.splice(i, 1);
+          if (shieldActive <= 0) {
+            coreHp -= en.isBoss ? 28 : 12;
+            burst(new THREE.Vector3(0, 3.5, 0), 0xef4444, 28);
+            playCyberSfx('emp');
+            if (coreHp <= 0) { updateHud(); triggerGameOver(); break; }
+          } else {
+            burst(new THREE.Vector3(0, 4.2, 0), 0xfde047, 16);
+          }
+        }
+      }
+      updateHud();
+    }
+
+    // Update Beams
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const b = beams[i];
+      b.life -= dt;
+      if (b.life <= 0) { scene.remove(b.mesh); beams.splice(i, 1); }
+      else b.mesh.material.opacity = b.life / b.max;
+    }
+
+    // Update EMP Domes
+    for (let i = empDomes.length - 1; i >= 0; i--) {
+      const d = empDomes[i];
+      d.age += dt;
+      const p = d.age / d.max;
+      if (p >= 1) { scene.remove(d.mesh); empDomes.splice(i, 1); }
+      else { d.mesh.scale.setScalar(1 + p * 18); d.mesh.material.opacity = (1 - p) * 0.55; }
+    }
+
+    // Update Sparks
+    for (let i = 0; i < SPARK_MAX; i++) {
+      const s = sparks[i];
+      if (s.life > 0) {
+        s.life -= dt; s.vy -= 18 * dt;
+        s.x += s.vx * dt; s.y = Math.max(0.1, s.y + s.vy * dt); s.z += s.vz * dt;
+        dummy.position.set(s.x, s.y, s.z);
+        dummy.scale.setScalar(Math.max(0.01, s.life / s.max));
+        dummy.rotation.set(s.life * 6, s.life * 4, 0);
+        dummy.updateMatrix();
+        sparkMesh.setMatrixAt(i, dummy.matrix);
+        sparkMesh.setColorAt(i, s.c);
+      } else {
+        dummy.position.set(0, -99, 0); dummy.scale.setScalar(0.001); dummy.updateMatrix();
+        sparkMesh.setMatrixAt(i, dummy.matrix);
+      }
+    }
+    sparkMesh.instanceMatrix.needsUpdate = true;
+    if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
+
+    renderer.render(scene, camera);
+
+    // 2D Projected Enemy HP Bars + Floating Crit Numbers
+    const W = hud2d.width, H = hud2d.height;
+    hctx.clearRect(0, 0, W, H);
+    if (phase === 'play') {
+      const pv = new THREE.Vector3();
+      enemies.forEach((en) => {
+        if (!en.alive) return;
+        pv.copy(en.group.position); pv.y += en.isBoss ? 5.2 : 3.2;
+        pv.project(camera);
+        if (pv.z > 1) return;
+        const sx = (pv.x * 0.5 + 0.5) * W, sy = (-pv.y * 0.5 + 0.5) * H;
+        const bw = en.isBoss ? 74 : 42, bh = en.isBoss ? 7 : 5;
+        hctx.fillStyle = 'rgba(0,0,0,0.68)';
+        hctx.fillRect(sx - bw / 2, sy, bw, bh);
+        hctx.fillStyle = en.isBoss ? '#fde047' : (en.slowTimer > 0 ? '#38bdf8' : '#ef4444');
+        hctx.fillRect(sx - bw / 2, sy, bw * Math.max(0, en.hp / en.maxHp), bh);
+        if (en.isBoss) {
+          hctx.font = '800 11px "Be Vietnam Pro", sans-serif'; hctx.fillStyle = '#fde047'; hctx.textAlign = 'center';
+          hctx.fillText(en.label, sx, sy - 5);
+        }
+      });
+
+      hctx.font = '900 14px "Be Vietnam Pro", sans-serif'; hctx.textAlign = 'center';
+      for (let i = floatDmgs.length - 1; i >= 0; i--) {
+        const f = floatDmgs[i]; f.life -= dt; f.pos.y += dt * 3.5;
+        if (f.life <= 0) { floatDmgs.splice(i, 1); continue; }
+        pv.copy(f.pos).project(camera);
+        if (pv.z > 1) continue;
+        const sx = (pv.x * 0.5 + 0.5) * W, sy = (-pv.y * 0.5 + 0.5) * H;
+        hctx.globalAlpha = Math.min(1, (f.life / f.max) * 1.4);
+        hctx.fillStyle = '#090c14'; hctx.fillText(f.text, sx + 1, sy + 1);
+        hctx.fillStyle = f.col; hctx.fillText(f.text, sx, sy);
+      }
+      hctx.globalAlpha = 1;
+    }
+  });
+  loop.start();
+})();
 </script>
 </body>
 </html>

@@ -26,6 +26,37 @@
     stork: { url: 'assets/models/Stork.glb', height: 2.1, rotY: 0, clipPref: [''] },
     truck: { url: 'assets/models/CesiumMilkTruck.glb', height: 2.5, rotY: 0, clipPref: [''] },
     horse: { url: 'assets/models/Horse.glb', height: 2.75, rotY: 0, clipPref: [''] },
+    // Arcade CC0/MIT 3D GLB pack
+    drone:          { url: 'assets/models/arcade/drone.glb',          height: 1.6, rotY: Math.PI, clipPref: [''] },
+    evtol:          { url: 'assets/models/arcade/evtol.glb',          height: 1.9, rotY: Math.PI, clipPref: [''] },
+    craft_cargoA:   { url: 'assets/models/arcade/craft_cargoA.glb',   height: 2.2, rotY: Math.PI, clipPref: [''] },
+    craft_cargoB:   { url: 'assets/models/arcade/craft_cargoB.glb',   height: 5.5, rotY: 0, clipPref: [''] },
+    craft_racer:    { url: 'assets/models/arcade/craft_racer.glb',    height: 1.8, rotY: 0, clipPref: [''] },
+    craft_speederC: { url: 'assets/models/arcade/craft_speederC.glb', height: 1.8, rotY: 0, clipPref: [''] },
+    craft_miner:    { url: 'assets/models/arcade/craft_miner.glb',    height: 3.0, rotY: 0, clipPref: [''] },
+    turret_double:  { url: 'assets/models/arcade/turret_double.glb',  height: 3.4, rotY: 0, clipPref: [''] },
+    turret_single:  { url: 'assets/models/arcade/turret_single.glb',  height: 3.2, rotY: 0, clipPref: [''] },
+    radar_dish:     { url: 'assets/models/arcade/radar_dish.glb',     height: 6.2, rotY: 0, clipPref: [''] },
+    hangar_large:   { url: 'assets/models/arcade/hangar_large.glb',   height: 11.0, rotY: 0, clipPref: [''] },
+    hangar_round:   { url: 'assets/models/arcade/hangar_round.glb',   height: 8.5, rotY: 0, clipPref: [''] },
+    hangar_small:   { url: 'assets/models/arcade/hangar_small.glb',   height: 6.5, rotY: 0, clipPref: [''] },
+    military_truck: { url: 'assets/models/arcade/military_truck.glb', height: 3.4, rotY: 0, clipPref: [''] },
+    rover:          { url: 'assets/models/arcade/rover.glb',          height: 2.8, rotY: 0, clipPref: [''] },
+    tank:           { url: 'assets/models/arcade/tank.glb',           height: 3.8, rotY: 0, clipPref: [''] },
+    crystal_a:      { url: 'assets/models/arcade/crystal_a.glb',      height: 4.0, rotY: 0, clipPref: [''] },
+    crystal_b:      { url: 'assets/models/arcade/crystal_b.glb',      height: 3.2, rotY: 0, clipPref: [''] },
+    generator:      { url: 'assets/models/arcade/generator.glb',      height: 3.2, rotY: 0, clipPref: [''] },
+    wireless_tower: { url: 'assets/models/arcade/wireless_tower.glb', height: 6.8, rotY: 0, clipPref: [''] },
+    alien_boss:     { url: 'assets/models/arcade/alien_boss.glb',     height: 4.5, rotY: 0, clipPref: [''] },
+    cyber_drone:    { url: 'assets/models/arcade/cyber_drone.glb',    height: 2.3, rotY: 0, clipPref: ['Flying', 'Idle', ''] },
+    cyber_boss:     { url: 'assets/models/arcade/cyber_boss.glb',     height: 4.8, rotY: 0, clipPref: ['Run', 'Walk', 'Idle', ''] },
+    cyber_server:   { url: 'assets/models/arcade/cyber_server.glb',   height: 7.2, rotY: 0, clipPref: [''] },
+    fish_koi:       { url: 'assets/models/arcade/fish_koi.glb',       height: 2.6, rotY: Math.PI / 2, fitMaxDim: true, clipPref: ['Swim', ''] },
+    fish_snapper:   { url: 'assets/models/arcade/fish_snapper.glb',   height: 2.6, rotY: Math.PI / 2, fitMaxDim: true, clipPref: ['Swim', ''] },
+    fish_puffer:    { url: 'assets/models/arcade/fish_puffer.glb',    height: 2.7, rotY: Math.PI / 2, fitMaxDim: true, clipPref: ['Swim', ''] },
+    fish_gold:      { url: 'assets/models/arcade/fish_gold.glb',      height: 2.7, rotY: Math.PI / 2, fitMaxDim: true, clipPref: ['Swim', ''] },
+    fruit_melon:    { url: 'assets/models/arcade/fruit_melon.glb',    height: 2.6, rotY: 0, fitMaxDim: true, clipPref: [''] },
+    fruit_orange:   { url: 'assets/models/arcade/fruit_orange.glb',   height: 2.4, rotY: 0, fitMaxDim: true, clipPref: [''] },
   };
 
   function preloadModel(key) {
@@ -45,16 +76,21 @@
           root.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(root);
           const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
           box.getSize(size);
-          const h = Math.max(0.01, size.y);
-          const normScale = spec.height / h;
+          box.getCenter(center);
+          const refDim = spec.fitMaxDim ? Math.max(0.01, size.x, size.y, size.z) : Math.max(0.01, size.y);
+          const normScale = spec.height / refDim;
           const offsetY = -box.min.y * normScale;
           const entry = {
             key,
             scene: root,
             animations: gltf.animations || [],
             normScale,
+            offsetX: -center.x * normScale,
             offsetY,
+            offsetZ: -center.z * normScale,
+            centerOffsetY: -center.y * normScale,
             rotY: spec.rotY || 0,
             clipPref: spec.clipPref || [],
           };
@@ -259,26 +295,43 @@
       }
       const cloned = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(entry.scene) : entry.scene.clone(true);
       cloned.scale.setScalar(entry.normScale);
-      cloned.position.y = entry.offsetY;
+      if (o.centerY) {
+        cloned.position.set(entry.offsetX || 0, entry.centerOffsetY != null ? entry.centerOffsetY : 0, entry.offsetZ || 0);
+      } else {
+        cloned.position.set(entry.offsetX || 0, entry.offsetY, entry.offsetZ || 0);
+      }
       cloned.rotation.y = entry.rotY + (o.extraRotY || 0);
 
-      // Apply vibrant per-player tint cleanly while preserving textures & shading
+      // Apply optional tint, emissive glow, or clipping planes cleanly while preserving textures & shading
       const tintColor = o.color != null ? new THREE.Color(o.color) : null;
+      const clipPlanes = Array.isArray(o.clippingPlanes) ? o.clippingPlanes : null;
+      const emColor = o.emissive != null ? new THREE.Color(o.emissive) : null;
       cloned.traverse((node) => {
         if (!node.isMesh) return;
-        node.castShadow = false;
-        node.receiveShadow = false;
-        if (tintColor && node.material) {
-          const baseMat = Array.isArray(node.material) ? node.material[0] : node.material;
-          if (baseMat && typeof baseMat.clone === 'function') {
+        node.castShadow = Boolean(o.castShadow);
+        node.receiveShadow = Boolean(o.receiveShadow);
+        if ((tintColor || clipPlanes || emColor || node.morphTargetInfluences) && node.material) {
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          const nextMats = mats.map((baseMat) => {
+            if (!baseMat || typeof baseMat.clone !== 'function') return baseMat;
             const m = baseMat.clone();
-            if (m.color) {
-              // Gentle tint blend so textured soldiers/humans keep full detail + distinct player color!
-              m.color.lerp(tintColor, key === 'horse' ? 0.62 : key === 'robot' ? 0.52 : 0.34);
+            if (tintColor && m.color) {
+              const blend = o.tintStrength != null ? o.tintStrength : (key === 'horse' ? 0.62 : key === 'robot' ? 0.52 : 0.34);
+              m.color.lerp(tintColor, blend);
+            }
+            if (emColor && m.emissive) {
+              m.emissive.copy(emColor);
+              m.emissiveIntensity = o.emissiveIntensity != null ? o.emissiveIntensity : 0.35;
+            }
+            if (clipPlanes) {
+              m.clippingPlanes = clipPlanes;
+              m.clipShadows = true;
+              m.side = THREE.DoubleSide;
             }
             if (node.morphTargetInfluences) m.morphTargets = true;
-            node.material = m;
-          }
+            return m;
+          });
+          node.material = Array.isArray(node.material) ? nextMats : nextMats[0];
         }
       });
 
