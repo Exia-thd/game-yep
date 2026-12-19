@@ -250,12 +250,7 @@ canvas{display:block}
   
   <div class="form-group">
     <label>Danh sách nhân viên (mỗi dòng 1 người):</label>
-    <textarea id="players" rows="5">Nguyễn Văn A
-Trần Thị B
-Lê Văn C
-Phạm Thị D
-Hoàng Văn E
-Võ Thị F</textarea>
+    <textarea id="players" rows="5" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
   </div>
   
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
@@ -577,10 +572,23 @@ function createComputerSetup(){
   return group;
 }
 
+const _secDeskMergedMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.18});
+const _secDeskMergedGeo=(window.YEP3D&&YEP3D.mergeColoredParts)?YEP3D.mergeColoredParts([
+  {geo:_secDeskGeo,color:0xd1d5db,pos:[0,0.75,0]},
+  {geo:_secLegGeo,color:0x9ca3af,pos:[-1,0.35,0.5]},
+  {geo:_secLegGeo,color:0x9ca3af,pos:[-1,0.35,-0.5]},
+  {geo:_secLegGeo,color:0x9ca3af,pos:[1,0.35,0.5]},
+  {geo:_secLegGeo,color:0x9ca3af,pos:[1,0.35,-0.5]},
+  {geo:_secMonGeo,color:0x1f2937,pos:[0,1.35,-0.5]},
+  {geo:_secScrGeo,color:0x60a5fa,pos:[0,1.35,-0.45]},
+  {geo:_secStandGeo,color:0x374151,pos:[0,1.0,-0.5]}
+]):null;
+
 /* ================= BUILD OFFICE ================= */
 function buildOffice(count){
   desks.forEach(d=>scene.remove(d));
   persons.forEach(p=>scene.remove(p));
+  if(window.YEP3D)YEP3D.clearMixers();
   if(securityGuard){
     scene.remove(securityGuard);
   }
@@ -601,23 +609,21 @@ function buildOffice(count){
     const x=(i%cols)*spacing-offset;
     const z=Math.floor(i/cols)*spacing-offset;
 
-    const desk=new THREE.Mesh(_secDeskGeo,_secDeskMat);
-    desk.position.set(x,0.75,z);
-    scene.add(desk);
-    desks.push(desk);
-    
-    const legPositions=[[-1,0.5],[-1,-0.5],[1,0.5],[1,-0.5]];
-    legPositions.forEach(([dx,dz])=>{
-      const leg=new THREE.Mesh(_secLegGeo,_secLegMat);
-      leg.position.set(x+dx,0.35,z+dz);
-      scene.add(leg);
-      desks.push(leg);
-    });
-
-    const computer=createComputerSetup();
-    computer.position.set(x,0.05,z);
-    scene.add(computer);
-    desks.push(computer);
+    if(_secDeskMergedGeo){
+      const deskUnit=new THREE.Mesh(_secDeskMergedGeo,_secDeskMergedMat);
+      deskUnit.position.set(x,0,z);
+      scene.add(deskUnit);
+      desks.push(deskUnit);
+    }else{
+      const desk=new THREE.Mesh(_secDeskGeo,_secDeskMat);
+      desk.position.set(x,0.75,z);
+      scene.add(desk);
+      desks.push(desk);
+      const computer=createComputerSetup();
+      computer.position.set(x,0.05,z);
+      scene.add(computer);
+      desks.push(computer);
+    }
 
     const person=createPersonModel(false, count);
     person.position.set(x,0.05,z+0.6);
@@ -675,8 +681,8 @@ function startGame(){
     return;
   }
   
-  names=document.getElementById("players").value
-    .split("\n").map(s=>s.trim()).filter(Boolean);
+  names=window.YEP ? YEP.parseNameLines(document.getElementById("players").value)
+    : document.getElementById("players").value.split("\n").map(s=>s.trim()).filter(Boolean);
   
   if(names.length<2){
     alert("Cần ít nhất 2 nhân viên!");

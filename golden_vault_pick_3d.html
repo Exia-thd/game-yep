@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔐 Mở Két Sắt Hoàng Kim 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #050a14; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+    #stage3d.dragging { cursor: grabbing; }
+    #stage3d.pointing { cursor: pointer; }
+    #label2d { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 22px; border-radius: 12px; background: rgba(9, 12, 20, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.42); backdrop-filter: blur(12px);
+      font-size: 15px; font-weight: 800; color: #a5f3fc; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); max-width: calc(100vw - 240px); overflow: hidden; text-overflow: ellipsis;
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      position: fixed; top: 64px; right: 14px; bottom: 82px; width: min(360px, 92vw); z-index: 32;
+      padding: 18px; border-radius: 18px; background: rgba(9, 12, 20, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 28px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 800; color: #f8fafc; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.88); color: #f8fafc;
+      font: inherit; font-size: 13.5px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: #22d3ee; }
+    .field textarea { height: 130px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; min-height: 50px; padding: 13px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #22d3ee, #fbbf24); color: #090c14;
+      font: inherit; font-size: 15.5px; font-weight: 900;
+      box-shadow: 0 8px 20px rgba(34, 211, 238, 0.28); transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sec {
+      min-height: 44px; padding: 10px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .pick-dock {
+      position: fixed; bottom: 16px; right: 16px; z-index: 28;
+      display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: 16px;
+      background: rgba(9, 12, 20, 0.94); border: 1px solid rgba(34, 211, 238, 0.35);
+      backdrop-filter: blur(16px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .pick-dock.show { display: flex; }
+    .pick-input {
+      width: 118px; min-height: 44px; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.55); background: #0f172a;
+      color: #a5f3fc; font: inherit; font-size: 15px; font-weight: 800; text-align: center; outline: none;
+    }
+    .dock-btn {
+      min-height: 44px; padding: 9px 15px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .dock-btn.gold { background: linear-gradient(135deg, #22d3ee, #fbbf24); color: #090c14; border-color: transparent; }
+    .dock-btn.emerald { background: rgba(16, 185, 129, 0.2); border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; }
+    .dock-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .reveal-card {
+      position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) scale(0.92); z-index: 36;
+      width: min(560px, 92vw); padding: 24px 26px; border-radius: 22px; text-align: center;
+      background: rgba(10, 16, 28, 0.96); border: 2px solid #22d3ee;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), 0 0 44px rgba(34, 211, 238, 0.28);
+      opacity: 0; pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .reveal-card.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) scale(1); }
+    .reveal-sub { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: #22d3ee; text-transform: uppercase; }
+    .reveal-name { font-size: clamp(26px, 4.4vw, 42px); font-weight: 900; color: #ffffff; margin: 10px 0 18px; line-height: 1.2; text-shadow: 0 4px 24px rgba(34, 211, 238, 0.45); }
+    .reveal-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .picked-list {
+      max-height: 130px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 8px; border-radius: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .picked-chip {
+      padding: 4px 10px; border-radius: 8px; background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.42); color: #a5f3fc; font-size: 12px; font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<canvas id="label2d"></canvas>
+<div class="top-banner" id="topBanner">🔐 Mở Két Sắt Hoàng Kim 3D · Bấm Bắt Đầu để Sếp chọn số két!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🔐 Mở Két Sắt Hoàng Kim 3D</h1>
+  <div class="row-2">
+    <div class="field">
+      <label for="prizeCount">Số két cần mở (1–20)</label>
+      <input type="number" id="prizeCount" min="1" max="20" value="3" />
+    </div>
+    <div class="field">
+      <label for="prizeLabel">Tên giải thưởng</label>
+      <input type="text" id="prizeLabel" value="Chủ Nhân Két Vàng" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🔐 KHÓA KÉT &amp; BẮT ĐẦU!</button>
+  <div id="pickedWrap" style="display:none;">
+    <div style="font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:6px;">🏆 Đã mở trong vòng này:</div>
+    <div class="picked-list" id="pickedList"></div>
+  </div>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<div class="pick-dock" id="pickDock">
+  <input type="number" class="pick-input" id="pickNumInput" min="1" placeholder="Số #..." />
+  <button type="button" class="dock-btn gold" id="pickOpenBtn">🔓 Mở két</button>
+  <button type="button" class="dock-btn" id="pickRandBtn">🎲 Ngẫu nhiên</button>
+  <button type="button" class="dock-btn" id="resetCamBtn">🔄 Toàn cảnh</button>
+  <button type="button" class="dock-btn emerald" id="finishNowBtn">✅ Chốt (<span id="pickProgTxt">0/3</span>)</button>
+</div>
+
+<div class="reveal-card" id="revealCard">
+  <div class="reveal-sub" id="revealSub">🔐 KÉT SỐ #1 · CHỦ NHÂN KÉT VÀNG</div>
+  <div class="reveal-name" id="revealName">Nguyễn Minh Anh</div>
+  <div class="reveal-actions">
+    <button type="button" class="dock-btn gold" id="revealNextBtn">▶ Chọn két tiếp theo</button>
+    <button type="button" class="dock-btn emerald" id="revealFinishBtn" style="display:none;">🏆 Tổng kết &amp; Lưu kết quả</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const labelCanvas = document.getElementById('label2d');
+  const lctx = labelCanvas.getContext('2d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+  const pickDock = document.getElementById('pickDock');
+  const pickNumInput = document.getElementById('pickNumInput');
+  const pickOpenBtn = document.getElementById('pickOpenBtn');
+  const pickRandBtn = document.getElementById('pickRandBtn');
+  const resetCamBtn = document.getElementById('resetCamBtn');
+  const finishNowBtn = document.getElementById('finishNowBtn');
+  const pickProgTxt = document.getElementById('pickProgTxt');
+  const revealCard = document.getElementById('revealCard');
+  const revealSub = document.getElementById('revealSub');
+  const revealName = document.getElementById('revealName');
+  const revealNextBtn = document.getElementById('revealNextBtn');
+  const revealFinishBtn = document.getElementById('revealFinishBtn');
+  const pickedWrap = document.getElementById('pickedWrap');
+  const pickedList = document.getElementById('pickedList');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  let audioCtx = null;
+  function playVaultSfx(kind) {
+    if (YEP.isMuted()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      if (kind === 'dial') {
+        for (let i = 0; i < 6; i++) {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(740 + i * 75, now + i * 0.11);
+          g.gain.setValueAtTime(0.11, now + i * 0.11);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.055);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.06);
+        }
+      } else {
+        [587.33, 880, 1174.66].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+          g.gain.setValueAtTime(0.22, now + idx * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.65);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.68);
+        });
+      }
+    } catch (_) {}
+  }
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x050b16, 95, 420);
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 1200);
+  camera.position.set(0, 32, 44);
+  camera.lookAt(0, 0, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xbae6fd, 0.62));
+  const dirLight = new THREE.DirectionalLight(0xfef3c7, 1.18);
+  dirLight.position.set(42, 85, 48);
+  scene.add(dirLight);
+  const focusLight = new THREE.PointLight(0x22d3ee, 0, 44);
+  scene.add(focusLight);
+
+  YEP3D.createSkyDome(scene, 'moonlight');
+  const confetti = YEP3D.createInstancedConfetti(scene, 280);
+
+  const floorTex = YEP3D.getProceduralTexture('neonGrid', { base: '#081020', line: 'rgba(34,211,238,0.22)', repeat: [22, 22] });
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(460, 460),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, map: floorTex, roughness: 0.62, metalness: 0.35 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  // Cyber Vault Room Decorative Security Servers (.glb)
+  YEP3D.preloadModels(['cyber_server', 'generator']).then(() => {
+    [[-60, 0, -56], [60, 0, -56], [-64, 0, 12], [64, 0, 12]].forEach(([x, y, z], i) => {
+      const m = YEP3D.createGLBActor(i % 2 === 0 ? 'cyber_server' : 'generator', { scale: 2.6, shadow: false, forceGLB: true });
+      m.position.set(x, y, z);
+      scene.add(m);
+    });
+  });
+
+  // Shared Vault Safe Geometries & Materials
+  const safeBodyGeo = new THREE.BoxGeometry(3.0, 3.0, 2.4);
+  const safeDoorGeo = new THREE.BoxGeometry(2.75, 2.72, 0.22);
+  const wheelRingGeo = new THREE.TorusGeometry(0.68, 0.11, 8, 20);
+  const spokeGeo = new THREE.BoxGeometry(1.32, 0.14, 0.12);
+  const ledGeo = new THREE.SphereGeometry(0.18, 8, 8);
+  const bullionGeo = new THREE.BoxGeometry(0.95, 0.45, 0.55);
+
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.84 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.28, metalness: 0.88 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, emissiveIntensity: 0.28, roughness: 0.2, metalness: 0.9 });
+  const ledLockedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  const ledOpenMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+  const mergedSafeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.78 });
+  const closedSafeGeo = YEP3D.mergeColoredParts([
+    { geo: safeBodyGeo, color: 0x1e293b, pos: [0, 1.5, 0] },
+    { geo: safeDoorGeo, color: 0x334155, pos: [0, 1.5, 1.28] },
+    { geo: wheelRingGeo, color: 0xfbbf24, pos: [0, 1.5, 1.45] },
+    { geo: spokeGeo, color: 0xfbbf24, pos: [0, 1.5, 1.45] },
+    { geo: spokeGeo, color: 0xfbbf24, pos: [0, 1.5, 1.45], rot: [0, 0, Math.PI / 2] },
+    { geo: ledGeo, color: 0xef4444, pos: [0.87, 2.45, 1.42] },
+  ]);
+
+  const hoverRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.2, 2.6, 28),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  );
+  hoverRing.rotation.x = -Math.PI / 2;
+  hoverRing.position.y = 0.12;
+  hoverRing.visible = false;
+  scene.add(hoverRing);
+
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const lightBeam = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 1.4, 34, 24, 1, true), beamMat);
+  lightBeam.visible = false;
+  scene.add(lightBeam);
+
+  const vaultGroup = new THREE.Group();
+  scene.add(vaultGroup);
+
+  let slots = [];
+  let hitMeshes = [];
+  let isPlaying = false;
+  let targetPicks = 3;
+  let pickedWinners = [];
+  let activeSlot = null;
+  let animPhase = 'OVERVIEW';
+  let animT = 0;
+
+  let overviewPos = new THREE.Vector3(0, 32, 44);
+  let overviewLook = new THREE.Vector3(0, 0, 0);
+  let panOffset = new THREE.Vector3(0, 0, 0);
+  let zoomFactor = 1;
+  const camTargetPos = new THREE.Vector3(0, 32, 44);
+  const camTargetLook = new THREE.Vector3(0, 0, 0);
+  const curLook = new THREE.Vector3(0, 0, 0);
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function clearVaults() {
+    while (vaultGroup.children.length) vaultGroup.remove(vaultGroup.children[0]);
+    slots = [];
+    hitMeshes = [];
+    lightBeam.visible = false;
+    hoverRing.visible = false;
+  }
+
+  function buildBoard(names) {
+    clearVaults();
+    const total = names.length;
+    const cols = Math.min(22, Math.max(2, Math.ceil(Math.sqrt(total * 1.45))));
+    const rows = Math.ceil(total / cols);
+    const spX = 4.6;
+    const spZ = 5.0;
+    const offX = ((cols - 1) * spX) / 2;
+    const offZ = ((rows - 1) * spZ) / 2;
+
+    for (let i = 0; i < total; i++) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = col * spX - offX;
+      const z = row * spZ - offZ;
+
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+
+      const closedMesh = new THREE.Mesh(closedSafeGeo, mergedSafeMat);
+      closedMesh.userData.slotIdx = i;
+      root.add(closedMesh);
+      vaultGroup.add(root);
+      hitMeshes.push(closedMesh);
+
+      slots.push({
+        index: i,
+        number: i + 1,
+        name: names[i],
+        root,
+        closedMesh,
+        doorPivot: null,
+        wheel: null,
+        led: null,
+        goldStack: null,
+        x,
+        z,
+        opened: false,
+      });
+    }
+
+    const spanW = cols * spX;
+    const spanH = rows * spZ;
+    const maxSpan = Math.max(spanW, spanH, 16);
+    overviewPos.set(0, maxSpan * 0.72 + 8, maxSpan * 0.8 + 10);
+    overviewLook.set(0, 0, 0);
+    panOffset.set(0, 0, 0);
+    zoomFactor = 1;
+    pickNumInput.max = String(total);
+    pickNumInput.placeholder = `Số 1–${total}`;
+  }
+
+  function updatePickedUi() {
+    pickProgTxt.textContent = `${pickedWinners.length}/${targetPicks}`;
+    finishNowBtn.disabled = pickedWinners.length === 0 || animPhase === 'OPENING';
+    pickedWrap.style.display = pickedWinners.length ? 'block' : 'none';
+    pickedList.innerHTML = pickedWinners
+      .map((w) => `<span class="picked-chip">#${w.number} · ${w.name}</span>`)
+      .join('');
+  }
+
+  function startRound() {
+    const raw = YEP.parseNameLines(playerInput.value);
+    if (raw.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    bgm.start();
+    YEP.playSfx('start');
+
+    const shuffled = shuffle(raw);
+    targetPicks = Math.max(1, Math.min(20, Number(document.getElementById('prizeCount').value) || 3, shuffled.length));
+    pickedWinners = [];
+    activeSlot = null;
+    animPhase = 'OVERVIEW';
+    isPlaying = true;
+    YEP.setRoundActive(true);
+
+    buildBoard(shuffled);
+    revealCard.classList.remove('open');
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    pickDock.classList.add('show');
+    updatePickedUi();
+    topBanner.textContent = `🔐 Đã khóa ${shuffled.length} két sắt · Mời Sếp đọc số (0/${targetPicks})!`;
+    setTimeout(() => pickNumInput.focus(), 120);
+  }
+
+  function openSlotByIndex(idx) {
+    if (!isPlaying || animPhase !== 'OVERVIEW') return;
+    const slot = slots[idx];
+    if (!slot) { YEP.toast(`⚠️ Số phải từ 1 đến ${slots.length}!`); return; }
+    if (slot.opened) { YEP.toast(`⚠️ Két #${slot.number} đã mở rồi!`); return; }
+
+    activeSlot = slot;
+    slot.opened = true;
+    if (!slot.doorPivot) {
+      slot.closedMesh.visible = false;
+      const body = new THREE.Mesh(safeBodyGeo, steelMat);
+      body.position.y = 1.5;
+      const goldStack = new THREE.Group();
+      [[-0.52, 0.7, 0.3], [0.52, 0.7, 0.3], [0, 1.2, 0.3]].forEach(([bx, by, bz]) => {
+        const bar = new THREE.Mesh(bullionGeo, goldTrimMat);
+        bar.position.set(bx, by, bz);
+        goldStack.add(bar);
+      });
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(-1.38, 1.5, 1.2);
+      const door = new THREE.Mesh(safeDoorGeo, doorMat);
+      door.position.set(1.38, 0, 0.08);
+      const wheel = new THREE.Group();
+      wheel.position.set(1.38, 0, 0.25);
+      const wRing = new THREE.Mesh(wheelRingGeo, goldTrimMat);
+      const sp1 = new THREE.Mesh(spokeGeo, goldTrimMat);
+      const sp2 = new THREE.Mesh(spokeGeo, goldTrimMat);
+      sp2.rotation.z = Math.PI / 2;
+      wheel.add(wRing, sp1, sp2);
+      const led = new THREE.Mesh(ledGeo, ledLockedMat);
+      led.position.set(2.25, 0.95, 0.22);
+      doorPivot.add(door, wheel, led);
+      slot.root.add(body, goldStack, doorPivot);
+      slot.doorPivot = doorPivot;
+      slot.wheel = wheel;
+      slot.led = led;
+      slot.goldStack = goldStack;
+    }
+    slot.goldStack.visible = true;
+    animPhase = 'OPENING';
+    animT = 0;
+    pickNumInput.value = '';
+    pickOpenBtn.disabled = true;
+    pickRandBtn.disabled = true;
+    finishNowBtn.disabled = true;
+    revealCard.classList.remove('open');
+
+    playVaultSfx('dial');
+    topBanner.textContent = `🔐 Đang xoay mã mở Két số #${slot.number}...`;
+  }
+
+  function showSlotReveal(slot) {
+    animPhase = 'REVEALED';
+    pickedWinners.push({ number: slot.number, name: slot.name });
+    updatePickedUi();
+    const prize = (document.getElementById('prizeLabel').value || 'Chủ Nhân Két Vàng').trim();
+    playVaultSfx('open');
+    confetti.burst({ x: slot.x, y: 4.5, z: slot.z }, 160, 22);
+    topBanner.textContent = `🔓 Két #${slot.number}: ${slot.name}! (${pickedWinners.length}/${targetPicks})`;
+
+    revealSub.textContent = `🔐 KÉT SỐ #${slot.number} · ${prize}`;
+    revealName.textContent = slot.name;
+    const isDone = pickedWinners.length >= targetPicks;
+    revealNextBtn.style.display = isDone ? 'none' : 'inline-flex';
+    revealNextBtn.textContent = `▶ Chọn két tiếp (${pickedWinners.length}/${targetPicks})`;
+    revealFinishBtn.style.display = 'inline-flex';
+    revealFinishBtn.textContent = isDone ? '🏆 Tổng kết & Lưu danh sách' : '✅ Chốt sớm';
+    revealCard.classList.add('open');
+  }
+
+  function returnToOverview() {
+    revealCard.classList.remove('open');
+    lightBeam.visible = false;
+    activeSlot = null;
+    animPhase = 'OVERVIEW';
+    pickOpenBtn.disabled = false;
+    pickRandBtn.disabled = false;
+    updatePickedUi();
+    topBanner.textContent = `🔐 Mời Sếp chọn số két tiếp theo (${pickedWinners.length}/${targetPicks})!`;
+    pickNumInput.focus();
+  }
+
+  function finishRoundModal() {
+    if (!pickedWinners.length) return;
+    revealCard.classList.remove('open');
+    lightBeam.visible = false;
+    isPlaying = false;
+    animPhase = 'OVERVIEW';
+    pickOpenBtn.disabled = false;
+    pickRandBtn.disabled = false;
+    YEP.setRoundActive(false);
+
+    const prize = (document.getElementById('prizeLabel').value || 'Chủ Nhân Két Vàng').trim();
+    const winnerNames = pickedWinners.map((w) => w.name);
+    YEP.playSfx('win');
+    YEP.showResultModal({
+      title: `🔐 ${prize.toUpperCase()} · ${winnerNames.length} NGƯỜI TRÚNG GIẢI`,
+      game: 'Mở Két Sắt Hoàng Kim 3D',
+      prize,
+      names: winnerNames,
+      isElimination: false,
+      textarea: playerInput,
+      replayLabel: '🔐 Khóa két chơi vòng mới',
+      onReplay: startRound,
+    });
+  }
+
+  startBtn.addEventListener('click', startRound);
+  pickOpenBtn.addEventListener('click', () => {
+    const n = parseInt(pickNumInput.value, 10);
+    if (Number.isNaN(n)) { YEP.toast('⚠️ Hãy nhập số Sếp chọn!'); pickNumInput.focus(); return; }
+    openSlotByIndex(n - 1);
+  });
+  pickNumInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); pickOpenBtn.click(); }
+  });
+  pickRandBtn.addEventListener('click', () => {
+    const avail = slots.filter((s) => !s.opened);
+    if (!avail.length) { YEP.toast('⚠️ Không còn két nào chưa mở!'); return; }
+    openSlotByIndex(avail[Math.floor(Math.random() * avail.length)].index);
+  });
+  resetCamBtn.addEventListener('click', () => { panOffset.set(0, 0, 0); zoomFactor = 1; });
+  finishNowBtn.addEventListener('click', finishRoundModal);
+  revealNextBtn.addEventListener('click', returnToOverview);
+  revealFinishBtn.addEventListener('click', finishRoundModal);
+
+  const raycaster = new THREE.Raycaster();
+  const mouseNdc = new THREE.Vector2(-99, -99);
+  let hoveredSlot = null;
+  let dragging = false;
+  let dragMoved = 0;
+  let lastPtrX = 0, lastPtrY = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true; dragMoved = 0; lastPtrX = e.clientX; lastPtrY = e.clientY;
+    canvas.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', (e) => {
+    mouseNdc.x = (e.clientX / innerWidth) * 2 - 1;
+    mouseNdc.y = -(e.clientY / innerHeight) * 2 + 1;
+    if (dragging && animPhase === 'OVERVIEW') {
+      const dx = e.clientX - lastPtrX;
+      const dy = e.clientY - lastPtrY;
+      dragMoved += Math.hypot(dx, dy);
+      lastPtrX = e.clientX; lastPtrY = e.clientY;
+      const panScale = (overviewPos.y * zoomFactor) * 0.0014;
+      panOffset.x = Math.max(-120, Math.min(120, panOffset.x - dx * panScale));
+      panOffset.z = Math.max(-120, Math.min(120, panOffset.z - dy * panScale));
+    }
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    dragging = false; canvas.classList.remove('dragging');
+    if (dragMoved < 6 && isPlaying && animPhase === 'OVERVIEW') {
+      mouseNdc.x = (e.clientX / innerWidth) * 2 - 1;
+      mouseNdc.y = -(e.clientY / innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouseNdc, camera);
+      const hits = raycaster.intersectObjects(hitMeshes, false);
+      if (hits.length > 0) {
+        const idx = hits[0].object.userData.slotIdx;
+        if (idx != null) openSlotByIndex(idx);
+      }
+    }
+  });
+  canvas.addEventListener('wheel', (e) => {
+    if (animPhase !== 'OVERVIEW') return;
+    zoomFactor = Math.max(0.32, Math.min(1.65, zoomFactor + e.deltaY * 0.0008));
+  }, { passive: true });
+
+  function refreshPreviewBoard() {
+    if (isPlaying) return;
+    const initNames = YEP.parseNameLines(playerInput.value);
+    if (initNames.length >= 2) buildBoard(shuffle(initNames));
+  }
+  setTimeout(refreshPreviewBoard, 150);
+  playerInput.addEventListener('yep:rostersync', refreshPreviewBoard);
+  playerInput.addEventListener('change', refreshPreviewBoard);
+
+  function resizeAll() {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    labelCanvas.width = Math.floor(innerWidth * dpr);
+    labelCanvas.height = Math.floor(innerHeight * dpr);
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeAll();
+  window.addEventListener('resize', resizeAll);
+
+  const projVec = new THREE.Vector3();
+  function drawNumberLabels() {
+    lctx.clearRect(0, 0, innerWidth, innerHeight);
+    const total = slots.length;
+    if (!total) return;
+
+    const dense = total > 80;
+    const placed = [];
+    const order = slots.slice().sort((a, b) => {
+      const pa = (a === activeSlot ? 3 : 0) + (a === hoveredSlot ? 2 : 0) + (a.opened ? 1 : 0);
+      const pb = (b === activeSlot ? 3 : 0) + (b === hoveredSlot ? 2 : 0) + (b.opened ? 1 : 0);
+      return pb - pa;
+    });
+
+    lctx.textAlign = 'center';
+    lctx.textBaseline = 'middle';
+
+    for (let i = 0; i < order.length; i++) {
+      const s = order[i];
+      projVec.set(s.x, 3.6, s.z).project(camera);
+      if (projVec.z > 1 || projVec.z < -1) continue;
+      const sx = (projVec.x * 0.5 + 0.5) * innerWidth;
+      const sy = (-projVec.y * 0.5 + 0.5) * innerHeight;
+      if (sx < -40 || sx > innerWidth + 40 || sy < 44 || sy > innerHeight - 68) continue;
+
+      const isFocus = s === activeSlot || s === hoveredSlot;
+      const text = s.opened ? `#${s.number} · ${s.name}` : `${s.number}`;
+      const fontSize = s.opened ? 14 : (isFocus ? 16 : (dense ? 11.5 : 14));
+      lctx.font = `800 ${fontSize}px 'Be Vietnam Pro', 'Segoe UI', sans-serif`;
+      const tw = lctx.measureText(text).width;
+      const padX = s.opened ? 10 : 7;
+      const bw = tw + padX * 2;
+      const bh = fontSize + 9;
+      const bx = sx - bw / 2;
+      const by = sy - bh / 2;
+
+      if (!isFocus && !s.opened) {
+        let overlap = false;
+        for (let k = 0; k < placed.length; k++) {
+          const p = placed[k];
+          if (bx < p.x + p.w + 2 && bx + bw + 2 > p.x && by < p.y + p.h + 2 && by + bh + 2 > p.y) {
+            overlap = true; break;
+          }
+        }
+        if (overlap) continue;
+      }
+      placed.push({ x: bx, y: by, w: bw, h: bh });
+
+      lctx.fillStyle = s.opened
+        ? 'rgba(34, 211, 238, 0.96)'
+        : isFocus
+          ? 'rgba(251, 191, 36, 0.96)'
+          : 'rgba(9, 12, 20, 0.85)';
+      lctx.strokeStyle = s.opened || isFocus ? '#ffffff' : 'rgba(34, 211, 238, 0.55)';
+      lctx.lineWidth = isFocus || s.opened ? 2 : 1.2;
+      lctx.beginPath();
+      lctx.roundRect ? lctx.roundRect(bx, by, bw, bh, 7) : lctx.rect(bx, by, bw, bh);
+      lctx.fill();
+      lctx.stroke();
+
+      lctx.fillStyle = (s.opened || isFocus) ? '#090c14' : '#f8fafc';
+      lctx.fillText(text, sx, sy + 0.5);
+    }
+  }
+
+  const loop = YEP.createSafeLoop((dt, t) => {
+    confetti.update(dt);
+
+    if (isPlaying && animPhase === 'OVERVIEW' && !dragging) {
+      raycaster.setFromCamera(mouseNdc, camera);
+      const hits = raycaster.intersectObjects(hitMeshes, false);
+      const hitSlot = hits.length ? slots[hits[0].object.userData.slotIdx] : null;
+      hoveredSlot = (hitSlot && !hitSlot.opened) ? hitSlot : null;
+      canvas.classList.toggle('pointing', Boolean(hoveredSlot));
+      if (hoveredSlot) {
+        hoverRing.visible = true;
+        hoverRing.position.set(hoveredSlot.x, 0.14, hoveredSlot.z);
+        hoverRing.rotation.z = t * 2.4;
+      } else {
+        hoverRing.visible = false;
+      }
+    } else {
+      hoveredSlot = null; hoverRing.visible = false; canvas.classList.remove('pointing');
+    }
+
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      const targetY = s === hoveredSlot ? 0.55 : 0;
+      s.root.position.y += (targetY - s.root.position.y) * Math.min(1, dt * 10);
+      if (s.opened && s !== activeSlot && s.doorPivot) {
+        s.doorPivot.rotation.y = -2.1;
+        s.led.material = ledOpenMat;
+      }
+    }
+
+    if (animPhase === 'OPENING' && activeSlot) {
+      animT += dt;
+      camTargetPos.set(activeSlot.x, 7.6, activeSlot.z + 11.5);
+      camTargetLook.set(activeSlot.x, 1.8, activeSlot.z);
+      focusLight.position.set(activeSlot.x, 6.2, activeSlot.z + 3.5);
+      focusLight.intensity = 3.6;
+
+      if (animT < 0.78) {
+        // Spin vault combination wheel rapidly
+        activeSlot.wheel.rotation.z += dt * 18;
+      } else {
+        activeSlot.led.material = ledOpenMat;
+        const p = Math.min(1, (animT - 0.78) / 0.65);
+        const ease = 1 - Math.pow(1 - p, 3);
+        activeSlot.doorPivot.rotation.y = -ease * 2.15;
+        lightBeam.visible = true;
+        lightBeam.position.set(activeSlot.x, 18.5, activeSlot.z);
+        beamMat.opacity = 0.36 * ease;
+        lightBeam.rotation.y += dt * 2.0;
+      }
+
+      if (animT >= 1.52) {
+        showSlotReveal(activeSlot);
+      }
+    } else if (animPhase === 'REVEALED' && activeSlot) {
+      camTargetPos.set(activeSlot.x, 8.2, activeSlot.z + 12.2);
+      camTargetLook.set(activeSlot.x, 2.0, activeSlot.z);
+      lightBeam.visible = true;
+      lightBeam.position.set(activeSlot.x, 18.5, activeSlot.z);
+      beamMat.opacity = 0.28 + Math.sin(t * 6) * 0.07;
+      lightBeam.rotation.y += dt * 1.5;
+      focusLight.intensity = 3.2;
+    } else {
+      camTargetPos.set(
+        overviewPos.x * zoomFactor + panOffset.x,
+        overviewPos.y * zoomFactor,
+        overviewPos.z * zoomFactor + panOffset.z
+      );
+      camTargetLook.set(overviewLook.x + panOffset.x, 0, overviewLook.z + panOffset.z);
+      focusLight.intensity = 0;
+    }
+
+    camera.position.lerp(camTargetPos, Math.min(1, dt * 6.5));
+    curLook.lerp(camTargetLook, Math.min(1, dt * 6.5));
+    camera.lookAt(curLook);
+
+    renderer.render(scene, camera);
+    drawNumberLabels();
+  });
+  loop.start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🕳️ Hố Đen Nuốt Chửng 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070412; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 22px; border-radius: 12px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(168, 85, 247, 0.45); backdrop-filter: blur(12px);
+      font-size: 15px; font-weight: 800; color: #f8fafc; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      position: fixed; top: 64px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 18px; border-radius: 18px; background: rgba(9, 12, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+      font: inherit; font-size: 13.5px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: #a855f7; }
+    .field textarea { height: 128px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; min-height: 52px; padding: 14px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #a855f7, #f97316); color: #ffffff;
+      font: inherit; font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(168, 85, 247, 0.34); transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🕳️ Hố Đen Vũ Trụ 3D · Điểm kỳ dị đang mở ra giữa thiên hà!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🕳️ Hố Đen Nuốt Chửng <span class="yep-elim-badge">🔥 Loại</span></h1>
+  <div class="row-2">
+    <div class="field">
+      <label for="drawCount">Số người bị hút (1–10)</label>
+      <input type="number" id="drawCount" min="1" max="10" value="1" />
+    </div>
+    <div class="field">
+      <label for="prizeLabel">Tên vòng / Giải</label>
+      <input type="text" id="prizeLabel" value="Bị Hố Đen Nuốt Chửng" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🕳️ KÍCH HOẠT LỰC HÚT HỐ ĐEN!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  // Synthesized Cosmic Vortex Hum & Implosion Pop SFX
+  let audioCtx = null;
+  function playVortexSfx(isPop) {
+    if (YEP.isMuted()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      if (isPop) {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.42);
+      } else {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 1.4);
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(280, now);
+        filt.frequency.exponentialRampToValueAtTime(1100, now + 1.4);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+        osc.connect(filt).connect(g).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 1.55);
+      }
+    } catch (_) {}
+  }
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x090517, 75, 310);
+  const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.2, 1000);
+  camera.position.set(0, 34, 48);
+  camera.lookAt(0, 6, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0xc084fc, 0.58));
+  const keyLight = new THREE.DirectionalLight(0xfde68a, 1.05);
+  keyLight.position.set(35, 75, 40);
+  scene.add(keyLight);
+  const bhLight = new THREE.PointLight(0xf97316, 2.8, 60);
+  scene.add(bhLight);
+
+  YEP3D.createSkyDome(scene, 'nebula');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  // Cosmic Observatory Floor
+  const floorTex = YEP3D.getProceduralTexture('neonGrid', { base: '#0c061c', line: 'rgba(168,85,247,0.28)', repeat: [14, 14] });
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(86, 56),
+    new THREE.MeshStandardMaterial({ color: 0x160d2e, map: floorTex, roughness: 0.72, metalness: 0.3 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  YEP3D.addStageRing(scene, 38, 0xa855f7, 0.14);
+  YEP3D.addStageRing(scene, 21, 0xf97316, 0.12);
+
+  // Floating Crystal Monoliths (.glb) orbiting perimeter
+  const floatingCrystals = [];
+  YEP3D.preloadModels(['human', 'crystal_a', 'crystal_b']).then(() => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const key = i % 2 === 0 ? 'crystal_a' : 'crystal_b';
+      const c = YEP3D.createGLBActor(key, {
+        scale: 2.3,
+        color: i % 2 === 0 ? 0xa855f7 : 0xf97316,
+        emissive: i % 2 === 0 ? 0x6b21a8 : 0xc2410c,
+        emissiveIntensity: 0.45,
+        shadow: false,
+        forceGLB: true,
+        centerY: true,
+      });
+      c.position.set(Math.cos(a) * 44, 5 + (i % 3) * 2.5, Math.sin(a) * 44);
+      scene.add(c);
+      floatingCrystals.push({ mesh: c, baseY: c.position.y, phase: i * 0.9 });
+    }
+  });
+
+  // Build 3D Black Hole Singularity + Fiery Accretion Disk + Gravity Funnel
+  const bhGroup = new THREE.Group();
+  const eventHorizon = new THREE.Mesh(
+    new THREE.SphereGeometry(3.4, 28, 20),
+    new THREE.MeshBasicMaterial({ color: 0x020105 })
+  );
+  const photonHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(3.65, 0.28, 12, 48),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending })
+  );
+  const diskGroup = new THREE.Group();
+  diskGroup.rotation.x = 0.42;
+  const diskInner = new THREE.Mesh(
+    new THREE.RingGeometry(3.7, 6.4, 48),
+    new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  diskInner.rotation.x = -Math.PI / 2;
+  const diskOuter = new THREE.Mesh(
+    new THREE.RingGeometry(6.0, 10.6, 48),
+    new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  diskOuter.rotation.x = -Math.PI / 2;
+  const diskHaloRing = new THREE.Mesh(
+    new THREE.TorusGeometry(7.2, 0.22, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+  );
+  diskHaloRing.rotation.x = Math.PI / 2;
+  diskGroup.add(diskInner, diskOuter, diskHaloRing);
+
+  // Funnel gravity vortex cone (glows when swallowing victim)
+  const funnelMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 8.8, 20, 28, 1, true), funnelMat);
+  funnel.position.y = -11;
+  bhGroup.add(eventHorizon, photonHalo, diskGroup, funnel);
+
+  // Orbiting Starlight Accretion Particles (InstancedMesh)
+  const dustCount = YEP.getQuality().id === 'low' ? 45 : 90;
+  const dustMesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.22, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 }),
+    dustCount
+  );
+  const dustData = Array.from({ length: dustCount }, (_, i) => ({
+    angle: (i / dustCount) * Math.PI * 2,
+    rad: 4.4 + Math.random() * 6.8,
+    spd: 2.2 + Math.random() * 3.2,
+    yOff: (Math.random() - 0.5) * 1.4,
+  }));
+  const dustDummy = new THREE.Object3D();
+  diskGroup.add(dustMesh);
+
+  bhGroup.position.set(0, 21, 0);
+  scene.add(bhGroup);
+
+  // Gravity Well Ground Ring + Implosion Flash Wave
+  const wellMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+  const wellRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 4.2, 36), wellMat);
+  wellRing.rotation.x = -Math.PI / 2;
+  wellRing.position.y = 0.16;
+  scene.add(wellRing);
+
+  const burstMat = new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const burstRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 3.0, 36), burstMat);
+  scene.add(burstRing);
+
+  const GUEST_COLS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
+  let guests = [];
+  let targets = [];
+  let activeTargetIdx = 0;
+  let phase = 'IDLE'; // IDLE | SCAN | SWALLOW | DONE
+  let phaseT = 0;
+  let burstAge = 99;
+
+  function clearGuests() {
+    guests.forEach((g) => scene.remove(g.mesh));
+    guests = [];
+    YEP3D.clearMixers();
+  }
+
+  function spawnCrowd(names) {
+    clearGuests();
+    const total = names.length;
+    names.forEach((name, i) => {
+      const rings = total > 80 ? 5 : total > 25 ? 3 : 2;
+      const ring = i % rings;
+      const rad = 7 + ring * (total > 80 ? 5.9 : 7.8) + Math.random() * 2.0;
+      const angle = (i / Math.max(1, total)) * Math.PI * 2 * rings + ring * 0.6;
+      const x = Math.cos(angle) * rad;
+      const z = Math.sin(angle) * rad;
+      const colHex = GUEST_COLS[i % GUEST_COLS.length];
+      const mesh = YEP3D.createGLBActor('human', {
+        color: colHex,
+        scale: 1.55,
+        animSpeed: 1.0 + (i % 4) * 0.15,
+        crowdTotal: total,
+      });
+      mesh.position.set(x, 0, z);
+      mesh.rotation.y = Math.random() * Math.PI * 2;
+      scene.add(mesh);
+      guests.push({ name, mesh, x, z, y: 0, phase: Math.random() * 6.28, colorHex: '#' + colHex.toString(16).padStart(6, '0'), swallowed: false });
+    });
+  }
+
+  function startRound() {
+    if (phase === 'SCAN' || phase === 'SWALLOW') return;
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    bgm.start();
+    YEP.playSfx('start');
+
+    spawnCrowd(names);
+    const count = Math.max(1, Math.min(10, Number(document.getElementById('drawCount').value) || 1, guests.length));
+    const idxPool = guests.map((_, i) => i);
+    for (let i = idxPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxPool[i], idxPool[j]] = [idxPool[j], idxPool[i]];
+    }
+    targets = idxPool.slice(0, count).map((idx) => guests[idx]);
+    activeTargetIdx = 0;
+
+    phase = 'SCAN';
+    phaseT = 0;
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    topBanner.textContent = `🕳️ Hố Đen đang quét trường hấp dẫn qua ${names.length} người (${count} mục tiêu)...`;
+  }
+
+  function finishRound() {
+    phase = 'DONE';
+    startBtn.disabled = false;
+    funnelMat.opacity = 0;
+    const prize = (document.getElementById('prizeLabel').value || 'Bị Hố Đen Nuốt Chửng').trim();
+    const names = targets.map((t) => t.name);
+    YEP.playSfx('win');
+    confetti.burst({ x: bhGroup.position.x, y: 16, z: bhGroup.position.z }, 260, 26);
+    topBanner.textContent = `🕳️ Hố Đen đã nuốt chửng: ${names.join(', ')}!`;
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🕳️ ${prize.toUpperCase()} · ${names.length} NGƯỜI VÀO KHÔNG GIAN KHÁC`,
+        game: 'Hố Đen Nuốt Chửng 3D',
+        prize,
+        names,
+        isElimination: true,
+        textarea: playerInput,
+        replayLabel: '🕳️ Hút vòng tiếp theo',
+        onReplay: startRound,
+      });
+    }, 900);
+  }
+
+  startBtn.addEventListener('click', startRound);
+
+  function refreshPreviewCrowd() {
+    if (phase === 'SCAN' || phase === 'SWALLOW') return;
+    const initNames = YEP.parseNameLines(playerInput.value);
+    if (initNames.length >= 2) spawnCrowd(initNames);
+  }
+  setTimeout(refreshPreviewCrowd, 150);
+  playerInput.addEventListener('yep:rostersync', refreshPreviewCrowd);
+  playerInput.addEventListener('change', refreshPreviewCrowd);
+
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    // Floating crystals animation
+    for (let i = 0; i < floatingCrystals.length; i++) {
+      const fc = floatingCrystals[i];
+      fc.mesh.position.y = fc.baseY + Math.sin(t * 1.8 + fc.phase) * 1.2;
+      fc.mesh.rotation.y += dt * 0.65;
+    }
+
+    // Accretion disk rotation & orbiting dust
+    diskGroup.rotation.y += dt * (phase === 'SWALLOW' ? 5.5 : 2.1);
+    photonHalo.lookAt(camera.position);
+    for (let i = 0; i < dustCount; i++) {
+      const d = dustData[i];
+      d.angle += d.spd * dt * (phase === 'SWALLOW' ? 2.2 : 1.0);
+      dustDummy.position.set(Math.cos(d.angle) * d.rad, d.yOff, Math.sin(d.angle) * d.rad);
+      dustDummy.updateMatrix();
+      dustMesh.setMatrixAt(i, dustDummy.matrix);
+    }
+    dustMesh.instanceMatrix.needsUpdate = true;
+
+    // Crowd idle bob
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      if (!g.swallowed) {
+        g.mesh.position.y = Math.abs(Math.sin(t * 4.3 + g.phase)) * 0.35;
+      }
+    }
+
+    const curTarget = targets[activeTargetIdx] || null;
+    if (phase === 'SCAN' && curTarget) {
+      phaseT += dt;
+      const dur = activeTargetIdx === 0 ? 2.5 : 1.1;
+      const p = Math.min(1, phaseT / dur);
+      const orbitR = (1 - p) * 24;
+      bhGroup.position.x = curTarget.x + Math.cos(t * 3.1) * orbitR;
+      bhGroup.position.z = curTarget.z + Math.sin(t * 3.1) * orbitR;
+      bhGroup.position.y = 20 + Math.sin(t * 2.5) * 0.9;
+      bhGroup.scale.setScalar(1.0 + p * 0.15);
+      funnelMat.opacity = 0.08 + p * 0.12;
+      wellRing.position.set(bhGroup.position.x, 0.16, bhGroup.position.z);
+      wellRing.scale.setScalar(1.25 - p * 0.3);
+      wellMat.color.setHex(p > 0.72 ? 0xf97316 : 0xa855f7);
+
+      if (p >= 1) {
+        phase = 'SWALLOW';
+        phaseT = 0;
+        curTarget.swallowed = true;
+        playVortexSfx(false);
+        topBanner.textContent = `🌀 LỐC XOÁY HỐ ĐEN ĐANG HÚT: ${curTarget.name}!`;
+      }
+    } else if (phase === 'SWALLOW' && curTarget) {
+      phaseT += dt;
+      const p = Math.min(1, phaseT / 1.85);
+      bhGroup.position.x += (curTarget.x - bhGroup.position.x) * Math.min(1, dt * 7);
+      bhGroup.position.z += (curTarget.z - bhGroup.position.z) * Math.min(1, dt * 7);
+      bhGroup.scale.setScalar(1.15 + Math.sin(p * Math.PI) * 0.32);
+      funnelMat.opacity = 0.36 + Math.sin(t * 22) * 0.1;
+      wellRing.position.set(curTarget.x, 0.16, curTarget.z);
+      wellRing.scale.setScalar(1.0 + Math.sin(t * 18) * 0.15);
+
+      // Helical spiraling pull into singularity!
+      const spiralR = (1 - p) * (1 - p) * 6.2;
+      const spiralAngle = p * p * 22;
+      curTarget.mesh.position.x = bhGroup.position.x + Math.cos(spiralAngle) * spiralR;
+      curTarget.mesh.position.z = bhGroup.position.z + Math.sin(spiralAngle) * spiralR;
+      curTarget.mesh.position.y = Math.pow(p, 1.25) * (bhGroup.position.y - 0.5);
+      curTarget.mesh.rotation.y += dt * (9 + p * 18);
+      curTarget.mesh.rotation.x += dt * (4 + p * 8);
+      if (p > 0.62) {
+        const s = Math.max(0.04, 1 - (p - 0.62) / 0.38);
+        curTarget.mesh.scale.setScalar(1.55 * s);
+      }
+
+      if (p >= 1) {
+        curTarget.mesh.visible = false;
+        playVortexSfx(true);
+        confetti.burst({ x: bhGroup.position.x, y: bhGroup.position.y, z: bhGroup.position.z }, 80, 22);
+        burstRing.position.copy(bhGroup.position);
+        burstAge = 0;
+        activeTargetIdx++;
+        if (activeTargetIdx < targets.length) {
+          phase = 'SCAN';
+          phaseT = 0;
+        } else {
+          finishRound();
+        }
+      }
+    } else {
+      bhGroup.position.set(Math.cos(t * 0.55) * 16, 20.5 + Math.sin(t * 2) * 1.0, Math.sin(t * 0.55) * 16);
+      bhGroup.scale.setScalar(1.0);
+      funnelMat.opacity = 0.06;
+      wellRing.position.set(bhGroup.position.x, 0.16, bhGroup.position.z);
+    }
+
+    // Cosmic implosion shockwave ring
+    if (burstAge < 0.7) {
+      burstAge += dt;
+      const bp = burstAge / 0.7;
+      burstRing.lookAt(camera.position);
+      burstRing.scale.setScalar(1 + bp * 5.2);
+      burstMat.opacity = Math.max(0, 0.9 * (1 - bp));
+    } else if (burstMat.opacity !== 0) {
+      burstMat.opacity = 0;
+    }
+
+    bhLight.position.copy(bhGroup.position);
+    camera.position.x = Math.sin(t * 0.2) * 11;
+    camera.lookAt(bhGroup.position.x * 0.35, 7, bhGroup.position.z * 0.35);
+
+    labelItems.length = 0;
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      if (!g.mesh.visible) continue;
+      const isActive = g === curTarget && phase === 'SWALLOW';
+      const isTarget = targets.includes(g) && g.swallowed;
+      labelItems.push({
+        name: g.name,
+        pos: g.mesh.position,
+        yOffset: 4.3,
+        color: isActive || isTarget ? '#c084fc' : g.colorHex,
+        priority: isActive ? 25000 : (isTarget ? 15000 : 0),
+        highlight: isActive || isTarget,
+        alwaysShow: isActive || isTarget,
+      });
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

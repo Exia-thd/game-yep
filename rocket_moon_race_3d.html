@@ -249,7 +249,12 @@
   const warpFlameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
   const ROCKET_COLS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
-  const colorMats = ROCKET_COLS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.45 }));
+  const mergedRocketMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.42 });
+  const mergedRocketGeos = ROCKET_COLS.map((c) => YEP3D.mergeColoredParts([
+    { geo: noseGeo, color: c, pos: [0, 1.95, 0] },
+    { geo: bodyGeo, color: 0xf8fafc, pos: [0, 0, 0] },
+    { geo: finGeo, color: c, pos: [0, -1.0, 0] },
+  ]));
 
   let rockets = [];
   let state = 'IDLE';
@@ -265,15 +270,11 @@
 
   function createRocketMesh(colIdx) {
     const g = new THREE.Group();
-    const nose = new THREE.Mesh(noseGeo, colorMats[colIdx]);
-    nose.position.y = 1.95;
-    const body = new THREE.Mesh(bodyGeo, whiteMat);
-    const fin = new THREE.Mesh(finGeo, colorMats[colIdx]);
-    fin.position.y = -1.0;
+    const hull = new THREE.Mesh(mergedRocketGeos[colIdx], mergedRocketMat);
     const flame = new THREE.Mesh(flameGeo, flameMat);
     flame.rotation.x = Math.PI;
     flame.position.y = -2.3;
-    g.add(nose, body, fin, flame);
+    g.add(hull, flame);
     g.rotation.x = -Math.PI / 2; // point toward -Z!
     g.userData.flame = flame;
     return g;

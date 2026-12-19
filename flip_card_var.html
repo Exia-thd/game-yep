@@ -410,12 +410,7 @@ canvas{display:block;position:fixed;top:0;left:0;z-index:1;}
   
   <div class="form-group">
     <label>🎭 Danh sách người tham gia:</label>
-    <textarea id="players" rows="6" placeholder="Mỗi dòng 1 Var...">Var Nguyễn
-Var Trần
-Var Lê
-Var Phạm
-Var Hoàng
-Var Võ</textarea>
+    <textarea id="players" rows="6" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
     <button id="randomBtn" class="btn-random" style="margin-top:10px;">🔀 Random Danh Sách</button>
   </div>
 
@@ -1037,30 +1032,53 @@ function createTextTexture(text,bgColor='#ffffff',textColor='#764ba2',fontSize=1
 
 const _sharedEdgeGeo=new THREE.BoxGeometry(4,5.5,0.15);
 const _sharedFaceGeo=new THREE.PlaneGeometry(3.9,5.4);
+const _sharedEdgeMat=new THREE.MeshStandardMaterial({
+  color:0xffa500, emissive:0xffa500, emissiveIntensity:0.2, roughness:0.3, metalness:0.7
+});
+const _sharedFlippedEdgeMat=new THREE.MeshStandardMaterial({
+  color:0xffd700, emissive:0xffaa00, emissiveIntensity:0.85, roughness:0.22, metalness:0.8
+});
 const _sharedLazyFrontMat=new THREE.MeshStandardMaterial({
   color:0x0f172a, emissive:0x1e1b4b, emissiveIntensity:0.25, roughness:0.3, metalness:0.2, side:THREE.DoubleSide
 });
+const _sharedMergedCardMat=new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.32, metalness:0.42 });
+const _sharedMergedCardGeo=(window.YEP3D&&YEP3D.mergeColoredParts)?YEP3D.mergeColoredParts([
+  { geo:_sharedEdgeGeo, color:0xffa500, pos:[0,0,0] },
+  { geo:new THREE.BoxGeometry(3.8,5.3,0.18), color:0x667eea, pos:[0,0,0] }
+]):_sharedEdgeGeo;
+let _cardLabelLayer=null;
+const _cardLabelItems=[];
 
 function createCard(name,index,totalCount){
   const cardGroup=new THREE.Group();
-  const isLargeCrowd=(totalCount||0)>40;
+  const isLargeCrowd=(totalCount||0)>60;
+
+  if(isLargeCrowd){
+    // 1 single merged draw call per unflipped card (zero 300-CanvasTexture Start freeze!)
+    const edgeMesh=new THREE.Mesh(_sharedMergedCardGeo,_sharedMergedCardMat);
+    cardGroup.add(edgeMesh);
+    const frontMesh=new THREE.Mesh(_sharedFaceGeo,_sharedLazyFrontMat);
+    frontMesh.position.z=-0.11;
+    frontMesh.rotation.y=Math.PI;
+    frontMesh.visible=false;
+    cardGroup.add(frontMesh);
+    cardGroup.userData={
+      name:name, index:index, isFlipped:false, isFlipping:false,
+      frontReady:false, isLiteCard:true, targetRotation:0,
+      backMesh:null, frontMesh:frontMesh, edgeMesh:edgeMesh, clickable:edgeMesh
+    };
+    return cardGroup;
+  }
   
-  const edgeMat=new THREE.MeshStandardMaterial({
-    color:0xffa500,
-    emissive:0xffa500,
-    emissiveIntensity:0.2,
-    roughness:0.3,
-    metalness:0.7
-  });
-  const edgeMesh=new THREE.Mesh(_sharedEdgeGeo,edgeMat);
-  edgeMesh.castShadow=!isLargeCrowd;
-  edgeMesh.receiveShadow=!isLargeCrowd;
+  const edgeMesh=new THREE.Mesh(_sharedEdgeGeo,_sharedEdgeMat);
+  edgeMesh.castShadow=false;
+  edgeMesh.receiveShadow=false;
   cardGroup.add(edgeMesh);
   
-  // Card back (number 1..N) - 256px for large crowds saves 4x VRAM!
+  // Card back (number 1..N)
   const backNumber=(index+1).toString();
   const backFontMax=backNumber.length>=3?175:(backNumber.length===2?220:260);
-  const backTexture=createTextTexture(backNumber,'#667eea','#ffffff',backFontMax,isLargeCrowd?256:512);
+  const backTexture=createTextTexture(backNumber,'#667eea','#ffffff',backFontMax,512);
   const backMat=new THREE.MeshStandardMaterial({
     map:backTexture,
     emissive:0x667eea,
@@ -1073,19 +1091,15 @@ function createCard(name,index,totalCount){
   backMesh.position.z=0.08;
   cardGroup.add(backMesh);
   
-  // Card front: lazy-create crisp 512px texture on flip when >40 cards (cuts 600MB VRAM -> ~37MB!)
-  let frontMat=_sharedLazyFrontMat;
-  if(!isLargeCrowd){
-    const frontTexture=createTextTexture(name,'#ffff99','#000000',88,512);
-    frontMat=new THREE.MeshStandardMaterial({
-      map:frontTexture,
-      emissive:0xffffcc,
-      emissiveIntensity:0.35,
-      roughness:0.15,
-      metalness:0.08,
-      side:THREE.DoubleSide
-    });
-  }
+  const frontTexture=createTextTexture(name,'#ffff99','#000000',88,512);
+  const frontMat=new THREE.MeshStandardMaterial({
+    map:frontTexture,
+    emissive:0xffffcc,
+    emissiveIntensity:0.35,
+    roughness:0.15,
+    metalness:0.08,
+    side:THREE.DoubleSide
+  });
   const frontMesh=new THREE.Mesh(_sharedFaceGeo,frontMat);
   frontMesh.position.z=-0.08;
   frontMesh.rotation.y=Math.PI;
@@ -1096,7 +1110,8 @@ function createCard(name,index,totalCount){
     index:index,
     isFlipped:false,
     isFlipping:false,
-    frontReady:!isLargeCrowd,
+    frontReady:true,
+    isLiteCard:false,
     targetRotation:0,
     backMesh:backMesh,
     frontMesh:frontMesh,
@@ -1154,7 +1169,7 @@ function buildCardGame(playerNames){
       if(c.userData.frontMesh.material.map) c.userData.frontMesh.material.map.dispose();
       c.userData.frontMesh.material.dispose();
     }
-    if(c.userData.edgeMesh&&c.userData.edgeMesh.material) c.userData.edgeMesh.material.dispose();
+    if(c.userData.edgeMesh&&c.userData.edgeMesh.material&&c.userData.edgeMesh.material!==_sharedEdgeMat&&c.userData.edgeMesh.material!==_sharedFlippedEdgeMat&&c.userData.edgeMesh.material!==_sharedMergedCardMat) c.userData.edgeMesh.material.dispose();
   });
   cards=[];
   
@@ -1187,8 +1202,8 @@ function startGame(){
     return;
   }
   
-  const rawNames=document.getElementById("players").value
-    .split("\n").map(s=>s.trim()).filter(Boolean);
+  const rawNames=window.YEP ? YEP.parseNameLines(document.getElementById("players").value)
+    : document.getElementById("players").value.split("\n").map(s=>s.trim()).filter(Boolean);
   
   if(rawNames.length<2){
     alert("🎭 Cần ít nhất 2 người để chơi!");
@@ -1233,6 +1248,7 @@ function flipCard(cardIndex){
       metalness:0.08,
       side:THREE.DoubleSide
     });
+    card.userData.frontMesh.visible=true;
     card.userData.frontReady=true;
   }
   
@@ -1529,10 +1545,8 @@ function animate(){
         card.userData.isFlipped=true;
         if(!flippedCards.includes(i)) flippedCards.push(i);
         // Highlight golden edge immediately so audience sees the revealed card clearly before popup
-        if(card.userData.edgeMesh&&card.userData.edgeMesh.material){
-          card.userData.edgeMesh.material.color.setHex(0xffd700);
-          card.userData.edgeMesh.material.emissive.setHex(0xffaa00);
-          card.userData.edgeMesh.material.emissiveIntensity=0.85;
+        if(card.userData.edgeMesh&&!card.userData.isLiteCard){
+          card.userData.edgeMesh.material=_sharedFlippedEdgeMat;
         }
         if(!card.userData.announceScheduled){
           card.userData.announceScheduled=true;
@@ -1582,6 +1596,22 @@ function animate(){
   }
   
   renderer.render(scene,camera);
+  if(cards.length>60 && window.YEP3D){
+    if(!_cardLabelLayer) _cardLabelLayer=YEP3D.createCanvasLabelLayer();
+    _cardLabelItems.length=0;
+    for(let i=0;i<cards.length;i++){
+      const c=cards[i];
+      const f=c.userData.isFlipped;
+      _cardLabelItems.push({
+        name:f?('#'+(i+1)+' · '+c.userData.name):('#'+(i+1)),
+        pos:c.position, yOffset:0.2, color:f?'#fde047':'#818cf8',
+        priority:f?20000:0, highlight:f, alwaysShow:f
+      });
+    }
+    _cardLabelLayer.render(_cardLabelItems,camera);
+  } else if(_cardLabelLayer){
+    _cardLabelLayer.render([],camera);
+  }
 }
 animate();
 
@@ -1595,7 +1625,7 @@ document.getElementById("randomBtn").addEventListener("click",()=>{
     return;
   }
 
-  const playerList=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  const playerList=window.YEP ? YEP.parseNameLines(text) : text.split('\n').map(s=>s.trim()).filter(Boolean);
 
   if(playerList.length<2){
     alert('Cần ít nhất 2 người tham gia để random!');

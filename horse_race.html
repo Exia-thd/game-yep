@@ -324,6 +324,7 @@
   // Thoroughbred Coat Palette + Bright Racing Saddle Colors
   const COAT_COLORS = [0x9a4d22, 0xc87d32, 0x5c3317, 0xd4a373, 0x7c2d12, 0x3b2820, 0xe5e7eb, 0xb45309, 0x854d0e, 0x451a03];
   const SILK_COLORS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
+  const SILK_MATS = SILK_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.3 }));
   const saddleGeo = new THREE.BoxGeometry(0.68, 0.16, 0.72);
 
   let horses = [];
@@ -383,7 +384,7 @@
         crowdTotal: total,
       });
       if (useReal) {
-        const silk = new THREE.Mesh(saddleGeo, new THREE.MeshStandardMaterial({ color: silkHex, roughness: 0.3 }));
+        const silk = new THREE.Mesh(saddleGeo, SILK_MATS[i % SILK_MATS.length]);
         silk.position.set(0, 1.60, -0.04);
         mesh.add(silk);
       }

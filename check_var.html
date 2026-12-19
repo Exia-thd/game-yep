@@ -307,12 +307,7 @@ canvas{display:block}
   
   <div class="form-group">
     <label>🎭 Danh sách Var tham gia party:</label>
-    <textarea id="players" rows="5" placeholder="Mỗi dòng 1 Var...">Var Nguyễn
-Var Trần
-Var Lê
-Var Phạm
-Var Hoàng
-Var Võ</textarea>
+    <textarea id="players" rows="5" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
   </div>
   
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
@@ -605,28 +600,30 @@ const _cvDeskLegMat=new THREE.MeshStandardMaterial({color:0x9ca3af});
 const _cvBottleGeo=new THREE.CylinderGeometry(0.08,0.08,0.3,8);
 const _cvBottleMat=new THREE.MeshStandardMaterial({color:0x8b4513,transparent:true,opacity:0.7});
 
+const _cvDeskMergedMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.15});
+const _cvDeskMergedGeo=(window.YEP3D&&YEP3D.mergeColoredParts)?YEP3D.mergeColoredParts([
+  {geo:_cvDeskTopGeo,color:0xd1d5db,pos:[0,0.75,0]},
+  {geo:_cvDeskLegGeo,color:0x9ca3af,pos:[-1,0.35,0.5]},
+  {geo:_cvDeskLegGeo,color:0x9ca3af,pos:[-1,0.35,-0.5]},
+  {geo:_cvDeskLegGeo,color:0x9ca3af,pos:[1,0.35,0.5]},
+  {geo:_cvDeskLegGeo,color:0x9ca3af,pos:[1,0.35,-0.5]},
+  {geo:_cvBottleGeo,color:0x92400e,pos:[-0.5,0.9,0.3]},
+  {geo:_cvBottleGeo,color:0x92400e,pos:[0.5,0.9,0.3]}
+]):null;
+
 function createDesk(){
+  if(_cvDeskMergedGeo) return new THREE.Mesh(_cvDeskMergedGeo,_cvDeskMergedMat);
   const group=new THREE.Group();
   const top=new THREE.Mesh(_cvDeskTopGeo,_cvDeskTopMat);
   top.position.y=0.75;
   group.add(top);
-  const legPositions=[[-1,0.5],[-1,-0.5],[1,0.5],[1,-0.5]];
-  legPositions.forEach(([dx,dz])=>{
-    const leg=new THREE.Mesh(_cvDeskLegGeo,_cvDeskLegMat);
-    leg.position.set(dx,0.35,dz);
-    group.add(leg);
-  });
-  for(let i=0;i<2;i++){
-    const bottle=new THREE.Mesh(_cvBottleGeo,_cvBottleMat);
-    bottle.position.set(-0.5+i*1,0.9,0.3);
-    group.add(bottle);
-  }
   return group;
 }
 
 function buildParty(count){
   desks.forEach(d=>scene.remove(d));
   persons.forEach(p=>scene.remove(p));
+  if(window.YEP3D)YEP3D.clearMixers();
   if(checker) scene.remove(checker);
   
   desks=[];
@@ -706,8 +703,8 @@ function startGame(){
     return;
   }
   
-  names=document.getElementById("players").value
-    .split("\n").map(s=>s.trim()).filter(Boolean);
+  names=window.YEP ? YEP.parseNameLines(document.getElementById("players").value)
+    : document.getElementById("players").value.split("\n").map(s=>s.trim()).filter(Boolean);
   
   if(names.length<2){
     alert("🎭 Cần ít nhất 2 Var để party!");

@@ -968,7 +968,7 @@
     <div class="hero-kicker">✨ Year End Party · Stage Lucky Draw Edition</div>
     <h1 class="hero-title">Chọn Game · Roll Cực Cháy · Rinh Quà Lớn</h1>
     <p class="hero-sub">
-      Cài đặt số lượng người hoặc danh sách 1 lần duy nhất — tự động đồng bộ vào toàn bộ 26 game quay số, gacha, đua tốc độ, battle royale &amp; bốc thăm 3D mượt 60 FPS!
+      Cài đặt số lượng người hoặc danh sách 1 lần duy nhất — tự động đồng bộ vào toàn bộ 34 game loại người, lật thẻ chọn số, gacha, đua tốc độ &amp; battle royale 3D mượt 60 FPS!
     </p>
   </header>
 
@@ -976,7 +976,7 @@
   <div class="hub-tabs-wrap">
     <div class="hub-tabs" id="hubTabs" role="tablist" aria-label="Chọn khu vực trò chơi">
       <button type="button" class="hub-tab active" data-tab="yep" role="tab" aria-selected="true">
-        🎉 YEP Lucky Roll <span class="tab-count">26</span>
+        🎉 YEP Lucky Roll <span class="tab-count">34</span>
       </button>
       <button type="button" class="hub-tab arcade-main" data-tab="arcade" role="tab" aria-selected="false">
         🕹️ Mini Arcade <span class="tab-count">4</span>
@@ -1060,9 +1060,9 @@
   <!-- Filter & Search -->
   <div class="controls-row" id="controlsRow">
     <div class="filter-bar" id="filterBar">
-      <button type="button" class="filter-btn active" data-filter="all">🎉 Tất cả (26)</button>
-      <button type="button" class="filter-btn elim-tab" data-filter="elimination">🔥 Loại (3)</button>
-      <button type="button" class="filter-btn" data-filter="gacha">🎰 Gacha (9)</button>
+      <button type="button" class="filter-btn active" data-filter="all">🎉 Tất cả (34)</button>
+      <button type="button" class="filter-btn elim-tab" data-filter="elimination">🔥 Loại (7)</button>
+      <button type="button" class="filter-btn" data-filter="gacha">🎰 Gacha (13)</button>
       <button type="button" class="filter-btn" data-filter="racing">🏎️ Đua (7)</button>
       <button type="button" class="filter-btn" data-filter="battle">⚔️ Battle Royale (7)</button>
     </div>
@@ -1074,8 +1074,8 @@
   </div>
 
   <div class="section-meta">
-    <span id="gridHeading">🎉 Bộ Game Year-End Party Roll &amp; Gacha (26 game)</span>
-    <span id="visibleCount">Hiển thị 26 trò chơi</span>
+    <span id="gridHeading">🎉 Bộ Game Year-End Party (Loại → Gacha → Đua → Battle Royale)</span>
+    <span id="visibleCount">Hiển thị 34 trò chơi</span>
   </div>
 
   <div class="grid" id="gameGrid"></div>
@@ -1108,7 +1108,7 @@
 
   /* ── Curated Game Catalog (Sorted: Loại 3 -> Gacha 9 -> Đua 7 -> Battle Royale 7 | Mini Arcade 4) ── */
   const GAMES = [
-    // === 1. LOẠI NGƯỜI (3) ===
+    // === 1. LOẠI NGƯỜI (7) ===
     {
       id: 'it_security',
       href: 'it_security_patrol.html',
@@ -1171,8 +1171,199 @@
         <path d="M40 42 A20 16 0 0 1 80 42 Z" fill="#34d399"/>
       </svg>`,
     },
+    {
+      id: 'thunder_judgment',
+      href: 'thunder_judgment_3d.html',
+      title: 'Thần Sét Thiên Lôi 3D',
+      desc: 'Mây bão 3D xoay vòng quét đấu trường đền cổ rồi giáng tia Lôi Đình rẽ nhánh chói lòa loại 1–10 người cực kịch tính!',
+      group: 'yep',
+      category: 'elimination',
+      badge: 'Thiên Lôi 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#facc15',
+      c2: '#38bdf8',
+      bg: 'linear-gradient(135deg,#1e1406,#071a33)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <path d="M30 44 C26 30 40 20 54 24 C62 14 82 16 86 30 C98 32 100 46 90 50 H32 C24 50 24 44 30 44 Z" fill="#334155" stroke="#38bdf8" stroke-width="3"/>
+        <polygon points="64,46 44,74 58,74 50,106 80,68 64,68" fill="#facc15" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>`,
+    },
+    {
+      id: 'chopper_snatch',
+      href: 'chopper_snatch_3d.html',
+      title: 'Trực Thăng Bắt Người 3D',
+      desc: 'Chiến cơ VTOL .glb bật đèn pha tuần tra sân thượng Cyber, thả dây cáp móc kẹp 3 càng kéo thẳng 1–10 người lên khoang!',
+      group: 'yep',
+      category: 'elimination',
+      badge: 'Sky Claw 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#38bdf8',
+      c2: '#f59e0b',
+      bg: 'linear-gradient(135deg,#071b2e,#291604)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <line x1="24" y1="26" x2="96" y2="26" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+        <rect x="38" y="34" width="44" height="22" rx="10" fill="#e2e8f0" stroke="#38bdf8" stroke-width="3"/>
+        <line x1="60" y1="56" x2="60" y2="82" stroke="#cbd5e1" stroke-width="3.5"/>
+        <path d="M46 94 L60 80 L74 94" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+    },
+    {
+      id: 'black_hole_vortex',
+      href: 'black_hole_vortex_3d.html',
+      title: 'Hố Đen Nuốt Chửng 3D',
+      desc: 'Hố Đen đĩa bồi tụ cam-tím xoáy rực quét qua đám đông, tạo lốc xoắn ốc hút 1–10 người vào chiều không gian khác!',
+      group: 'yep',
+      category: 'elimination',
+      badge: 'Vũ Trụ 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#a855f7',
+      c2: '#f97316',
+      bg: 'linear-gradient(135deg,#1d0736,#2e1005)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <ellipse cx="60" cy="60" rx="46" ry="18" transform="rotate(-18 60 60)" stroke="#f97316" stroke-width="5"/>
+        <ellipse cx="60" cy="60" rx="34" ry="12" transform="rotate(-18 60 60)" stroke="#a855f7" stroke-width="3.5"/>
+        <circle cx="60" cy="60" r="18" fill="#05020a" stroke="#fde047" stroke-width="3"/>
+      </svg>`,
+    },
+    {
+      id: 'orbital_strike',
+      href: 'orbital_strike_3d.html',
+      title: 'Pháo Quỹ Đạo Khóa Tên 3D',
+      desc: 'Drone Trinh Sát & Tháp Pháo .glb chiếu 3 tia laser đỏ hội tụ khóa tọa độ → giáng cột Pháo Ion quỹ đạo loại 1–10 người!',
+      group: 'yep',
+      category: 'elimination',
+      badge: 'Ion Strike 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#ef4444',
+      c2: '#22d3ee',
+      bg: 'linear-gradient(135deg,#2b0710,#061c2e)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="52" y="10" width="16" height="72" rx="6" fill="rgba(34,211,238,0.45)" stroke="#22d3ee" stroke-width="3"/>
+        <circle cx="60" cy="84" r="24" stroke="#ef4444" stroke-width="4" stroke-dasharray="10 6"/>
+        <circle cx="60" cy="84" r="9" fill="#ef4444"/>
+      </svg>`,
+    },
 
-    // === 2. GACHA & QUAY SỐ (9) ===
+    // === 2. GACHA & CHỌN SỐ MỞ QUÀ (13 — 5 Game Lật Thẻ / Chọn Số ĐỨNG ĐẦU) ===
+    {
+      id: 'flip_card',
+      href: 'flip_card_var.html',
+      title: 'Lật Thẻ Var 3D',
+      desc: 'Lật bài 3D sấm sét cho Sếp chọn số lên sân khấu / trúng thưởng — tối ưu shadow map giúp mượt gấp đôi trên laptop!',
+      group: 'yep',
+      category: 'gacha',
+      badge: 'Lật Thẻ',
+      statusTag: 'upgraded',
+      statusLabel: '⚡ Nâng cấp',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#38bdf8',
+      c2: '#818cf8',
+      bg: 'linear-gradient(135deg,#061c33,#130a38)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="24" y="24" width="48" height="68" rx="9" transform="rotate(-10 24 24)" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/>
+        <rect x="46" y="26" width="48" height="68" rx="9" transform="rotate(8 46 26)" fill="#312e81" stroke="#fde047" stroke-width="3.5"/>
+        <text x="64" y="70" fill="#fde047" font-size="26" font-weight="900">?</text>
+      </svg>`,
+    },
+    {
+      id: 'treasure_chest_pick',
+      href: 'treasure_chest_pick_3d.html',
+      title: 'Mở Rương Kho Báu 3D',
+      desc: 'Sếp đọc số hoặc bấm trực tiếp 1–500 Rương Kho Báu 3D — nắp rương bật tung phóng cột ánh sáng vàng & pháo hoa công bố chủ nhân!',
+      group: 'yep',
+      category: 'gacha',
+      badge: 'Chọn Số 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#fbbf24',
+      c2: '#d97706',
+      bg: 'linear-gradient(135deg,#241305,#1c0e29)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="20" y="48" width="80" height="46" rx="8" fill="#7c2d12" stroke="#fbbf24" stroke-width="4"/>
+        <path d="M22 48 C22 26 98 26 98 48 Z" fill="#92400e" stroke="#fbbf24" stroke-width="4"/>
+        <rect x="52" y="44" width="16" height="18" rx="3" fill="#fde047"/>
+      </svg>`,
+    },
+    {
+      id: 'golden_vault_pick',
+      href: 'golden_vault_pick_3d.html',
+      title: 'Mở Két Sắt Hoàng Kim 3D',
+      desc: 'Phòng két VIP 3D cho Sếp chọn số mở két — vô-lăng xoay tít mở khóa, cánh cửa thép bật mở lộ thỏi vàng & tên chủ nhân!',
+      group: 'yep',
+      category: 'gacha',
+      badge: 'Chọn Số 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#22d3ee',
+      c2: '#fbbf24',
+      bg: 'linear-gradient(135deg,#071b2b,#1e1a09)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="22" y="22" width="76" height="76" rx="12" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/>
+        <circle cx="60" cy="60" r="20" stroke="#fbbf24" stroke-width="5"/>
+        <line x1="60" y1="40" x2="60" y2="80" stroke="#fbbf24" stroke-width="4"/>
+        <line x1="40" y1="60" x2="80" y2="60" stroke="#fbbf24" stroke-width="4"/>
+      </svg>`,
+    },
+    {
+      id: 'dragon_egg_pick',
+      href: 'dragon_egg_pick_3d.html',
+      title: 'Đập Trứng Rồng 3D',
+      desc: 'Thung lũng pha lê với 1–500 Trứng Rồng 3D đa sắc — Sếp chọn số nào, quả trứng nứt vỡ nổ tung hé lộ viên ngọc & tên người trúng!',
+      group: 'yep',
+      category: 'gacha',
+      badge: 'Chọn Số 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D GLB',
+      crowd: '👥 2 – 500+ người',
+      c1: '#34d399',
+      c2: '#a855f7',
+      bg: 'linear-gradient(135deg,#07261d,#220a38)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <path d="M60 18 C82 18 92 48 92 70 C92 92 78 104 60 104 C42 104 28 92 28 70 C28 48 38 18 60 18 Z" fill="#10b981" stroke="#fde047" stroke-width="4"/>
+        <polyline points="34,62 50,54 62,68 74,56 88,64" stroke="#fde047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+    },
+    {
+      id: 'mystery_gift_pick',
+      href: 'mystery_gift_pick_3d.html',
+      title: 'Khui Hộp Quà VIP 3D',
+      desc: 'Sân khấu thảm đỏ với hàng trăm Hộp Quà thắt nơ vàng 3D — Sếp đọc số là hộp nhún nhảy bật nắp tung pháo hoa công bố giải!',
+      group: 'yep',
+      category: 'gacha',
+      badge: 'Chọn Số 3D',
+      statusTag: 'new',
+      statusLabel: '✨ MỚI',
+      engine: '3D WebGL',
+      crowd: '👥 2 – 500+ người',
+      c1: '#f43f5e',
+      c2: '#fbbf24',
+      bg: 'linear-gradient(135deg,#33081a,#261705)',
+      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
+        <rect x="26" y="46" width="68" height="54" rx="8" fill="#e11d48" stroke="#fbbf24" stroke-width="3.5"/>
+        <rect x="20" y="34" width="80" height="16" rx="5" fill="#be123c" stroke="#fbbf24" stroke-width="3.5"/>
+        <line x1="60" y1="34" x2="60" y2="100" stroke="#fbbf24" stroke-width="8"/>
+        <circle cx="48" cy="26" r="9" stroke="#fde047" stroke-width="4"/>
+        <circle cx="72" cy="26" r="9" stroke="#fde047" stroke-width="4"/>
+      </svg>`,
+    },
     {
       id: 'lucky_wheel',
       href: 'lucky_wheel_3d.html',
@@ -1329,27 +1520,6 @@
         <circle cx="38" cy="70" r="4" fill="#e2e8f0"/><circle cx="60" cy="70" r="4" fill="#fde047"/><circle cx="82" cy="70" r="4" fill="#e2e8f0"/>
         <circle cx="54" cy="43" r="6" fill="#fb7185"/><circle cx="67" cy="61" r="6" fill="#34d399"/><circle cx="52" cy="83" r="6.5" fill="#fbbf24"/>
         <rect x="44" y="96" width="32" height="12" rx="4" fill="#fbbf24"/>
-      </svg>`,
-    },
-    {
-      id: 'flip_card',
-      href: 'flip_card_var.html',
-      title: 'Lật Thẻ Var 3D',
-      desc: 'Lật bài 3D sấm sét chọn người lên sân khấu / trúng thưởng — tối ưu shadow map giúp mượt gấp đôi trên laptop!',
-      group: 'yep',
-      category: 'gacha',
-      badge: 'Lật Thẻ',
-      statusTag: 'upgraded',
-      statusLabel: '⚡ Nâng cấp',
-      engine: '3D WebGL',
-      crowd: '👥 2 – 500+ người',
-      c1: '#38bdf8',
-      c2: '#818cf8',
-      bg: 'linear-gradient(135deg,#061c33,#130a38)',
-      svg: `<svg class="banner-svg" viewBox="0 0 120 120" fill="none">
-        <rect x="24" y="24" width="48" height="68" rx="9" transform="rotate(-10 24 24)" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/>
-        <rect x="46" y="26" width="48" height="68" rx="9" transform="rotate(8 46 26)" fill="#312e81" stroke="#fde047" stroke-width="3.5"/>
-        <text x="64" y="70" fill="#fde047" font-size="26" font-weight="900">?</text>
       </svg>`,
     },
     {
@@ -1773,7 +1943,10 @@
     },
   ];
 
-  const ELIM_IDS = new Set(['it_security', 'check_var', 'ufo_abduction']);
+  const ELIM_IDS = new Set([
+    'it_security', 'check_var', 'ufo_abduction',
+    'thunder_judgment', 'chopper_snatch', 'black_hole_vortex', 'orbital_strike',
+  ]);
 
   /* ── Render Cards ── */
   const gridEl = document.getElementById('gameGrid');
@@ -1835,8 +2008,8 @@
 
   const HEADINGS = {
     all: '🎉 Bộ Game Year-End Party (Loại → Gacha → Đua → Battle Royale)',
-    elimination: '🔥 Game Loại Người (3 game)',
-    gacha: '🎰 Game Gacha, Quay Số & Bốc Thăm (9 game)',
+    elimination: '🔥 Game Loại Người (7 game)',
+    gacha: '🎰 Game Lật Thẻ, Chọn Số & Gacha (13 game)',
     racing: '🏎️ Game Đua Tốc Độ Chọn Người Thắng (7 game)',
     battle: '⚔️ Game Battle Royale & Sinh Tồn (7 game)',
     arcade: '🕹️ Mini Arcade (4 game giải trí 1P / 2P)',
@@ -1978,6 +2151,7 @@
       st.countConfig.total = Math.min(1000, Math.max(2, Number(cfgTotal.value) || 30));
       st.countConfig.start = Math.max(0, Number(cfgStart.value) || 0);
       st.countConfig.prefix = cfgPrefix.value;
+      st.excludedNames = [];
     });
     syncUiFromState({ skipActive: true });
   }
@@ -1993,15 +2167,35 @@
   });
 
   let _nameInputTimer = null;
+  function flushNameListNow(skipActive) {
+    clearTimeout(_nameInputTimer);
+    _nameInputTimer = null;
+    const parsed = YEP.parseNameLines(cfgNameList.value);
+    YEP.updateState((st) => {
+      st.rosterMode = 'list';
+      st.nameList = parsed;
+      st.listCleared = parsed.length === 0;
+    });
+    syncUiFromState({ skipActive: Boolean(skipActive) });
+  }
+
   cfgNameList.addEventListener('input', () => {
     clearTimeout(_nameInputTimer);
-    _nameInputTimer = setTimeout(() => {
-      YEP.updateState((st) => {
-        st.rosterMode = 'list';
-        st.nameList = YEP.parseNameLines(cfgNameList.value);
-      });
-      syncUiFromState({ skipActive: true });
-    }, 60);
+    _nameInputTimer = setTimeout(() => flushNameListNow(true), 60);
+  });
+  cfgNameList.addEventListener('change', () => flushNameListNow(true));
+  cfgNameList.addEventListener('blur', () => flushNameListNow(false));
+
+  // Ensure any pending edits are persisted before navigating into any game!
+  gridEl.addEventListener('click', (e) => {
+    const cardLink = e.target && e.target.closest ? e.target.closest('a.card') : null;
+    if (cardLink) {
+      if (_nameInputTimer) flushNameListNow(true);
+      else YEP.saveState(YEP.loadState());
+    }
+  }, true);
+  window.addEventListener('pagehide', () => {
+    if (_nameInputTimer) flushNameListNow(true);
   });
 
   document.getElementById('importFile').addEventListener('change', (e) => {
@@ -2028,6 +2222,7 @@
       YEP.updateState((st) => {
         st.rosterMode = 'list';
         st.nameList = names;
+        st.listCleared = false;
       });
       syncUiFromState();
       YEP.toast(`📂 Đã nhập ${names.length} người từ file`);
@@ -2059,6 +2254,7 @@
     YEP.updateState((st) => {
       st.rosterMode = 'list';
       st.nameList = sample;
+      st.listCleared = false;
     });
     syncUiFromState();
     YEP.toast('✨ Đã tạo 24 tên mẫu');
@@ -2078,7 +2274,7 @@
       });
       if (ok !== true) return;
     }
-    YEP.updateState((st) => { st.rosterMode = 'list'; st.nameList = []; });
+    YEP.updateState((st) => { st.rosterMode = 'list'; st.nameList = []; st.listCleared = true; });
     cfgNameList.value = '';
     syncUiFromState();
     cfgNameList.focus();
@@ -2257,8 +2453,16 @@
     );
   });
 
+  // Persist initial Hub state immediately on first load so all 34 games share it right away
+  try {
+    if (!localStorage.getItem(YEP.STORAGE_KEY)) YEP.saveState(YEP.loadState());
+  } catch (_) {}
   syncUiFromState();
-  window.addEventListener('storage', syncUiFromState);
+  window.addEventListener('storage', () => syncUiFromState());
+  window.addEventListener('pageshow', () => syncUiFromState());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncUiFromState();
+  });
 
   /* ── Optimized Gala Bokeh & Starlight Canvas (DPR-capped, pauses when hidden) ── */
   const canvas = document.getElementById('gala-canvas');

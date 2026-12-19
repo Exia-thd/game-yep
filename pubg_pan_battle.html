@@ -387,16 +387,7 @@
         <div id="setupPanel">
             <h1>🍳 PUBG Pan Battle</h1>
             <label>Danh sách tên (mỗi tên một dòng):</label>
-            <textarea id="nameInput" placeholder="Nhập tên người chơi...&#10;Ví dụ:&#10;Nguyễn Văn A&#10;Trần Thị B&#10;Lê Văn C&#10;...">Nguyễn Văn An
-Trần Thị Bình
-Lê Hoàng Cường
-Phạm Thị Dung
-Hoàng Văn Em
-Vũ Thị Phương
-Đặng Minh Giang
-Bùi Thị Hương
-Đinh Văn Inh
-Ngô Thị Kim</textarea>
+            <textarea id="nameInput" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
             
             <label>Thời gian giữa mỗi trận đấu (giây):</label>
             <input type="number" id="battleTime" value="8" min="5" max="20">
@@ -1003,7 +994,7 @@ Ngô Thị Kim</textarea>
             battleTimeSeconds = Math.max(3, Math.min(30, Number.isNaN(parsedBattle) ? 8 : parsedBattle));
             totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTotal) ? 80 : parsedTotal));
             
-            names = nameText.split('\n').map(n => n.trim()).filter(Boolean);
+            names = window.YEP ? YEP.parseNameLines(nameText) : nameText.split('\n').map(n => n.trim()).filter(Boolean);
             
             if (names.length < 2) {
                 alert('Vui lòng nhập ít nhất 2 tên!');
@@ -1018,6 +1009,7 @@ Ngô Thị Kim</textarea>
             document.getElementById('totalTime').textContent = totalGameTimeSeconds;
 
             initAudio();
+            if (window.YEP3D) YEP3D.clearMixers();
             init3DScene();
 
             names.forEach((name, index) => {

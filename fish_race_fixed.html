@@ -987,6 +987,7 @@ Lê Văn C"></textarea>
           }
           players.splice(idx, 1);
           playerInput.value = players.join('\n');
+          playerInput.dispatchEvent(new Event('input', { bubbles: true }));
           updatePlayerList();
           startBtn.disabled = players.length < 2;
         });
@@ -995,7 +996,7 @@ Lê Văn C"></textarea>
 
     playerInput.addEventListener('input', () => {
       const text = playerInput.value.trim();
-      players = text ? text.split('\n').map(s => s.trim()).filter(Boolean) : [];
+      players = text ? (window.YEP ? YEP.parseNameLines(text) : text.split('\n').map(s => s.trim()).filter(Boolean)) : [];
       updatePlayerList();
       startBtn.disabled = players.length < 2;
     });
@@ -1253,6 +1254,8 @@ Lê Văn C"></textarea>
       birds.forEach(b => scene.remove(b.mesh));
       birds = [];
 
+      if (window.YEP3D) YEP3D.clearMixers();
+
       if (aiAgent && aiAgent.mesh) scene.remove(aiAgent.mesh);
       aiAgent = null;
 
@@ -1263,7 +1266,7 @@ Lê Văn C"></textarea>
 
       nextOvertakeAt = Date.now() + 4500;
 
-      buildTiles(0);
+      if (!tileSegments.length || tileSegments[0].z !== 0) buildTiles(0);
     }
 
     function startRace() {
@@ -1590,7 +1593,7 @@ Lê Văn C"></textarea>
     startBtn.addEventListener('click', () => {
       const text = playerInput.value.trim();
       if (!text) return alert('Vui lòng nhập danh sách người chơi!');
-      players = text.split('\n').map(s=>s.trim()).filter(Boolean);
+      players = window.YEP ? YEP.parseNameLines(text) : text.split('\n').map(s=>s.trim()).filter(Boolean);
       if (players.length < 2) return alert('Cần ít nhất 2 người chơi!');
 
       raceDuration = Math.max(1, parseInt(raceDurationInput.value, 10) || 30);

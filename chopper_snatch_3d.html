@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚁 Trực Thăng Bắt Người 3D · YEP Gala</title>
+  <link rel="stylesheet" href="shared/yep-ui.css" />
+  <script src="shared/yep-core.js"></script>
+  <script src="three.min.js"></script>
+  <script src="shared/GLTFLoader.js"></script>
+  <script src="shared/SkeletonUtils.js"></script>
+  <script src="shared/yep-three.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #050a16; color: #f8fafc; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; }
+    #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .top-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 10px 22px; border-radius: 12px; background: rgba(9, 12, 20, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.4); backdrop-filter: blur(12px);
+      font-size: 15px; font-weight: 800; color: #f8fafc; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+    }
+    .panel-toggle {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      min-height: 42px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 12, 20, 0.92); color: #f8fafc;
+      font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .panel-toggle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+    .sidebar {
+      position: fixed; top: 64px; right: 14px; bottom: 72px; width: min(350px, 90vw); z-index: 30;
+      padding: 18px; border-radius: 18px; background: rgba(9, 12, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease;
+    }
+    .sidebar.hidden { transform: translateX(calc(100% + 26px)); }
+    .sidebar h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+      font: inherit; font-size: 13.5px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: #38bdf8; }
+    .field textarea { height: 128px; resize: vertical; line-height: 1.5; font-weight: 600; }
+    .btn-primary {
+      width: 100%; min-height: 52px; padding: 14px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #38bdf8, #f59e0b); color: #090c14;
+      font: inherit; font-size: 16px; font-weight: 800; letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.28); transition: transform 0.14s, filter 0.14s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      min-height: 44px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+  </style>
+</head>
+<body>
+<canvas id="stage3d"></canvas>
+<div class="top-banner" id="topBanner">🚁 Trực Thăng Bắt Người 3D · Đèn pha đang tuần tra sân thượng!</div>
+<button type="button" class="panel-toggle" id="panelToggleBtn">Ẩn bảng ✕</button>
+
+<aside class="sidebar" id="sidebar">
+  <h1>🚁 Trực Thăng Bắt Người <span class="yep-elim-badge">🔥 Loại</span></h1>
+  <div class="row-2">
+    <div class="field">
+      <label for="drawCount">Số người bị cẩu (1–10)</label>
+      <input type="number" id="drawCount" min="1" max="10" value="1" />
+    </div>
+    <div class="field">
+      <label for="prizeLabel">Tên vòng / Giải</label>
+      <input type="text" id="prizeLabel" value="Bị Trực Thăng Bắt Cóc" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
+    <textarea id="playerInput"></textarea>
+  </div>
+  <button type="button" class="btn-primary" id="startBtn">🚁 ĐIỀU TRỰC THĂNG THẢ MÓC!</button>
+  <button type="button" class="btn-sec" id="bgmBtn">🎵 Đổi nhạc nền</button>
+</aside>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage3d');
+  const playerInput = document.getElementById('playerInput');
+  const startBtn = document.getElementById('startBtn');
+  const topBanner = document.getElementById('topBanner');
+  const sidebar = document.getElementById('sidebar');
+  const panelToggleBtn = document.getElementById('panelToggleBtn');
+
+  const bgm = YEP.createBgmPlayer();
+  YEP.mountStageHud({ position: 'bottom-left' });
+  YEP.bindSetupTextarea('#playerInput');
+
+  panelToggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('hidden');
+    panelToggleBtn.textContent = sidebar.classList.contains('hidden') ? 'Mở cài đặt ☰' : 'Ẩn bảng ✕';
+  });
+  document.getElementById('bgmBtn').addEventListener('click', () => { bgm.nextTrack(); YEP.toast('🎵 Đã đổi nhạc nền'); });
+
+  // Synthesized Claw Clamp & Winch Hoist SFX
+  let audioCtx = null;
+  function playClampSfx(isHoist) {
+    if (YEP.isMuted()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = isHoist ? 'triangle' : 'square';
+      if (isHoist) {
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(720, now + 0.55);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      } else {
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.16);
+        g.gain.setValueAtTime(0.24, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      }
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + (isHoist ? 0.62 : 0.2));
+    } catch (_) {}
+  }
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x060b18, 75, 310);
+  const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.2, 1000);
+  camera.position.set(0, 34, 50);
+  camera.lookAt(0, 6, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: YEP.getQuality().antialias, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  YEP3D.configureRenderer(renderer);
+
+  scene.add(new THREE.AmbientLight(0x93c5fd, 0.62));
+  const dirLight = new THREE.DirectionalLight(0xfef3c7, 1.15);
+  dirLight.position.set(40, 80, 35);
+  scene.add(dirLight);
+  const searchLight = new THREE.PointLight(0x38bdf8, 2.4, 55);
+  scene.add(searchLight);
+
+  YEP3D.createSkyDome(scene, 'moonlight');
+  const confetti = YEP3D.createInstancedConfetti(scene, 260);
+  const labels = YEP3D.createCanvasLabelLayer();
+
+  // Rooftop Helipad Arena Floor (with crisp painted 'H' marking)
+  const deckTex = YEP3D.getProceduralTexture('office', { base: '#111827', line: 'rgba(148,163,184,0.2)', repeat: [12, 12] });
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(46, 56),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, map: deckTex, roughness: 0.78, metalness: 0.2 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  const padRim = new THREE.Mesh(
+    new THREE.CylinderGeometry(46.6, 48.0, 4.5, 56),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, metalness: 0.4 })
+  );
+  padRim.position.y = -2.35;
+  scene.add(padRim);
+  YEP3D.addStageRing(scene, 38, 0xf59e0b, 0.14);
+  YEP3D.addStageRing(scene, 20, 0x38bdf8, 0.12);
+
+  // Giant Illuminated 'H' Helipad Center Mark
+  const hMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.45 });
+  const hLeft = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 16), hMat);
+  const hRight = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 16), hMat);
+  const hMid = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.2), hMat);
+  hLeft.rotation.x = hRight.rotation.x = hMid.rotation.x = -Math.PI / 2;
+  hLeft.position.set(-5.2, 0.08, 0);
+  hRight.position.set(5.2, 0.08, 0);
+  hMid.position.set(0, 0.08, 0);
+  scene.add(hLeft, hRight, hMid);
+
+  // Perimeter Helipad Beacon Strobe Bulbs
+  const beacons = [];
+  const bGeo = new THREE.SphereGeometry(0.48, 8, 8);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf59e0b : 0x38bdf8 });
+    const b = new THREE.Mesh(bGeo, mat);
+    b.position.set(Math.cos(a) * 44.5, 0.5, Math.sin(a) * 44.5);
+    scene.add(b);
+    beacons.push(b);
+  }
+
+  // Surrounding Night City Skyline using real .glb models (cyber_server & wireless_tower)
+  YEP3D.preloadModels(['human', 'evtol', 'cyber_server', 'wireless_tower']).then(() => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.18;
+      const dist = 62 + (i % 3) * 10;
+      const key = i % 3 === 0 ? 'wireless_tower' : 'cyber_server';
+      const prop = YEP3D.createGLBActor(key, { scale: key === 'wireless_tower' ? 3.2 : 3.6 + (i % 2) * 1.4, shadow: false, forceGLB: true });
+      prop.position.set(Math.cos(a) * dist, -12, Math.sin(a) * dist);
+      prop.rotation.y = -a;
+      scene.add(prop);
+    }
+  });
+
+  // Build Hunter Aircraft (Real evtol.glb + Twin Rotor Glows + Spotlight + Winch Cable + 3-Prong Energy Claw)
+  const chopper = new THREE.Group();
+  const craftActor = YEP3D.createGLBActor('evtol', { scale: 3.3, shadow: false, forceGLB: true, centerY: true });
+  chopper.add(craftActor);
+
+  // Twin spinning rotor halos
+  const rotorGroup = new THREE.Group();
+  const rRingGeo = new THREE.RingGeometry(1.8, 2.55, 24);
+  const rRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+  [-4.4, 4.4].forEach((rx) => {
+    const r = new THREE.Mesh(rRingGeo, rRingMat);
+    r.rotation.x = -Math.PI / 2;
+    r.position.set(rx, 1.4, 0);
+    rotorGroup.add(r);
+  });
+  chopper.add(rotorGroup);
+
+  // Volumetric Searchlight Cone
+  const spotMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const spotCone = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 7.2, 24, 24, 1, true), spotMat);
+  spotCone.position.y = -12.5;
+  chopper.add(spotCone);
+
+  // Telescoping Winch Cable & 3-Prong Mechanical Claw
+  const cableGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 8);
+  const cableMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+  const winchCable = new THREE.Mesh(cableGeo, cableMat);
+  winchCable.position.y = -1.5;
+  winchCable.visible = false;
+  chopper.add(winchCable);
+
+  const clawGroup = new THREE.Group();
+  const clawHub = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.75, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25 }));
+  clawGroup.add(clawHub);
+  const clawProngs = [];
+  const prongGeo = new THREE.BoxGeometry(0.28, 2.2, 0.36);
+  const prongMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.75, roughness: 0.2 });
+  for (let i = 0; i < 3; i++) {
+    const pivot = new THREE.Group();
+    pivot.rotation.y = (i / 3) * Math.PI * 2;
+    const arm = new THREE.Mesh(prongGeo, prongMat);
+    arm.position.set(1.05, -1.0, 0);
+    arm.rotation.z = -0.32;
+    pivot.add(arm);
+    clawGroup.add(pivot);
+    clawProngs.push(arm);
+  }
+  clawGroup.visible = false;
+  chopper.add(clawGroup);
+
+  chopper.position.set(0, 24, 0);
+  scene.add(chopper);
+
+  // Ground Target Lock Ring
+  const lockRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+  const lockRing = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.2, 32), lockRingMat);
+  lockRing.rotation.x = -Math.PI / 2;
+  lockRing.position.y = 0.16;
+  scene.add(lockRing);
+
+  const GUEST_COLS = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa855f7, 0xf97316, 0xec4899, 0x22d3ee];
+  let guests = [];
+  let targets = [];
+  let activeTargetIdx = 0;
+  let phase = 'IDLE'; // IDLE | SCAN | DROP | HOIST | DONE
+  let phaseT = 0;
+
+  function clearGuests() {
+    guests.forEach((g) => scene.remove(g.mesh));
+    guests = [];
+    YEP3D.clearMixers();
+  }
+
+  function spawnCrowd(names) {
+    clearGuests();
+    const total = names.length;
+    names.forEach((name, i) => {
+      const rings = total > 80 ? 5 : total > 25 ? 3 : 2;
+      const ring = i % rings;
+      const rad = 7 + ring * (total > 80 ? 5.9 : 7.8) + Math.random() * 2.0;
+      const angle = (i / Math.max(1, total)) * Math.PI * 2 * rings + ring * 0.65;
+      const x = Math.cos(angle) * rad;
+      const z = Math.sin(angle) * rad;
+      const colHex = GUEST_COLS[i % GUEST_COLS.length];
+      const mesh = YEP3D.createGLBActor('human', {
+        color: colHex,
+        scale: 1.55,
+        animSpeed: 1.0 + (i % 4) * 0.15,
+        crowdTotal: total,
+      });
+      mesh.position.set(x, 0, z);
+      mesh.rotation.y = Math.random() * Math.PI * 2;
+      scene.add(mesh);
+      guests.push({ name, mesh, x, z, y: 0, phase: Math.random() * 6.28, colorHex: '#' + colHex.toString(16).padStart(6, '0'), snatched: false });
+    });
+  }
+
+  function setWinchDepth(depth, clamped) {
+    const d = Math.max(0.5, depth);
+    winchCable.visible = true;
+    winchCable.scale.set(1, d, 1);
+    winchCable.position.y = -1.2 - d * 0.5;
+    clawGroup.visible = true;
+    clawGroup.position.y = -1.2 - d;
+    clawProngs.forEach((arm) => {
+      arm.rotation.z = clamped ? 0.28 : -0.42;
+    });
+  }
+
+  function startRound() {
+    if (phase === 'SCAN' || phase === 'DROP' || phase === 'HOIST') return;
+    const names = YEP.parseNameLines(playerInput.value);
+    if (names.length < 2) { YEP.toast('⚠️ Cần ít nhất 2 người chơi!'); return; }
+    bgm.start();
+    YEP.playSfx('start');
+
+    spawnCrowd(names);
+    const count = Math.max(1, Math.min(10, Number(document.getElementById('drawCount').value) || 1, guests.length));
+    const idxPool = guests.map((_, i) => i);
+    for (let i = idxPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxPool[i], idxPool[j]] = [idxPool[j], idxPool[i]];
+    }
+    targets = idxPool.slice(0, count).map((idx) => guests[idx]);
+    activeTargetIdx = 0;
+
+    phase = 'SCAN';
+    phaseT = 0;
+    startBtn.disabled = true;
+    sidebar.classList.add('hidden');
+    panelToggleBtn.textContent = 'Mở cài đặt ☰';
+    topBanner.textContent = `🚁 Trực thăng đang rọi đèn pha quét ${names.length} người để chọn ${count} mục tiêu...`;
+  }
+
+  function finishRound() {
+    phase = 'DONE';
+    startBtn.disabled = false;
+    winchCable.visible = false;
+    clawGroup.visible = false;
+    const prize = (document.getElementById('prizeLabel').value || 'Bị Trực Thăng Bắt Cóc').trim();
+    const names = targets.map((t) => t.name);
+    YEP.playSfx('win');
+    confetti.burst({ x: chopper.position.x, y: 15, z: chopper.position.z }, 260, 24);
+    topBanner.textContent = `🚁 Trực thăng đã cẩu gọn: ${names.join(', ')}!`;
+    setTimeout(() => {
+      YEP.showResultModal({
+        title: `🚁 ${prize.toUpperCase()} · ${names.length} NGƯỜI ĐÃ LÊN MÁY BAY`,
+        game: 'Trực Thăng Bắt Người 3D',
+        prize,
+        names,
+        isElimination: true,
+        textarea: playerInput,
+        replayLabel: '🚁 Cẩu vòng tiếp theo',
+        onReplay: startRound,
+      });
+    }, 900);
+  }
+
+  startBtn.addEventListener('click', startRound);
+
+  function refreshPreviewCrowd() {
+    if (phase === 'SCAN' || phase === 'DROP' || phase === 'HOIST') return;
+    const initNames = YEP.parseNameLines(playerInput.value);
+    if (initNames.length >= 2) spawnCrowd(initNames);
+  }
+  setTimeout(refreshPreviewCrowd, 150);
+  playerInput.addEventListener('yep:rostersync', refreshPreviewCrowd);
+  playerInput.addEventListener('change', refreshPreviewCrowd);
+
+  let prevX = 0, prevZ = 0;
+  const labelItems = [];
+  const loop = YEP.createSafeLoop((dt, t) => {
+    confetti.update(dt);
+    YEP3D.updateMixers(dt);
+
+    // Blink helipad beacons
+    for (let i = 0; i < beacons.length; i++) {
+      beacons[i].scale.setScalar(0.8 + 0.35 * Math.sin(t * 5 + i * 0.7));
+    }
+
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      if (!g.snatched) {
+        g.mesh.position.y = Math.abs(Math.sin(t * 4.4 + g.phase)) * 0.35;
+      }
+    }
+
+    const curTarget = targets[activeTargetIdx] || null;
+    if (phase === 'SCAN' && curTarget) {
+      phaseT += dt;
+      const dur = activeTargetIdx === 0 ? 2.5 : 1.1;
+      const p = Math.min(1, phaseT / dur);
+      const orbitR = (1 - p) * 24;
+      chopper.position.x = curTarget.x + Math.cos(t * 2.8) * orbitR;
+      chopper.position.z = curTarget.z + Math.sin(t * 2.8) * orbitR;
+      chopper.position.y = 24 + Math.sin(t * 3.5) * 0.65;
+      winchCable.visible = false;
+      clawGroup.visible = false;
+      spotMat.opacity = 0.18;
+      spotMat.color.setHex(p > 0.75 ? 0xf59e0b : 0x38bdf8);
+      lockRing.position.set(chopper.position.x, 0.16, chopper.position.z);
+      lockRingMat.color.setHex(p > 0.75 ? 0xef4444 : 0x38bdf8);
+      lockRing.scale.setScalar(1.3 - p * 0.35);
+
+      if (p >= 1) {
+        phase = 'DROP';
+        phaseT = 0;
+        YEP.playSfx('tick');
+        topBanner.textContent = `🪝 THẢ MÓC KẸP MỤC TIÊU: ${curTarget.name}!`;
+      }
+    } else if (phase === 'DROP' && curTarget) {
+      phaseT += dt;
+      const p = Math.min(1, phaseT / 0.6);
+      chopper.position.x += (curTarget.x - chopper.position.x) * Math.min(1, dt * 8);
+      chopper.position.z += (curTarget.z - chopper.position.z) * Math.min(1, dt * 8);
+      chopper.position.y = 23.5;
+      spotMat.opacity = 0.32;
+      spotMat.color.setHex(0xf59e0b);
+      lockRing.position.set(curTarget.x, 0.16, curTarget.z);
+      lockRingMat.color.setHex(0xef4444);
+      const depth = 2.0 + p * 18.2;
+      setWinchDepth(depth, p > 0.88);
+      if (p >= 1) {
+        phase = 'HOIST';
+        phaseT = 0;
+        curTarget.snatched = true;
+        playClampSfx(false);
+        setTimeout(() => playClampSfx(true), 140);
+        confetti.burst({ x: curTarget.x, y: 2.5, z: curTarget.z }, 55, 16);
+        topBanner.textContent = `🚁 ĐANG KÉO LÊN KHOANG: ${curTarget.name}!`;
+      }
+    } else if (phase === 'HOIST' && curTarget) {
+      phaseT += dt;
+      const p = Math.min(1, phaseT / 1.35);
+      const ease = p * p * (3 - 2 * p);
+      chopper.position.x += (curTarget.x - chopper.position.x) * Math.min(1, dt * 8);
+      chopper.position.z += (curTarget.z - chopper.position.z) * Math.min(1, dt * 8);
+      const depth = 20.2 * (1 - ease) + 1.0;
+      setWinchDepth(depth, true);
+      curTarget.mesh.position.x = chopper.position.x;
+      curTarget.mesh.position.z = chopper.position.z;
+      curTarget.mesh.position.y = Math.max(0, chopper.position.y - depth - 3.6);
+      curTarget.mesh.rotation.y += dt * (6 + ease * 10);
+      if (p > 0.74) {
+        const s = Math.max(0.05, 1 - (p - 0.74) / 0.26);
+        curTarget.mesh.scale.setScalar(1.55 * s);
+      }
+      if (p >= 1) {
+        curTarget.mesh.visible = false;
+        winchCable.visible = false;
+        clawGroup.visible = false;
+        activeTargetIdx++;
+        if (activeTargetIdx < targets.length) {
+          phase = 'SCAN';
+          phaseT = 0;
+        } else {
+          finishRound();
+        }
+      }
+    } else {
+      chopper.position.set(Math.cos(t * 0.55) * 18, 24 + Math.sin(t * 2.2) * 0.8, Math.sin(t * 0.55) * 18);
+      spotMat.opacity = 0.12;
+      spotMat.color.setHex(0x38bdf8);
+      lockRing.position.set(chopper.position.x, 0.16, chopper.position.z);
+    }
+
+    // Natural banking orientation along flight velocity
+    const vx = (chopper.position.x - prevX) / Math.max(0.008, dt);
+    const vz = (chopper.position.z - prevZ) / Math.max(0.008, dt);
+    prevX = chopper.position.x;
+    prevZ = chopper.position.z;
+    if (vx * vx + vz * vz > 0.5) {
+      const targetYaw = Math.atan2(vx, vz);
+      let diff = targetYaw - craftActor.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      craftActor.rotation.y += diff * Math.min(1, dt * 5);
+    }
+    craftActor.rotation.z = Math.sin(t * 2.5) * 0.06;
+
+    searchLight.position.set(chopper.position.x, chopper.position.y - 6, chopper.position.z);
+    camera.position.x = Math.sin(t * 0.18) * 10;
+    camera.lookAt(chopper.position.x * 0.35, 7, chopper.position.z * 0.35);
+
+    labelItems.length = 0;
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      if (!g.mesh.visible) continue;
+      const isActive = g === curTarget && (phase === 'DROP' || phase === 'HOIST');
+      const isTarget = targets.includes(g) && g.snatched;
+      labelItems.push({
+        name: g.name,
+        pos: g.mesh.position,
+        yOffset: 4.3,
+        color: isActive || isTarget ? '#38bdf8' : g.colorHex,
+        priority: isActive ? 25000 : (isTarget ? 15000 : 0),
+        highlight: isActive || isTarget,
+        alwaysShow: isActive || isTarget,
+      });
+    }
+    labels.render(labelItems, camera);
+    renderer.render(scene, camera);
+  });
+  loop.start();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

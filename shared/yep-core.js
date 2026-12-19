@@ -6,6 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'yep_hub_v1';
+  const WIN_NAME_PREFIX = 'YEP_STATE_V2:';
 
   const MUSIC_TRACKS = [
     'Music/edm-gaming-music-335408.mp3',
@@ -61,6 +62,7 @@
     rosterMode: 'list', // default: 'list' (Danh sách người) | 'count' (Roll theo số)
     countConfig: { start: 1, total: 50, prefix: 'Số #' },
     nameList: DEFAULT_NAME_LIST.slice(),
+    listCleared: false,
     excludedNames: [], // explicitly excluded numbers/names (especially for 'count' mode)
     autoExcludeWinners: true,
     winners: [], // { name, game, prize, timestamp, excluded }
@@ -69,23 +71,50 @@
       muted: false,
       showFps: false,
     },
+    _savedAt: 0,
   };
 
   function cloneDefault() {
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
 
+  function readWindowNameState() {
+    try {
+      if (typeof global.name === 'string' && global.name.startsWith(WIN_NAME_PREFIX)) {
+        return JSON.parse(global.name.slice(WIN_NAME_PREFIX.length));
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function loadState() {
     try {
-      const raw = global.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return cloneDefault();
-      const parsed = JSON.parse(raw);
+      let lsParsed = null;
+      try {
+        const raw = global.localStorage.getItem(STORAGE_KEY);
+        if (raw) lsParsed = JSON.parse(raw);
+      } catch (_) {}
+
+      const wnParsed = readWindowNameState();
+      const isFileProto = global.location && global.location.protocol === 'file:';
+      let parsed = lsParsed;
+      if (isFileProto) {
+        if (wnParsed && (!lsParsed || (wnParsed._savedAt || 0) >= (lsParsed._savedAt || 0))) {
+          parsed = wnParsed;
+        }
+      } else if (!parsed && wnParsed) {
+        parsed = wnParsed;
+      }
+
+      if (!parsed) return cloneDefault();
+
       const merged = {
         ...cloneDefault(),
         ...parsed,
         countConfig: { ...DEFAULT_STATE.countConfig, ...(parsed.countConfig || {}) },
         settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
         nameList: Array.isArray(parsed.nameList) ? parsed.nameList : DEFAULT_NAME_LIST.slice(),
+        listCleared: Boolean(parsed.listCleared),
         excludedNames: Array.isArray(parsed.excludedNames) ? parsed.excludedNames : [],
         winners: Array.isArray(parsed.winners) ? parsed.winners : [],
       };
@@ -93,7 +122,7 @@
       if (!parsed.schemaVersion || parsed.schemaVersion < 2) {
         merged.schemaVersion = 2;
         merged.rosterMode = 'list';
-        if (!merged.nameList.length) merged.nameList = DEFAULT_NAME_LIST.slice();
+        if (!merged.nameList.length && !merged.listCleared) merged.nameList = DEFAULT_NAME_LIST.slice();
         saveState(merged);
       }
       return merged;
@@ -104,10 +133,17 @@
 
   function saveState(next) {
     try {
-      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch (_) {
-      // Ignore storage quota / private mode issues
-    }
+      if (next && typeof next === 'object') next._savedAt = Date.now();
+      const json = JSON.stringify(next);
+      try {
+        global.localStorage.setItem(STORAGE_KEY, json);
+      } catch (_) {
+        // Ignore storage quota / private mode issues
+      }
+      if (json.length < 250000) {
+        try { global.name = WIN_NAME_PREFIX + json; } catch (_) {}
+      }
+    } catch (_) {}
     return next;
   }
 
@@ -152,23 +188,21 @@
   function getActivePlayers(opts) {
     const options = opts || {};
     const st = loadState();
-    const raw =
-      st.rosterMode === 'count'
-        ? generateNumberList(st.countConfig.start, st.countConfig.total, st.countConfig.prefix)
-        : (st.nameList.length > 0 ? st.nameList.slice() : DEFAULT_NAME_LIST.slice());
-
-    if (options.includeExcluded === true) return raw;
-
-    const excludedSet = new Set(Array.isArray(st.excludedNames) ? st.excludedNames : []);
-    if (st.autoExcludeWinners && st.winners.length > 0) {
-      st.winners.forEach((w) => {
-        if (w && w.name && w.excluded !== false) excludedSet.add(w.name);
-      });
+    if (st.rosterMode === 'count') {
+      const raw = generateNumberList(st.countConfig.start, st.countConfig.total, st.countConfig.prefix);
+      if (options.includeExcluded === true) return raw;
+      const excludedSet = new Set(Array.isArray(st.excludedNames) ? st.excludedNames : []);
+      if (excludedSet.size === 0) return raw;
+      const filtered = raw.filter((name) => !excludedSet.has(name));
+      return filtered.length > 0 ? filtered : raw;
     }
 
-    if (excludedSet.size === 0) return raw;
-    const filtered = raw.filter((name) => !excludedSet.has(name));
-    return filtered.length > 0 ? filtered : raw;
+    // List mode: st.nameList is the single source of truth!
+    // Confirmed removals already delete directly from st.nameList, and Undo restores directly to st.nameList.
+    // Never ghost-filter freshly pasted names using old st.winners history!
+    if (st.nameList.length > 0) return st.nameList.slice();
+    if (st.listCleared) return [];
+    return DEFAULT_NAME_LIST.slice();
   }
 
   function recordWinners(names, gameTitle, prizeLabel, opts) {
@@ -221,6 +255,7 @@
           const before = st.nameList.length;
           st.nameList = st.nameList.filter((n) => !removeSet.has(n));
           actuallyRemoved = before - st.nameList.length;
+          if (st.nameList.length === 0) st.listCleared = true;
         }
         if (!Array.isArray(st.excludedNames)) st.excludedNames = [];
         const exSet = new Set(st.excludedNames);
@@ -275,6 +310,7 @@
         }
         if (st.rosterMode === 'list' && !st.nameList.includes(targetName)) {
           st.nameList.push(targetName);
+          st.listCleared = false;
         }
       }
     });
@@ -680,6 +716,7 @@
           taEl.dataset.yepLocalEdited = '0';
           taEl.dispatchEvent(new Event('input', { bubbles: true }));
           taEl.dispatchEvent(new Event('change', { bubbles: true }));
+          taEl.dispatchEvent(new CustomEvent('yep:rostersync', { bubbles: true, detail: { players: nextList } }));
         }
       }
       if (typeof o.onSyncRoster === 'function') {
@@ -1098,6 +1135,7 @@
     let rafId = 0;
     let running = false;
     let lastTs = 0;
+    let warmupFrames = 0;
 
     function frame(ts) {
       if (!running) return;
@@ -1107,7 +1145,9 @@
         return;
       }
       if (!lastTs) lastTs = ts;
-      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      const maxDt = warmupFrames < 2 ? 0.033 : 0.05;
+      if (warmupFrames < 2) warmupFrames++;
+      const dt = Math.min((ts - lastTs) / 1000, maxDt);
       lastTs = ts;
       tickFpsSample();
       stepFn(dt, ts / 1000);
@@ -1118,6 +1158,7 @@
         if (running) return;
         running = true;
         lastTs = 0;
+        warmupFrames = 0;
         rafId = global.requestAnimationFrame(frame);
       },
       stop() {
@@ -1273,6 +1314,13 @@
     syncBtn.textContent = '🔄 Lấy từ Hub';
     headerRow.appendChild(syncBtn);
 
+    const saveHubBtn = document.createElement('button');
+    saveHubBtn.type = 'button';
+    saveHubBtn.className = 'yep-roster-chip';
+    saveHubBtn.textContent = '💾 Lưu về Hub';
+    saveHubBtn.title = 'Đồng bộ danh sách trong ô này ngược về danh sách tổng trên Hub';
+    headerRow.appendChild(saveHubBtn);
+
     const row2 = document.createElement('div');
     row2.className = 'yep-roster-row';
 
@@ -1322,13 +1370,19 @@
     function updateBadge() {
       const count = parseNameLines(ta.value).length;
       if (badgeEl) badgeEl.textContent = `${count} người`;
+      const dirty = ta.dataset.yepLocalEdited === '1';
+      saveHubBtn.classList.toggle('primary', dirty);
     }
 
-    function applyList(list) {
-      ta.value = list.join('\n');
+    function applyList(list, silentEvent) {
+      const arr = Array.isArray(list) ? list : [];
+      ta.value = arr.join('\n');
       ta.dataset.yepLocalEdited = '0';
-      ta.dispatchEvent(new Event('input', { bubbles: true }));
-      ta.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!silentEvent) {
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        ta.dispatchEvent(new Event('change', { bubbles: true }));
+        ta.dispatchEvent(new CustomEvent('yep:rostersync', { bubbles: true, detail: { players: arr } }));
+      }
       updateBadge();
     }
 
@@ -1376,26 +1430,64 @@
       toast(`🔄 Đã đồng bộ ${active.length} người từ Hub`);
     });
 
+    saveHubBtn.addEventListener('click', async () => {
+      const current = parseNameLines(ta.value);
+      if (current.length < 2) {
+        toast('⚠️ Cần ít nhất 2 người chơi để lưu về Hub!');
+        return;
+      }
+      const stNow = loadState();
+      const prevHubCount = getActivePlayers().length;
+      if (prevHubCount > 0 && current.join('\n') !== getActivePlayers().join('\n')) {
+        const ok = await confirmDialog({
+          title: '💾 Lưu danh sách này về Hub tổng?',
+          message: `Cập nhật danh sách tổng trên Hub từ ${prevHubCount} người thành ${current.length} người để toàn bộ 34 game cùng dùng?`,
+          confirmText: `💾 Lưu ${current.length} người về Hub`,
+          cancelText: 'Hủy',
+        });
+        if (ok !== true) return;
+      }
+      updateState((s) => {
+        s.rosterMode = 'list';
+        s.nameList = current;
+        s.listCleared = false;
+      });
+      ta.dataset.yepLocalEdited = '0';
+      updateBadge();
+      toast(`💾 Đã lưu ${current.length} người về danh sách tổng trên Hub!`);
+    });
+
     ta.addEventListener('input', (e) => {
       if (e && e.isTrusted) ta.dataset.yepLocalEdited = '1';
       updateBadge();
     });
 
-    // Auto-populate from Hub if user configured roster OR if textarea is currently empty
-    const hasSavedHub = Boolean(global.localStorage.getItem(STORAGE_KEY));
-    const isEmpty = parseNameLines(ta.value).length < 2;
-    if (options.autoFill !== false && (hasSavedHub || isEmpty)) {
+    // ALWAYS pull authoritative Hub roster on initial bind (overrides legacy hardcoded textarea defaults!)
+    if (options.autoFill !== false) {
       const active = getActivePlayers();
-      if (active.length >= 2) {
-        applyList(active);
-      } else {
-        updateBadge();
-      }
+      applyList(active);
     } else {
       updateBadge();
     }
 
-    return { bar, applyList, applyNumbers, updateBadge };
+    // Live cross-tab & Back/Forward (bfcache) Hub -> Game auto-sync
+    function syncFromHubIfClean() {
+      if (ta.dataset.yepLocalEdited === '1' || _roundActive) return;
+      const latest = getActivePlayers();
+      const cur = parseNameLines(ta.value);
+      if (latest.join('\n') !== cur.join('\n')) {
+        applyList(latest);
+      }
+    }
+    global.addEventListener('storage', (e) => {
+      if (!e || !e.key || e.key === STORAGE_KEY) syncFromHubIfClean();
+    });
+    global.addEventListener('pageshow', syncFromHubIfClean);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncFromHubIfClean();
+    });
+
+    return { bar, applyList, applyNumbers, updateBadge, syncFromHub: syncFromHubIfClean };
   }
 
   // Export global API

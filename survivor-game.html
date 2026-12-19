@@ -348,16 +348,7 @@
         <div id="setupPanel">
             <h1>🤖 AI Survivor</h1>
             <label>Danh sách tên (mỗi tên một dòng):</label>
-            <textarea id="nameInput" placeholder="Nhập tên người chơi...&#10;Ví dụ:&#10;Nguyễn Văn A&#10;Trần Thị B&#10;Lê Văn C&#10;...">Nguyễn Văn An
-Trần Thị Bình
-Lê Hoàng Cường
-Phạm Thị Dung
-Hoàng Văn Em
-Vũ Thị Phương
-Đặng Minh Giang
-Bùi Thị Hương
-Đinh Văn Inh
-Ngô Thị Kim</textarea>
+            <textarea id="nameInput" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
             
             <label>Thời gian mỗi lần bắt (giây):</label>
             <input type="number" id="captureTime" value="8" min="1" max="10">
@@ -1247,7 +1238,7 @@ Ngô Thị Kim</textarea>
             captureTimeSeconds = Math.max(2, Math.min(20, Number.isNaN(parsedCap) ? 8 : parsedCap));
             totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTot) ? 120 : parsedTot));
             
-            names = nameText.split('\n').map(n => n.trim()).filter(Boolean);
+            names = window.YEP ? YEP.parseNameLines(nameText) : nameText.split('\n').map(n => n.trim()).filter(Boolean);
             
             if (names.length < 2) {
                 alert('Vui lòng nhập ít nhất 2 tên!');
@@ -1263,6 +1254,7 @@ Ngô Thị Kim</textarea>
             // Initialize audio (no background music)
             initAudio();
 
+            if (window.YEP3D) YEP3D.clearMixers();
             init3DScene();
             robot = createRobot();
 

@@ -159,76 +159,166 @@
     return propPivot;
   }
 
+  // ── Pure Three.js r128 Vertex-Color Geometry Merger (Turns N-part models into 1 Draw Call!) ──
+  function mergeColoredParts(parts) {
+    const THREE = global.THREE;
+    const expanded = [];
+    let totalVerts = 0;
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const eul = new THREE.Euler();
+    const vPos = new THREE.Vector3();
+    const vScale = new THREE.Vector3();
+    const col = new THREE.Color();
+
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (!p || !p.geo) continue;
+      const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+      vPos.set(p.pos ? p.pos[0] : 0, p.pos ? p.pos[1] : 0, p.pos ? p.pos[2] : 0);
+      eul.set(p.rot ? p.rot[0] : 0, p.rot ? p.rot[1] : 0, p.rot ? p.rot[2] : 0);
+      q.setFromEuler(eul);
+      vScale.set(p.scale ? p.scale[0] : 1, p.scale ? p.scale[1] : 1, p.scale ? p.scale[2] : 1);
+      m4.compose(vPos, q, vScale);
+      g.applyMatrix4(m4);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const posArr = g.attributes.position.array;
+      const normArr = g.attributes.normal.array;
+      const count = g.attributes.position.count;
+      col.set(p.color != null ? p.color : 0xffffff);
+      expanded.push({ posArr, normArr, count, r: col.r, g: col.g, b: col.b });
+      totalVerts += count;
+      g.dispose();
+    }
+
+    const outPos = new Float32Array(totalVerts * 3);
+    const outNorm = new Float32Array(totalVerts * 3);
+    const outCol = new Float32Array(totalVerts * 3);
+    let off = 0;
+    for (let i = 0; i < expanded.length; i++) {
+      const e = expanded[i];
+      outPos.set(e.posArr, off);
+      outNorm.set(e.normArr, off);
+      for (let v = 0; v < e.count; v++) {
+        outCol[off + v * 3] = e.r;
+        outCol[off + v * 3 + 1] = e.g;
+        outCol[off + v * 3 + 2] = e.b;
+      }
+      off += e.count * 3;
+    }
+
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(outNorm, 3));
+    merged.setAttribute('color', new THREE.BufferAttribute(outCol, 3));
+    merged.computeBoundingSphere();
+    return merged;
+  }
+
   function createThemedCrowdLite(key, opts) {
     const THREE = global.THREE;
     const o = opts || {};
     const group = new THREE.Group();
-    const scale = (o.scale || 1) * 0.85;
+    const scale = (o.scale || 1) * 0.92;
     const colHex = o.color != null ? o.color : 0xfbbf24;
-    const bodyMat = cachedMat('lite:' + key + ':' + colHex, () => new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.35, metalness: 0.15 }));
-    const accentMat = cachedMat('lite:orange', () => new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 }));
-    const darkMat = cachedMat('lite:dark', () => new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+    const saddleHex = o.saddleColor != null ? o.saddleColor : 0xef4444;
+    const propKey = o.prop || '';
+    const vtxMat = cachedMat('mat:crowdVtxStd', () => new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.42,
+      metalness: 0.14,
+    }));
 
-    if (key === 'duck') {
-      const yellowMat = cachedMat('lite:duckYel', () => new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.3, metalness: 0.08 }));
-      const body = new THREE.Mesh(cachedGeo('geo:liteDuckBody', () => new THREE.SphereGeometry(0.85, 10, 8)), yellowMat);
-      body.scale.set(0.85, 0.72, 1.2); body.position.set(0, 0.65, 0);
-      const head = new THREE.Mesh(cachedGeo('geo:liteDuckHead', () => new THREE.SphereGeometry(0.5, 10, 8)), yellowMat);
-      head.position.set(0, 1.38, 0.55);
-      const beak = new THREE.Mesh(cachedGeo('geo:liteDuckBeak', () => new THREE.ConeGeometry(0.22, 0.48, 8)), accentMat);
-      beak.rotation.x = Math.PI / 2; beak.position.set(0, 1.32, 1.05);
-      const ring = new THREE.Mesh(cachedGeo('geo:liteDuckRing', () => new THREE.TorusGeometry(0.92, 0.18, 6, 14)), bodyMat);
-      ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.42, 0);
-      group.add(body, head, beak, ring);
-    } else if (key === 'fox') {
-      const body = new THREE.Mesh(cachedGeo('geo:liteFoxBody', () => new THREE.BoxGeometry(0.75, 0.72, 1.65)), bodyMat);
-      body.position.set(0, 0.95, 0);
-      const head = new THREE.Mesh(cachedGeo('geo:liteFoxHead', () => new THREE.ConeGeometry(0.45, 0.9, 6)), bodyMat);
-      head.rotation.x = Math.PI / 2; head.position.set(0, 1.32, 1.02);
-      const tail = new THREE.Mesh(cachedGeo('geo:liteFoxTail', () => new THREE.ConeGeometry(0.28, 1.05, 6)), accentMat);
-      tail.rotation.x = -Math.PI / 2.4; tail.position.set(0, 1.15, -1.1);
-      group.add(body, head, tail);
-    } else if (key === 'parrot' || key === 'stork' || key === 'flamingo') {
-      const body = new THREE.Mesh(cachedGeo('geo:liteBirdBody', () => new THREE.ConeGeometry(0.45, 1.5, 8)), bodyMat);
-      body.rotation.x = Math.PI / 2; body.position.set(0, 1.0, 0);
-      const wingL = new THREE.Mesh(cachedGeo('geo:liteBirdWing', () => new THREE.BoxGeometry(1.5, 0.08, 0.65)), bodyMat);
-      wingL.position.set(-0.75, 1.05, 0);
-      const wingR = new THREE.Mesh(cachedGeo('geo:liteBirdWing', () => new THREE.BoxGeometry(1.5, 0.08, 0.65)), bodyMat);
-      wingR.position.set(0.75, 1.05, 0);
-      group.add(body, wingL, wingR);
-      group.userData.wingL = wingL; group.userData.wingR = wingR;
-    } else if (key === 'truck') {
-      const cargo = new THREE.Mesh(cachedGeo('geo:liteTruckCargo', () => new THREE.BoxGeometry(1.4, 1.25, 2.2)), bodyMat);
-      cargo.position.set(0, 1.1, -0.35);
-      const cab = new THREE.Mesh(cachedGeo('geo:liteTruckCab', () => new THREE.BoxGeometry(1.3, 0.95, 0.95)), accentMat);
-      cab.position.set(0, 0.92, 1.12);
-      const base = new THREE.Mesh(cachedGeo('geo:liteTruckBase', () => new THREE.BoxGeometry(1.48, 0.32, 3.2)), darkMat);
-      base.position.set(0, 0.32, 0.15);
-      group.add(cargo, cab, base);
-    } else if (key === 'horse') {
-      const coatMat = cachedMat('lite:horseCoat:' + colHex, () => new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.55, metalness: 0.08 }));
-      const saddleMat = cachedMat('lite:horseSaddle:' + (o.saddleColor || 0xef4444), () => new THREE.MeshStandardMaterial({ color: o.saddleColor || 0xef4444, roughness: 0.35 }));
-      const torso = new THREE.Mesh(cachedGeo('geo:liteHorseTorso', () => new THREE.BoxGeometry(0.76, 0.82, 2.15)), coatMat);
-      torso.position.set(0, 1.48, 0);
-      const neck = new THREE.Mesh(cachedGeo('geo:liteHorseNeck', () => new THREE.BoxGeometry(0.42, 0.95, 0.52)), coatMat);
-      neck.position.set(0, 2.08, 0.95); neck.rotation.x = 0.42;
-      const head = new THREE.Mesh(cachedGeo('geo:liteHorseHead', () => new THREE.BoxGeometry(0.36, 0.38, 0.85)), coatMat);
-      head.position.set(0, 2.42, 1.42); head.rotation.x = 0.25;
-      const tail = new THREE.Mesh(cachedGeo('geo:liteHorseTail', () => new THREE.ConeGeometry(0.18, 0.95, 6)), darkMat);
-      tail.position.set(0, 1.42, -1.32); tail.rotation.x = -0.8;
-      const saddle = new THREE.Mesh(cachedGeo('geo:liteHorseSaddle', () => new THREE.BoxGeometry(0.84, 0.28, 0.85)), saddleMat);
-      saddle.position.set(0, 1.85, -0.05);
-      const legGeo = cachedGeo('geo:liteHorseLeg', () => new THREE.BoxGeometry(0.18, 1.12, 0.2));
-      const fL = new THREE.Mesh(legGeo, coatMat); fL.position.set(-0.24, 0.56, 0.78);
-      const fR = new THREE.Mesh(legGeo, coatMat); fR.position.set(0.24, 0.56, 0.78);
-      const bL = new THREE.Mesh(legGeo, coatMat); bL.position.set(-0.24, 0.56, -0.78);
-      const bR = new THREE.Mesh(legGeo, coatMat); bR.position.set(0.24, 0.56, -0.78);
-      group.add(torso, neck, head, tail, saddle, fL, fR, bL, bR);
-      group.userData.horseLegs = [fL, fR, bL, bR];
-    } else {
-      return createStyledCharacter({ color: o.color, prop: o.prop, hat: o.hat, scale: scale });
-    }
+    // Build & cache ONE merged BufferGeometry per (key, colHex, prop) -> 1 SINGLE DRAW CALL per actor!
+    const geoKey = `mergedLite:${key}:${colHex}:${propKey}:${key === 'horse' ? saddleHex : ''}`;
+    const mergedGeo = cachedGeo(geoKey, () => {
+      if (key === 'duck') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:sph10', () => new THREE.SphereGeometry(0.85, 8, 6)), color: 0xfde047, pos: [0, 0.65, 0], scale: [0.85, 0.72, 1.2] },
+          { geo: cachedGeo('p:sph8', () => new THREE.SphereGeometry(0.5, 8, 6)), color: 0xfde047, pos: [0, 1.38, 0.55] },
+          { geo: cachedGeo('p:beak', () => new THREE.ConeGeometry(0.22, 0.48, 6)), color: 0xf97316, pos: [0, 1.32, 1.05], rot: [Math.PI / 2, 0, 0] },
+          { geo: cachedGeo('p:ring12', () => new THREE.TorusGeometry(0.92, 0.18, 6, 12)), color: colHex, pos: [0, 0.42, 0], rot: [Math.PI / 2, 0, 0] },
+        ]);
+      }
+      if (key === 'fox') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:foxB', () => new THREE.BoxGeometry(0.75, 0.72, 1.65)), color: colHex, pos: [0, 0.95, 0] },
+          { geo: cachedGeo('p:foxH', () => new THREE.ConeGeometry(0.45, 0.9, 6)), color: colHex, pos: [0, 1.32, 1.02], rot: [Math.PI / 2, 0, 0] },
+          { geo: cachedGeo('p:foxT', () => new THREE.ConeGeometry(0.28, 1.05, 6)), color: 0xfff7ed, pos: [0, 1.15, -1.1], rot: [-Math.PI / 2.4, 0, 0] },
+          { geo: cachedGeo('p:foxL', () => new THREE.BoxGeometry(0.2, 0.62, 0.2)), color: 0x1e293b, pos: [-0.24, 0.31, 0.52] },
+          { geo: cachedGeo('p:foxL', () => new THREE.BoxGeometry(0.2, 0.62, 0.2)), color: 0x1e293b, pos: [0.24, 0.31, 0.52] },
+          { geo: cachedGeo('p:foxL', () => new THREE.BoxGeometry(0.2, 0.62, 0.2)), color: 0x1e293b, pos: [-0.24, 0.31, -0.52] },
+          { geo: cachedGeo('p:foxL', () => new THREE.BoxGeometry(0.2, 0.62, 0.2)), color: 0x1e293b, pos: [0.24, 0.31, -0.52] },
+        ]);
+      }
+      if (key === 'parrot' || key === 'stork' || key === 'flamingo') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:birdB', () => new THREE.ConeGeometry(0.45, 1.5, 6)), color: colHex, pos: [0, 1.0, 0], rot: [Math.PI / 2, 0, 0] },
+          { geo: cachedGeo('p:birdW', () => new THREE.BoxGeometry(1.6, 0.1, 0.65)), color: colHex, pos: [-0.75, 1.05, 0], rot: [0, 0, 0.18] },
+          { geo: cachedGeo('p:birdW', () => new THREE.BoxGeometry(1.6, 0.1, 0.65)), color: colHex, pos: [0.75, 1.05, 0], rot: [0, 0, -0.18] },
+        ]);
+      }
+      if (key === 'truck') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:trkCargo', () => new THREE.BoxGeometry(1.4, 1.25, 2.2)), color: colHex, pos: [0, 1.1, -0.35] },
+          { geo: cachedGeo('p:trkCab', () => new THREE.BoxGeometry(1.3, 0.95, 0.95)), color: 0xfbbf24, pos: [0, 0.92, 1.12] },
+          { geo: cachedGeo('p:trkBase', () => new THREE.BoxGeometry(1.48, 0.32, 3.2)), color: 0x1e293b, pos: [0, 0.32, 0.15] },
+        ]);
+      }
+      if (key === 'horse') {
+        const legG = cachedGeo('p:hLeg', () => new THREE.BoxGeometry(0.18, 1.12, 0.2));
+        return mergeColoredParts([
+          { geo: cachedGeo('p:hTorso', () => new THREE.BoxGeometry(0.76, 0.82, 2.15)), color: colHex, pos: [0, 1.48, 0] },
+          { geo: cachedGeo('p:hNeck', () => new THREE.BoxGeometry(0.42, 0.95, 0.52)), color: colHex, pos: [0, 2.08, 0.95], rot: [0.42, 0, 0] },
+          { geo: cachedGeo('p:hHead', () => new THREE.BoxGeometry(0.36, 0.38, 0.85)), color: colHex, pos: [0, 2.42, 1.42], rot: [0.25, 0, 0] },
+          { geo: cachedGeo('p:hTail', () => new THREE.ConeGeometry(0.18, 0.95, 6)), color: 0x1e293b, pos: [0, 1.42, -1.32], rot: [-0.8, 0, 0] },
+          { geo: cachedGeo('p:hSaddle', () => new THREE.BoxGeometry(0.84, 0.28, 0.85)), color: saddleHex, pos: [0, 1.85, -0.05] },
+          { geo: legG, color: colHex, pos: [-0.24, 0.56, 0.78] },
+          { geo: legG, color: colHex, pos: [0.24, 0.56, 0.78] },
+          { geo: legG, color: colHex, pos: [-0.24, 0.56, -0.78] },
+          { geo: legG, color: colHex, pos: [0.24, 0.56, -0.78] },
+        ]);
+      }
+      // Human / Robot / Soldier stylized 1-draw-call character
+      const isRobot = key === 'robot';
+      const headCol = isRobot ? colHex : 0xffd5b5;
+      const hairCol = isRobot ? 0x22d3ee : 0x1e293b;
+      const parts = [
+        { geo: cachedGeo('p:cLeg', () => new THREE.CylinderGeometry(0.16, 0.14, 0.78, 6)), color: 0x1e293b, pos: [-0.2, 0.39, 0] },
+        { geo: cachedGeo('p:cLeg', () => new THREE.CylinderGeometry(0.16, 0.14, 0.78, 6)), color: 0x1e293b, pos: [0.2, 0.39, 0] },
+        { geo: cachedGeo('p:cTorso', () => new THREE.CylinderGeometry(0.38, 0.44, 0.98, 8)), color: colHex, pos: [0, 1.24, 0] },
+        { geo: cachedGeo('p:cArm', () => new THREE.CylinderGeometry(0.12, 0.11, 0.74, 6)), color: colHex, pos: [-0.52, 1.24, 0], rot: [0, 0, 0.22] },
+        { geo: cachedGeo('p:cArm', () => new THREE.CylinderGeometry(0.12, 0.11, 0.74, 6)), color: colHex, pos: [0.52, 1.24, 0], rot: [0, 0, -0.22] },
+        { geo: cachedGeo('p:cHead', () => new THREE.SphereGeometry(0.42, 8, 7)), color: headCol, pos: [0, 2.08, 0] },
+        { geo: cachedGeo('p:cCap', () => new THREE.SphereGeometry(0.43, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.52)), color: hairCol, pos: [0, 2.13, 0] },
+      ];
+      if (propKey === 'beer') {
+        parts.push(
+          { geo: cachedGeo('p:cBeer', () => new THREE.CylinderGeometry(0.2, 0.17, 0.44, 6)), color: 0xf59e0b, pos: [0.64, 1.05, 0.28] },
+          { geo: cachedGeo('p:cFoam', () => new THREE.SphereGeometry(0.2, 6, 5)), color: 0xfffbeb, pos: [0.64, 1.28, 0.28], scale: [1, 0.55, 1] }
+        );
+      } else if (propKey === 'pan') {
+        parts.push(
+          { geo: cachedGeo('p:cPanH', () => new THREE.CylinderGeometry(0.05, 0.05, 0.65, 5)), color: 0x334155, pos: [0.64, 1.0, 0.35], rot: [Math.PI / 2, 0, 0] },
+          { geo: cachedGeo('p:cPan', () => new THREE.CylinderGeometry(0.4, 0.38, 0.12, 8)), color: 0x1e293b, pos: [0.64, 1.0, 0.9] }
+        );
+      }
+      return mergeColoredParts(parts);
+    });
+
+    const bodyMesh = new THREE.Mesh(mergedGeo, vtxMat);
+    group.add(bodyMesh);
     group.scale.setScalar(scale);
+
+    // Provide safe lightweight dummy animation hooks so legacy scripts never throw if accessing .rotation
+    const dummyJoint = () => ({ rotation: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: 0 } });
+    group.userData.leftLeg = dummyJoint();
+    group.userData.rightLeg = dummyJoint();
+    group.userData.leftArm = dummyJoint();
+    group.userData.rightArm = dummyJoint();
+    group.userData.head = dummyJoint();
+    group.userData.outfitColor = colHex;
+    group.userData.isMergedLite = true;
     return group;
   }
 
@@ -243,6 +333,7 @@
     if ((o.crowdTotal || 0) > 48 && !o.forceGLB && !o.forceAnimate) {
       const lite = createThemedCrowdLite(key, {
         color: o.color,
+        saddleColor: o.saddleColor,
         prop: o.prop,
         hat: o.hat,
         scale: scale,
@@ -314,22 +405,28 @@
           const mats = Array.isArray(node.material) ? node.material : [node.material];
           const nextMats = mats.map((baseMat) => {
             if (!baseMat || typeof baseMat.clone !== 'function') return baseMat;
-            const m = baseMat.clone();
-            if (tintColor && m.color) {
-              const blend = o.tintStrength != null ? o.tintStrength : (key === 'horse' ? 0.62 : key === 'robot' ? 0.52 : 0.34);
-              m.color.lerp(tintColor, blend);
-            }
-            if (emColor && m.emissive) {
-              m.emissive.copy(emColor);
-              m.emissiveIntensity = o.emissiveIntensity != null ? o.emissiveIntensity : 0.35;
-            }
-            if (clipPlanes) {
-              m.clippingPlanes = clipPlanes;
-              m.clipShadows = true;
-              m.side = THREE.DoubleSide;
-            }
-            if (node.morphTargetInfluences) m.morphTargets = true;
-            return m;
+            const buildMat = () => {
+              const m = baseMat.clone();
+              if (tintColor && m.color) {
+                const blend = o.tintStrength != null ? o.tintStrength : (key === 'horse' ? 0.62 : key === 'robot' ? 0.52 : 0.34);
+                m.color.lerp(tintColor, blend);
+              }
+              if (emColor && m.emissive) {
+                m.emissive.copy(emColor);
+                m.emissiveIntensity = o.emissiveIntensity != null ? o.emissiveIntensity : 0.35;
+              }
+              if (clipPlanes) {
+                m.clippingPlanes = clipPlanes;
+                m.clipShadows = true;
+                m.side = THREE.DoubleSide;
+              }
+              if (node.morphTargetInfluences) m.morphTargets = true;
+              return m;
+            };
+            // Cache tinted GLB materials by palette key (unless unique clippingPlanes are used) to eliminate shader-compile stutter on Start!
+            if (clipPlanes) return buildMat();
+            const matKey = `glbMat:${key}:${baseMat.uuid}:${tintColor ? tintColor.getHexString() : '-'}:${emColor ? emColor.getHexString() : '-'}:${o.emissiveIntensity ?? '-'}:${node.morphTargetInfluences ? 1 : 0}`;
+            return cachedMat(matKey, buildMat);
           });
           node.material = Array.isArray(node.material) ? nextMats : nextMats[0];
         }
@@ -853,6 +950,21 @@
     const body = new THREE.Mesh(bodyGeo, bodyMat);
     group.add(body);
 
+    if (compact) {
+      // Ultra-fast 1-draw-call fish for large crowds (>48 players) -> cuts draw calls in half!
+      const mergedFishKey = 'mergedFish:' + c.getHexString();
+      const mergedFishGeo = cachedGeo(mergedFishKey, () => mergeColoredParts([
+        { geo: bodyGeo, color: c.getHex(), pos: [0, 0, 0] },
+        { geo: tailGeo, color: c.clone().lerp(new THREE.Color(0xffffff), 0.42).getHex(), pos: [2.35, 0, 0] },
+        { geo: dorsalGeo, color: 0xfef08a, pos: [-0.2, 0.72, 0] },
+      ]));
+      const fishVtxMat = cachedMat('mat:crowdVtxStd', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.2 }));
+      group.remove(body);
+      group.add(new THREE.Mesh(mergedFishGeo, fishVtxMat));
+      group.userData.tail = { rotation: { x: 0, y: 0, z: 0 } };
+      return group;
+    }
+
     // Animated Tail Pivot
     const tail = new THREE.Mesh(tailGeo, finMat);
     tail.position.set(2.35, 0, 0);
@@ -955,6 +1067,19 @@
     const ctx = canvas.getContext('2d');
     let W = 0, H = 0, dpr = 1;
     const projVec = new global.THREE.Vector3();
+    const textWidthCache = new Map();
+
+    function getTextWidth(fs, text) {
+      const k = fs + '|' + text;
+      let w = textWidthCache.get(k);
+      if (w === undefined) {
+        ctx.font = `800 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+        w = ctx.measureText(text).width;
+        if (textWidthCache.size > 2400) textWidthCache.clear();
+        textWidthCache.set(k, w);
+      }
+      return w;
+    }
 
     function resize() {
       dpr = Math.min(global.devicePixelRatio || 1, getQuality().maxDpr);
@@ -1015,10 +1140,9 @@
         if (useCollisionCull && toDraw.length >= maxDrawn && !projected[i].it.highlight && !projected[i].it.alwaysShow) continue;
         const p = projected[i];
         const fs = p.it.highlight ? Math.max(20, baseFontSize + 2) : baseFontSize;
-        ctx.font = `800 ${fs}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
         const raw = String(p.it.name || '');
         const text = raw.length > maxChars ? raw.slice(0, maxChars - 1) + '…' : raw;
-        const tw = ctx.measureText(text).width;
+        const tw = getTextWidth(fs, text);
         const pw = Math.ceil(tw + 26);
         const ph = fs + 14;
         const rx = Math.round(p.x - pw / 2);
@@ -1262,6 +1386,7 @@
     createStyledCharacter,
     createStyledFish,
     createInstancedTrees,
+    mergeColoredParts,
     createCanvasLabelLayer,
     createCrispSpriteLabel,
     createInstancedConfetti,
