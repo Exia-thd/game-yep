@@ -128,6 +128,10 @@
     </div>
   </div>
   <div class="field">
+    <label for="revealDuration">⏱️ Thời gian hiệu ứng mở (giây)</label>
+    <input type="number" id="revealDuration" min="0.5" max="8" step="0.5" value="1.5" />
+  </div>
+  <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
     <textarea id="playerInput"></textarea>
   </div>
@@ -185,6 +189,8 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const revDurCtrl = YEP.bindDurationInput('#revealDuration', 'dragon_egg_pick', { presets: [1, 1.5, 3, 5], min: 0.5, max: 8, step: 0.5, fallback: 1.5 });
+  let openTotalDur = 1.5;
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -458,6 +464,7 @@
 
     activeSlot = slot;
     slot.opened = true;
+    openTotalDur = revDurCtrl ? revDurCtrl.getValue() : 1.5;
     if (!slot.eggPivot) {
       slot.closedMesh.visible = false;
       const ped = new THREE.Mesh(pedGeo, pedMat);
@@ -734,7 +741,9 @@
       focusLight.position.set(activeSlot.x, 6.2, activeSlot.z + 2.5);
       focusLight.intensity = 3.8;
 
-      if (animT < 0.78) {
+      const wobbleEnd = openTotalDur * 0.52;
+      const crackDur = Math.max(0.25, openTotalDur - wobbleEnd);
+      if (animT < wobbleEnd) {
         burstTriggered = false;
         activeSlot.eggPivot.rotation.z = Math.sin(animT * 46) * 0.28;
         activeSlot.eggPivot.position.y = 2.05 + Math.abs(Math.sin(animT * 20)) * 0.55;
@@ -748,7 +757,7 @@
         }
         activeSlot.eggPivot.rotation.z = 0;
         activeSlot.eggPivot.position.y = 2.05;
-        const p = Math.min(1, (animT - 0.78) / 0.68);
+        const p = Math.min(1, (animT - wobbleEnd) / crackDur);
         const ease = 1 - Math.pow(1 - p, 3);
         // Upper shell blasts skyward & tilts open, lower shell stays cracked on pedestal!
         activeSlot.upperShell.position.set(ease * 1.4, ease * 4.5, -ease * 1.6);
@@ -761,7 +770,7 @@
         shockMat.opacity = Math.max(0, 0.9 * (1 - p));
       }
 
-      if (animT >= 1.5) {
+      if (animT >= openTotalDur) {
         shockMat.opacity = 0;
         showSlotReveal(activeSlot);
       }

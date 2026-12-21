@@ -91,6 +91,10 @@
     </div>
   </div>
   <div class="field">
+    <label for="scanDuration">⏱️ Thời gian quét mỗi người (giây)</label>
+    <input type="number" id="scanDuration" min="1" max="15" step="0.5" value="3" />
+  </div>
+  <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
     <textarea id="playerInput"></textarea>
   </div>
@@ -112,6 +116,8 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const scanDurCtrl = YEP.bindDurationInput('#scanDuration', 'thunder_judgment', { presets: [2, 3, 5, 8], min: 1, max: 15, step: 0.5, fallback: 3 });
+  let scanDur = 3;
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -374,6 +380,7 @@
     YEP.playSfx('start');
 
     spawnCrowd(names);
+    scanDur = scanDurCtrl ? scanDurCtrl.getValue() : 3;
     const count = Math.max(1, Math.min(10, Number(document.getElementById('drawCount').value) || 1, guests.length));
     const idxPool = guests.map((_, i) => i);
     for (let i = idxPool.length - 1; i > 0; i--) {
@@ -459,7 +466,7 @@
     const curTarget = targets[activeTargetIdx] || null;
     if (phase === 'SCAN' && curTarget) {
       phaseT += dt;
-      const dur = activeTargetIdx === 0 ? 2.5 : 1.1;
+      const dur = activeTargetIdx === 0 ? scanDur : Math.max(0.75, scanDur * 0.52);
       const p = Math.min(1, phaseT / dur);
       const orbitR = (1 - p) * 23;
       cloudGroup.position.x = curTarget.x + Math.cos(t * 3.5) * orbitR;
@@ -497,7 +504,8 @@
       }
     } else if (phase === 'STRIKE' && curTarget) {
       phaseT += dt;
-      const p = Math.min(1, phaseT / 1.55);
+      const strikeDur = Math.max(0.85, Math.min(2.4, scanDur * 0.55));
+      const p = Math.min(1, phaseT / strikeDur);
       cloudGroup.position.x += (curTarget.x - cloudGroup.position.x) * Math.min(1, dt * 8);
       cloudGroup.position.z += (curTarget.z - cloudGroup.position.z) * Math.min(1, dt * 8);
       reticle.position.set(curTarget.x, 0.16, curTarget.z);

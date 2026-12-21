@@ -128,6 +128,10 @@
     </div>
   </div>
   <div class="field">
+    <label for="revealDuration">⏱️ Thời gian hiệu ứng mở (giây)</label>
+    <input type="number" id="revealDuration" min="0.5" max="8" step="0.5" value="1.5" />
+  </div>
+  <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
     <textarea id="playerInput"></textarea>
   </div>
@@ -185,6 +189,8 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const revDurCtrl = YEP.bindDurationInput('#revealDuration', 'golden_vault_pick', { presets: [1, 1.5, 3, 5], min: 0.5, max: 8, step: 0.5, fallback: 1.5 });
+  let openTotalDur = 1.5;
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -429,6 +435,7 @@
 
     activeSlot = slot;
     slot.opened = true;
+    openTotalDur = revDurCtrl ? revDurCtrl.getValue() : 1.5;
     if (!slot.doorPivot) {
       slot.closedMesh.visible = false;
       const body = new THREE.Mesh(safeBodyGeo, steelMat);
@@ -713,12 +720,14 @@
       focusLight.position.set(activeSlot.x, 6.2, activeSlot.z + 3.5);
       focusLight.intensity = 3.6;
 
-      if (animT < 0.78) {
+      const dialEnd = openTotalDur * 0.52;
+      const doorDur = Math.max(0.25, openTotalDur - dialEnd);
+      if (animT < dialEnd) {
         // Spin vault combination wheel rapidly
         activeSlot.wheel.rotation.z += dt * 18;
       } else {
         activeSlot.led.material = ledOpenMat;
-        const p = Math.min(1, (animT - 0.78) / 0.65);
+        const p = Math.min(1, (animT - dialEnd) / doorDur);
         const ease = 1 - Math.pow(1 - p, 3);
         activeSlot.doorPivot.rotation.y = -ease * 2.15;
         lightBeam.visible = true;
@@ -727,7 +736,7 @@
         lightBeam.rotation.y += dt * 2.0;
       }
 
-      if (animT >= 1.52) {
+      if (animT >= openTotalDur) {
         showSlotReveal(activeSlot);
       }
     } else if (animPhase === 'REVEALED' && activeSlot) {

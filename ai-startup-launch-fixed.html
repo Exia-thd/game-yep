@@ -127,10 +127,10 @@ canvas{display:block}
   <b>⭐ TMA Star Performer – Office 3D</b><br>
   Danh sách người chơi (mỗi dòng 1 người)
   <textarea id="players" rows="6" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
-  Thời gian chơi (giây)
-  <input id="duration" type="number" value="180">
-  Thời gian mỗi event (giây)
-  <input id="eventInterval" type="number" value="3">
+  ⏱️ Thời gian chơi (giây)
+  <input id="duration" type="number" min="10" max="300" value="45">
+  ⏱️ Thời gian mỗi event (giây)
+  <input id="eventInterval" type="number" min="1" max="15" value="3">
   Số lượng người thắng
   <input id="winnerCount" type="number" value="3" min="1" max="10">
   <button id="start">START</button>
@@ -986,6 +986,12 @@ window.addEventListener("resize",()=>{
 if(window.YEP3D)YEP3D.preloadModels(['human']);
 if(window.YEP){
   YEP.bindSetupTextarea('#players');
+  YEP.bindDurationInput('#duration', 'star_performer_dur', {
+    presets: [30, 45, 60, 120], min: 10, max: 300, step: 5, fallback: 45,
+  });
+  YEP.bindDurationInput('#eventInterval', 'star_performer_evt', {
+    presets: [2, 3, 5, 8], min: 1, max: 15, step: 1, fallback: 3,
+  });
   YEP.mountStageHud({position:'bottom-right'});
 }
 window.addEventListener('beforeunload',()=>{

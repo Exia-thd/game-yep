@@ -103,7 +103,7 @@
   <h1>☄️ Đảo Thiên Thạch 3D</h1>
   <div class="field">
     <label for="battleDuration">⏱️ Thời lượng sinh tồn (giây)</label>
-    <input type="number" id="battleDuration" min="10" max="90" value="25" />
+    <input type="number" id="battleDuration" min="8" max="120" value="25" />
   </div>
   <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
@@ -147,6 +147,9 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const timeCtrl = YEP.bindDurationInput('#battleDuration', 'meteor_island_royale_3d', {
+    presets: [15, 25, 35, 60], min: 8, max: 120, step: 1, fallback: 25,
+  });
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -303,7 +306,7 @@
     bgm.start();
     YEP.playSfx('start');
 
-    battleDur = Math.max(10, Math.min(90, Number(document.getElementById('battleDuration').value) || 25));
+    battleDur = timeCtrl.getValue();
     const total = names.length;
     const luckyIdx = Math.floor(Math.random() * total);
 

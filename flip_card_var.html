@@ -419,6 +419,11 @@ canvas{display:block;position:fixed;top:0;left:0;z-index:1;}
     <input id="targetDrunks" type="number" value="5" min="1">
   </div>
 
+  <div class="form-group">
+    <label>⏱️ Thời gian hiệu ứng lật thẻ (giây):</label>
+    <input id="revealDuration" type="number" value="1.5" min="0.5" max="8" step="0.5">
+  </div>
+
   <button id="start">🎊 BẮT ĐẦU LẬT THẺ!</button>
 </div>
 
@@ -1252,9 +1257,12 @@ function flipCard(cardIndex){
     card.userData.frontReady=true;
   }
   
+  const _revDurEl=document.getElementById('revealDuration');
+  const _revSec=Math.max(0.5,Math.min(8,Number(_revDurEl&&_revDurEl.value)||1.5));
   card.userData.isFlipping=true;
   card.userData.flipStartAt=performance.now();
-  card.userData.flipDuration=720;
+  card.userData.flipDuration=Math.round(_revSec*620);
+  card.userData.announceDelay=Math.round(_revSec*380);
   card.userData.announceScheduled=false;
   card.userData.targetRotation=Math.PI;
   isPaused=true;
@@ -1550,7 +1558,7 @@ function animate(){
         }
         if(!card.userData.announceScheduled){
           card.userData.announceScheduled=true;
-          setTimeout(()=>announceWinner(i),480);
+          setTimeout(()=>announceWinner(i),card.userData.announceDelay||480);
         }
       }
     } else if(card.userData.isFlipped && card.rotation.y!==Math.PI){
@@ -1739,6 +1747,7 @@ window.addEventListener("resize",()=>{
 
 if(window.YEP){
   YEP.bindSetupTextarea('#players');
+  YEP.bindDurationInput('#revealDuration','flip_card',{presets:[1,1.5,3,5],min:0.5,max:8,step:0.5,fallback:1.5});
   YEP.mountStageHud({position:'bottom-right'});
 }
 window.addEventListener('beforeunload',()=>{

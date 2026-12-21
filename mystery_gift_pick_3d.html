@@ -128,6 +128,10 @@
     </div>
   </div>
   <div class="field">
+    <label for="revealDuration">⏱️ Thời gian hiệu ứng mở (giây)</label>
+    <input type="number" id="revealDuration" min="0.5" max="8" step="0.5" value="1.5" />
+  </div>
+  <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
     <textarea id="playerInput"></textarea>
   </div>
@@ -185,6 +189,8 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const revDurCtrl = YEP.bindDurationInput('#revealDuration', 'mystery_gift_pick', { presets: [1, 1.5, 3, 5], min: 0.5, max: 8, step: 0.5, fallback: 1.5 });
+  let openTotalDur = 1.5;
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -448,6 +454,7 @@
 
     activeSlot = slot;
     slot.opened = true;
+    openTotalDur = revDurCtrl ? revDurCtrl.getValue() : 1.5;
     if (!slot.lidGroup) {
       slot.closedMesh.visible = false;
       const openBox = new THREE.Mesh(openBoxGeos[slot.paletteIdx], mergedGiftMat);
@@ -715,7 +722,9 @@
       focusLight.position.set(activeSlot.x, 7.0, activeSlot.z + 2.5);
       focusLight.intensity = 3.6;
 
-      if (animT < 0.72) {
+      const hopEnd = openTotalDur * 0.48;
+      const popDur = Math.max(0.25, openTotalDur - hopEnd);
+      if (animT < hopEnd) {
         popTriggered = false;
         const hop = Math.abs(Math.sin(animT * 14));
         activeSlot.root.position.y = hop * 0.7;
@@ -729,7 +738,7 @@
         }
         activeSlot.root.position.y = 0;
         activeSlot.root.scale.setScalar(1);
-        const p = Math.min(1, (animT - 0.72) / 0.68);
+        const p = Math.min(1, (animT - hopEnd) / popDur);
         const ease = 1 - Math.pow(1 - p, 3);
         // Lid pops straight up and tumbles off cleanly!
         activeSlot.lidGroup.position.set(ease * 1.6, 2.48 + ease * 5.2, -ease * 1.8);
@@ -742,7 +751,7 @@
         spotMat.opacity = 0.28 * ease;
       }
 
-      if (animT >= 1.48) {
+      if (animT >= openTotalDur) {
         showSlotReveal(activeSlot);
       }
     } else if (animPhase === 'REVEALED' && activeSlot) {

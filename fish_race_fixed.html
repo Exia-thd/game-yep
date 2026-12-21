@@ -207,8 +207,8 @@ Lê Văn C"></textarea>
       </div>
 
       <div class="player-input-area">
-        <label for="raceDuration">⏱️ Thời gian đua (giây, tối thiểu 1s):</label>
-        <input type="number" id="raceDuration" min="1" value="30"
+        <label for="raceDuration">⏱️ Thời gian đua (giây):</label>
+        <input type="number" id="raceDuration" min="5" max="120" value="20"
           style="width:100%; padding:10px 12px; border:1px solid rgba(255,255,255,0.14); border-radius:10px;
                  background:rgba(15,23,42,0.85); color:#f8fafc; font-size:15px; font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif; font-weight:600;">
       </div>
@@ -1621,6 +1621,9 @@ Lê Văn C"></textarea>
     if (window.YEP3D) YEP3D.preloadModels(['flamingo', 'human']);
     if (window.YEP) {
       YEP.bindSetupTextarea('#playerInput');
+      YEP.bindDurationInput('#raceDuration', 'fish_race', {
+        presets: [10, 15, 20, 30, 45], min: 5, max: 120, step: 1, fallback: 20,
+      });
       YEP.mountStageHud({ position: 'bottom-left' });
     }
     window.addEventListener('beforeunload', () => {

@@ -85,6 +85,10 @@
     </div>
   </div>
   <div class="field">
+    <label for="scanDuration">⏱️ Thời gian quét mỗi người (giây)</label>
+    <input type="number" id="scanDuration" min="1" max="15" step="0.5" value="3" />
+  </div>
+  <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
     <textarea id="playerInput"></textarea>
   </div>
@@ -105,6 +109,8 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const scanDurCtrl = YEP.bindDurationInput('#scanDuration', 'black_hole_vortex', { presets: [2, 3, 5, 8], min: 1, max: 15, step: 0.5, fallback: 3 });
+  let scanDur = 3;
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -312,6 +318,7 @@
     YEP.playSfx('start');
 
     spawnCrowd(names);
+    scanDur = scanDurCtrl ? scanDurCtrl.getValue() : 3;
     const count = Math.max(1, Math.min(10, Number(document.getElementById('drawCount').value) || 1, guests.length));
     const idxPool = guests.map((_, i) => i);
     for (let i = idxPool.length - 1; i > 0; i--) {
@@ -398,7 +405,7 @@
     const curTarget = targets[activeTargetIdx] || null;
     if (phase === 'SCAN' && curTarget) {
       phaseT += dt;
-      const dur = activeTargetIdx === 0 ? 2.5 : 1.1;
+      const dur = activeTargetIdx === 0 ? scanDur : Math.max(0.75, scanDur * 0.52);
       const p = Math.min(1, phaseT / dur);
       const orbitR = (1 - p) * 24;
       bhGroup.position.x = curTarget.x + Math.cos(t * 3.1) * orbitR;
@@ -419,7 +426,8 @@
       }
     } else if (phase === 'SWALLOW' && curTarget) {
       phaseT += dt;
-      const p = Math.min(1, phaseT / 1.85);
+      const swDur = Math.max(0.85, Math.min(2.6, scanDur * 0.6));
+      const p = Math.min(1, phaseT / swDur);
       bhGroup.position.x += (curTarget.x - bhGroup.position.x) * Math.min(1, dt * 7);
       bhGroup.position.z += (curTarget.z - bhGroup.position.z) * Math.min(1, dt * 7);
       bhGroup.scale.setScalar(1.15 + Math.sin(p * Math.PI) * 0.32);

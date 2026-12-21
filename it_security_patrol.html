@@ -263,7 +263,7 @@ canvas{display:block}
       <input id="noViolationRate" type="number" value="75" min="0" max="100" style="padding:7px;box-sizing:border-box;">
     </div>
     <div class="form-group" style="margin:0;">
-      <label style="font-size:12px;">Kiểm tra (s):</label>
+      <label style="font-size:12px;">⏱️ Kiểm tra (giây):</label>
       <input id="checkInterval" type="number" value="2" min="1" max="10" style="padding:7px;box-sizing:border-box;">
     </div>
   </div>
@@ -846,8 +846,8 @@ function checkEmployee(){
       if(isGameRunning && checkingEmployee){
         continuePatrol();
       }
-    },3000);
-  },2000);
+    },Math.round(Math.max(1100,checkInterval*1100)));
+  },Math.round(Math.max(500,checkInterval*850)));
 }
 
 function continuePatrol(){
@@ -1159,6 +1159,7 @@ window.addEventListener("resize",()=>{
 if(window.YEP3D)YEP3D.preloadModels(['soldier','human']);
 if(window.YEP){
   YEP.bindSetupTextarea('#players');
+  YEP.bindDurationInput('#checkInterval','it_security',{presets:[1,2,3,5],min:1,max:10,fallback:2});
   YEP.mountStageHud({position:'bottom-right'});
 }
 window.addEventListener('beforeunload',()=>{

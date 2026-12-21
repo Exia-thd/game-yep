@@ -71,6 +71,7 @@
       muted: false,
       showFps: false,
     },
+    gameTimes: {},
     _savedAt: 0,
   };
 
@@ -113,6 +114,7 @@
         ...parsed,
         countConfig: { ...DEFAULT_STATE.countConfig, ...(parsed.countConfig || {}) },
         settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+        gameTimes: parsed.gameTimes && typeof parsed.gameTimes === 'object' ? { ...parsed.gameTimes } : {},
         nameList: Array.isArray(parsed.nameList) ? parsed.nameList : DEFAULT_NAME_LIST.slice(),
         listCleared: Boolean(parsed.listCleared),
         excludedNames: Array.isArray(parsed.excludedNames) ? parsed.excludedNames : [],
@@ -1490,6 +1492,102 @@
     return { bar, applyList, applyNumbers, updateBadge, syncFromHub: syncFromHubIfClean };
   }
 
+  // ── Per-Game Duration Input Binder (Clamping + Quick Stage Preset Chips + Persistence) ──
+  function bindDurationInput(selectorOrEl, gameKey, opts) {
+    const o = opts || {};
+    const input = typeof selectorOrEl === 'string' ? document.querySelector(selectorOrEl) : selectorOrEl;
+    if (!input || input.dataset.yepTimeBound === '1') return null;
+    input.dataset.yepTimeBound = '1';
+
+    const min = o.min != null ? Number(o.min) : (Number(input.min) || 1);
+    const max = o.max != null ? Number(o.max) : (Number(input.max) || 300);
+    const step = o.step != null ? Number(o.step) : (Number(input.step) || 1);
+    const fallback = o.fallback != null ? Number(o.fallback) : (Number(input.value) || 15);
+    const presets = Array.isArray(o.presets) ? o.presets : [];
+    const key = String(gameKey || (global.location && global.location.pathname) || 'default');
+
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+
+    function clampVal(raw) {
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return fallback;
+      const clamped = Math.max(min, Math.min(max, n));
+      return step < 1 ? Math.round(clamped / step) * step : Math.round(clamped);
+    }
+
+    // Restore per-game saved time if present
+    const st = loadState();
+    const saved = st.gameTimes && st.gameTimes[key];
+    if (saved != null && Number.isFinite(Number(saved))) {
+      input.value = String(clampVal(saved));
+    } else if (o.fallback != null && (!input.value || o.overrideDefault)) {
+      input.value = String(clampVal(fallback));
+    }
+
+    let chipsEl = null;
+    const chipBtns = [];
+    function refreshActiveChip() {
+      const cur = clampVal(input.value);
+      chipBtns.forEach(({ btn, val }) => {
+        btn.classList.toggle('active', Math.abs(cur - val) < 0.01);
+      });
+    }
+
+    function persist(val) {
+      const v = clampVal(val);
+      updateState((s) => {
+        if (!s.gameTimes || typeof s.gameTimes !== 'object') s.gameTimes = {};
+        s.gameTimes[key] = v;
+      });
+      refreshActiveChip();
+      if (typeof o.onChange === 'function') o.onChange(v);
+      return v;
+    }
+
+    if (presets.length > 0 && input.parentNode) {
+      chipsEl = document.createElement('div');
+      chipsEl.className = 'yep-time-chips';
+      presets.forEach((val) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'yep-time-chip';
+        btn.textContent = `${val}s`;
+        btn.addEventListener('click', () => {
+          input.value = String(val);
+          persist(val);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        chipsEl.appendChild(btn);
+        chipBtns.push({ btn, val: Number(val) });
+      });
+      input.insertAdjacentElement('afterend', chipsEl);
+    }
+
+    input.addEventListener('change', () => {
+      const v = persist(input.value);
+      input.value = String(v);
+    });
+    input.addEventListener('input', () => {
+      const n = Number(input.value);
+      if (Number.isFinite(n) && n >= min && n <= max) persist(n);
+      else refreshActiveChip();
+    });
+
+    refreshActiveChip();
+    return {
+      getValue: () => clampVal(input.value),
+      setValue: (v) => {
+        const cv = persist(v);
+        input.value = String(cv);
+        return cv;
+      },
+      chipsEl,
+    };
+  }
+
   // Export global API
   global.YEP = {
     STORAGE_KEY,
@@ -1520,5 +1618,6 @@
     createSafeLoop,
     mountStageHud,
     bindSetupTextarea,
+    bindDurationInput,
   };
 })(window);

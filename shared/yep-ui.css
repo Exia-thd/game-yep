@@ -761,3 +761,45 @@
   .yep-modal-foot { justify-content: stretch; }
   .yep-modal-foot .yep-btn { flex: 1; }
 }
+
+/* ── Compact Per-Game Time Preset Chips ── */
+.yep-time-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.yep-time-chip {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 28px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 4px 9px !important;
+  border-radius: 7px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #cbd5e1 !important;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, Arial, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.yep-time-chip:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  color: #ffffff !important;
+  transform: none !important;
+}
+
+.yep-time-chip.active {
+  background: #f8fafc !important;
+  border-color: transparent !important;
+  color: #090c14 !important;
+}

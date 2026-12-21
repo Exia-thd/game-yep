@@ -147,7 +147,7 @@
   <h1>🚀 Đua Tên Lửa Mặt Trăng</h1>
   <div class="field">
     <label for="raceDuration">⏱️ Thời gian bay (giây)</label>
-    <input type="number" id="raceDuration" min="8" max="90" value="20" />
+    <input type="number" id="raceDuration" min="5" max="120" value="20" />
   </div>
   <div class="field">
     <label for="playerInput">Danh sách người chơi (2 – 500+ người)</label>
@@ -187,6 +187,9 @@
   const bgm = YEP.createBgmPlayer();
   YEP.mountStageHud({ position: 'bottom-left' });
   YEP.bindSetupTextarea('#playerInput');
+  const timeCtrl = YEP.bindDurationInput('#raceDuration', 'rocket_moon_race_3d', {
+    presets: [10, 15, 20, 30, 45], min: 5, max: 120, step: 1, fallback: 20,
+  });
 
   panelToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('hidden');
@@ -287,7 +290,7 @@
     bgm.start();
     YEP.playSfx('start');
 
-    raceDur = Math.max(8, Math.min(90, Number(document.getElementById('raceDuration').value) || 20));
+    raceDur = timeCtrl.getValue();
     const total = names.length;
     const gridOrder = names.map((_, idx) => idx);
     for (let i = gridOrder.length - 1; i > 0; i--) {

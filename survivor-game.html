@@ -350,11 +350,11 @@
             <label>Danh sách tên (mỗi tên một dòng):</label>
             <textarea id="nameInput" placeholder="Tự động đồng bộ danh sách từ Hub..."></textarea>
             
-            <label>Thời gian mỗi lần bắt (giây):</label>
-            <input type="number" id="captureTime" value="8" min="1" max="10">
+            <label>⏱️ Thời gian mỗi lần bắt (giây):</label>
+            <input type="number" id="captureTime" value="6" min="2" max="20">
             
-            <label>Tổng thời gian game (giây):</label>
-            <input type="number" id="totalGameTime" value="180" min="10" max="600">
+            <label>⏱️ Tổng thời gian game (giây):</label>
+            <input type="number" id="totalGameTime" value="60" min="15" max="600">
             
             <button id="startBtn">BẮT ĐẦU GAME</button>
         </div>
@@ -1235,8 +1235,8 @@
             const nameText = document.getElementById('nameInput').value.trim();
             const parsedCap = parseInt(document.getElementById('captureTime').value, 10);
             const parsedTot = parseInt(document.getElementById('totalGameTime').value, 10);
-            captureTimeSeconds = Math.max(2, Math.min(20, Number.isNaN(parsedCap) ? 8 : parsedCap));
-            totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTot) ? 120 : parsedTot));
+            captureTimeSeconds = Math.max(2, Math.min(20, Number.isNaN(parsedCap) ? 6 : parsedCap));
+            totalGameTimeSeconds = Math.max(15, Math.min(600, Number.isNaN(parsedTot) ? 60 : parsedTot));
             
             names = window.YEP ? YEP.parseNameLines(nameText) : nameText.split('\n').map(n => n.trim()).filter(Boolean);
             
@@ -1937,6 +1937,12 @@
         if (window.YEP3D) YEP3D.preloadModels(['robot', 'human']);
         if (window.YEP) {
             YEP.bindSetupTextarea('#nameInput');
+            YEP.bindDurationInput('#captureTime', 'survivor_round', {
+                presets: [3, 5, 8, 12], min: 2, max: 20, step: 1, fallback: 6,
+            });
+            YEP.bindDurationInput('#totalGameTime', 'survivor_total', {
+                presets: [30, 60, 90, 180], min: 15, max: 600, step: 5, fallback: 60,
+            });
             YEP.mountStageHud({ position: 'bottom-left' });
         }
         window.addEventListener('beforeunload', () => {
