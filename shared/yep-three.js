@@ -13,6 +13,7 @@
   const matCache = new Map();
   const glbCache = new Map();
   const glbPromises = new Map();
+  const inlineScriptPromises = new Map();
   const activeMixers = [];
 
   const MODEL_SPECS = {
@@ -59,6 +60,75 @@
     fruit_orange:   { url: 'assets/models/arcade/fruit_orange.glb',   height: 2.4, rotY: 0, fitMaxDim: true, clipPref: [''] },
   };
 
+  function isFileProtocol() {
+    try {
+      return Boolean(global.location && global.location.protocol === 'file:');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function decodeBase64ToArrayBuffer(b64) {
+    const bin = global.atob(b64);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function loadInlineScript(key) {
+    if (global.__YEP_GLB_B64 && global.__YEP_GLB_B64[key]) {
+      return Promise.resolve(global.__YEP_GLB_B64[key]);
+    }
+    if (inlineScriptPromises.has(key)) return inlineScriptPromises.get(key);
+    const p = new Promise((resolve) => {
+      if (typeof document === 'undefined' || !document.head) {
+        resolve(null);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'assets/models/inline/' + key + '.glb.js';
+      script.async = true;
+      script.onload = () => {
+        const b64 = (global.__YEP_GLB_B64 && global.__YEP_GLB_B64[key]) || null;
+        if (global.__YEP_GLB_B64 && b64) delete global.__YEP_GLB_B64[key];
+        resolve(b64);
+      };
+      script.onerror = () => resolve(null);
+      document.head.appendChild(script);
+    });
+    inlineScriptPromises.set(key, p);
+    return p;
+  }
+
+  function finalizeGltf(key, spec, gltf) {
+    const THREE = global.THREE;
+    const root = gltf.scene;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const refDim = spec.fitMaxDim ? Math.max(0.01, size.x, size.y, size.z) : Math.max(0.01, size.y);
+    const normScale = spec.height / refDim;
+    const offsetY = -box.min.y * normScale;
+    const entry = {
+      key,
+      scene: root,
+      animations: gltf.animations || [],
+      normScale,
+      offsetX: -center.x * normScale,
+      offsetY,
+      offsetZ: -center.z * normScale,
+      centerOffsetY: -center.y * normScale,
+      rotY: spec.rotY || 0,
+      clipPref: spec.clipPref || [],
+    };
+    glbCache.set(key, entry);
+    return entry;
+  }
+
   function preloadModel(key) {
     if (glbCache.has(key)) return Promise.resolve(glbCache.get(key));
     if (glbPromises.has(key)) return glbPromises.get(key);
@@ -69,34 +139,27 @@
     const THREE = global.THREE;
     const loader = new THREE.GLTFLoader();
     const p = new Promise((resolve) => {
+      if (isFileProtocol()) {
+        // Zero-CORS offline .glb loading via lazy <script> wrapper (works directly on file://!)
+        loadInlineScript(key).then((b64) => {
+          if (!b64) { resolve(null); return; }
+          try {
+            const buf = decodeBase64ToArrayBuffer(b64);
+            loader.parse(
+              buf,
+              '',
+              (gltf) => resolve(finalizeGltf(key, spec, gltf)),
+              () => resolve(null)
+            );
+          } catch (_) {
+            resolve(null);
+          }
+        });
+        return;
+      }
       loader.load(
         spec.url,
-        (gltf) => {
-          const root = gltf.scene;
-          root.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(root);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const refDim = spec.fitMaxDim ? Math.max(0.01, size.x, size.y, size.z) : Math.max(0.01, size.y);
-          const normScale = spec.height / refDim;
-          const offsetY = -box.min.y * normScale;
-          const entry = {
-            key,
-            scene: root,
-            animations: gltf.animations || [],
-            normScale,
-            offsetX: -center.x * normScale,
-            offsetY,
-            offsetZ: -center.z * normScale,
-            centerOffsetY: -center.y * normScale,
-            rotY: spec.rotY || 0,
-            clipPref: spec.clipPref || [],
-          };
-          glbCache.set(key, entry);
-          resolve(entry);
-        },
+        (gltf) => resolve(finalizeGltf(key, spec, gltf)),
         undefined,
         () => resolve(null)
       );
@@ -223,11 +286,26 @@
     const colHex = o.color != null ? o.color : 0xfbbf24;
     const saddleHex = o.saddleColor != null ? o.saddleColor : 0xef4444;
     const propKey = o.prop || '';
-    const vtxMat = cachedMat('mat:crowdVtxStd', () => new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.42,
-      metalness: 0.14,
-    }));
+    const clipPlanes = Array.isArray(o.clippingPlanes) ? o.clippingPlanes : null;
+    let vtxMat;
+    if (clipPlanes || o.emissive != null) {
+      vtxMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.4,
+        metalness: 0.16,
+        emissive: o.emissive != null ? new THREE.Color(o.emissive) : new THREE.Color(0x000000),
+        emissiveIntensity: o.emissiveIntensity != null ? o.emissiveIntensity : (o.emissive != null ? 0.35 : 0),
+        clippingPlanes: clipPlanes || [],
+        clipShadows: Boolean(clipPlanes),
+        side: clipPlanes ? THREE.DoubleSide : THREE.FrontSide,
+      });
+    } else {
+      vtxMat = cachedMat('mat:crowdVtxStd', () => new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.42,
+        metalness: 0.14,
+      }));
+    }
 
     // Build & cache ONE merged BufferGeometry per (key, colHex, prop) -> 1 SINGLE DRAW CALL per actor!
     const geoKey = `mergedLite:${key}:${colHex}:${propKey}:${key === 'horse' ? saddleHex : ''}`;
@@ -279,16 +357,109 @@
           { geo: legG, color: colHex, pos: [0.24, 0.56, -0.78] },
         ]);
       }
+      if (key === 'fish_koi' || key === 'fish_snapper' || key === 'fish_puffer' || key === 'fish_gold') {
+        const fishCol = key === 'fish_gold' ? 0xfbbf24 : key === 'fish_snapper' ? 0xf43f5e : key === 'fish_puffer' ? 0xf59e0b : 0xf97316;
+        const finCol = key === 'fish_koi' ? 0xf8fafc : 0xfde047;
+        const isPuffer = key === 'fish_puffer';
+        return mergeColoredParts([
+          { geo: cachedGeo('p:fBody', () => new THREE.SphereGeometry(0.95, 10, 8)), color: fishCol, pos: [0, 1.1, 0], scale: isPuffer ? [1.1, 1.0, 1.15] : [0.65, 0.75, 1.35] },
+          { geo: cachedGeo('p:fTail', () => new THREE.ConeGeometry(0.62, 0.95, 5)), color: finCol, pos: [0, 1.1, -1.35], rot: [Math.PI / 2, 0, 0], scale: [0.35, 1, 1] },
+          { geo: cachedGeo('p:fFin', () => new THREE.BoxGeometry(0.14, 0.52, 0.78)), color: finCol, pos: [0, 1.85, -0.05] },
+          { geo: cachedGeo('p:fEye', () => new THREE.SphereGeometry(0.16, 6, 5)), color: 0x0f172a, pos: [-0.46, 1.24, 0.72] },
+          { geo: cachedGeo('p:fEye', () => new THREE.SphereGeometry(0.16, 6, 5)), color: 0x0f172a, pos: [0.46, 1.24, 0.72] },
+        ]);
+      }
+      if (key === 'fruit_melon' || key === 'fruit_orange') {
+        const isMelon = key === 'fruit_melon';
+        return mergeColoredParts([
+          { geo: cachedGeo('p:frBall', () => new THREE.SphereGeometry(1.05, 12, 10)), color: isMelon ? 0x16a34a : 0xf97316, pos: [0, 1.1, 0], scale: isMelon ? [1.05, 1.15, 1.05] : [1.0, 0.95, 1.0] },
+          { geo: cachedGeo('p:frLeaf', () => new THREE.BoxGeometry(0.45, 0.14, 0.28)), color: 0x22c55e, pos: [0.22, 2.18, 0], rot: [0, 0, -0.35] },
+          { geo: cachedGeo('p:frStem', () => new THREE.CylinderGeometry(0.08, 0.1, 0.32, 6)), color: 0x713f12, pos: [0, 2.18, 0] },
+        ]);
+      }
+      if (key === 'evtol') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:chBody', () => new THREE.BoxGeometry(1.5, 1.1, 2.8)), color: colHex || 0xf59e0b, pos: [0, 1.0, 0] },
+          { geo: cachedGeo('p:chGlass', () => new THREE.SphereGeometry(0.76, 8, 6)), color: 0x38bdf8, pos: [0, 1.1, 1.15] },
+          { geo: cachedGeo('p:chTail', () => new THREE.BoxGeometry(0.4, 0.45, 2.4)), color: 0x334155, pos: [0, 1.15, -2.3] },
+          { geo: cachedGeo('p:chBlade', () => new THREE.BoxGeometry(5.2, 0.08, 0.28)), color: 0xe2e8f0, pos: [0, 1.85, 0] },
+          { geo: cachedGeo('p:chBlade', () => new THREE.BoxGeometry(5.2, 0.08, 0.28)), color: 0xe2e8f0, pos: [0, 1.85, 0], rot: [0, Math.PI / 2, 0] },
+        ]);
+      }
+      if (key === 'drone' || key === 'cyber_drone' || key.startsWith('craft_')) {
+        const cBody = o.color != null ? colHex : (key === 'cyber_drone' ? 0xf43f5e : 0x38bdf8);
+        return mergeColoredParts([
+          { geo: cachedGeo('p:jetFus', () => new THREE.ConeGeometry(0.65, 2.8, 6)), color: cBody, pos: [0, 1.0, 0], rot: [Math.PI / 2, 0, 0] },
+          { geo: cachedGeo('p:jetWng', () => new THREE.BoxGeometry(3.2, 0.14, 0.95)), color: 0xe2e8f0, pos: [0, 0.96, -0.2] },
+          { geo: cachedGeo('p:jetCock', () => new THREE.SphereGeometry(0.42, 8, 6)), color: 0x22d3ee, pos: [0, 1.25, 0.35] },
+          { geo: cachedGeo('p:jetEng', () => new THREE.CylinderGeometry(0.32, 0.38, 0.5, 8)), color: 0xf97316, pos: [0, 0.98, -1.35], rot: [Math.PI / 2, 0, 0] },
+        ]);
+      }
+      if (key === 'tank' || key === 'military_truck' || key === 'rover') {
+        const cArm = o.color != null ? colHex : 0x475569;
+        return mergeColoredParts([
+          { geo: cachedGeo('p:tnkHull', () => new THREE.BoxGeometry(2.1, 0.95, 3.2)), color: cArm, pos: [0, 0.72, 0] },
+          { geo: cachedGeo('p:tnkTrk', () => new THREE.BoxGeometry(0.45, 0.7, 3.4)), color: 0x0f172a, pos: [-1.1, 0.4, 0] },
+          { geo: cachedGeo('p:tnkTrk', () => new THREE.BoxGeometry(0.45, 0.7, 3.4)), color: 0x0f172a, pos: [1.1, 0.4, 0] },
+          { geo: cachedGeo('p:tnkTur', () => new THREE.BoxGeometry(1.3, 0.75, 1.45)), color: 0x64748b, pos: [0, 1.5, -0.1] },
+          { geo: cachedGeo('p:tnkGun', () => new THREE.CylinderGeometry(0.14, 0.16, 2.2, 6)), color: 0x94a3b8, pos: [0, 1.55, 1.4], rot: [Math.PI / 2, 0, 0] },
+        ]);
+      }
+      if (key === 'turret_double' || key === 'turret_single') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:turBase', () => new THREE.CylinderGeometry(1.1, 1.35, 1.1, 8)), color: 0x334155, pos: [0, 0.55, 0] },
+          { geo: cachedGeo('p:turHead', () => new THREE.BoxGeometry(1.2, 0.95, 1.4)), color: colHex || 0x38bdf8, pos: [0, 1.55, 0] },
+          { geo: cachedGeo('p:turBar', () => new THREE.CylinderGeometry(0.14, 0.16, 1.8, 6)), color: 0xe2e8f0, pos: [-0.28, 1.6, 1.2], rot: [Math.PI / 2, 0, 0] },
+          { geo: cachedGeo('p:turBar', () => new THREE.CylinderGeometry(0.14, 0.16, 1.8, 6)), color: 0xe2e8f0, pos: [0.28, 1.6, 1.2], rot: [Math.PI / 2, 0, 0] },
+        ]);
+      }
+      if (key === 'radar_dish' || key === 'wireless_tower') {
+        return mergeColoredParts([
+          { geo: cachedGeo('p:radMast', () => new THREE.CylinderGeometry(0.32, 0.75, 4.2, 8)), color: 0x475569, pos: [0, 2.1, 0] },
+          { geo: cachedGeo('p:radDish', () => new THREE.ConeGeometry(1.6, 0.85, 12)), color: 0xe2e8f0, pos: [0, 4.5, 0.45], rot: [-Math.PI / 3, 0, 0] },
+          { geo: cachedGeo('p:radTip', () => new THREE.SphereGeometry(0.32, 8, 6)), color: 0x22d3ee, pos: [0, 5.2, 0.7] },
+        ]);
+      }
+      if (key.startsWith('hangar_') || key === 'generator' || key === 'cyber_server') {
+        const hH = key === 'hangar_large' ? 7.5 : key === 'hangar_round' ? 5.8 : key === 'cyber_server' ? 5.6 : 3.2;
+        return mergeColoredParts([
+          { geo: cachedGeo('p:bldCore', () => new THREE.BoxGeometry(3.8, hH, 3.8)), color: 0x334155, pos: [0, hH / 2, 0] },
+          { geo: cachedGeo('p:bldTrim', () => new THREE.BoxGeometry(4.0, 0.42, 4.0)), color: colHex || 0x22d3ee, pos: [0, hH * 0.78, 0] },
+          { geo: cachedGeo('p:bldTop', () => new THREE.CylinderGeometry(1.4, 1.8, 0.9, 8)), color: 0x64748b, pos: [0, hH + 0.45, 0] },
+        ]);
+      }
+      if (key === 'crystal_a' || key === 'crystal_b') {
+        const cCol = o.color != null ? colHex : 0x22d3ee;
+        return mergeColoredParts([
+          { geo: cachedGeo('p:cryM', () => new THREE.ConeGeometry(0.85, 3.6, 5)), color: cCol, pos: [0, 1.8, 0] },
+          { geo: cachedGeo('p:cryS', () => new THREE.ConeGeometry(0.52, 2.2, 5)), color: 0xa78bfa, pos: [0.72, 1.05, 0.35], rot: [0.15, 0, -0.32] },
+          { geo: cachedGeo('p:cryS', () => new THREE.ConeGeometry(0.48, 1.9, 5)), color: 0x38bdf8, pos: [-0.68, 0.9, -0.28], rot: [-0.15, 0, 0.28] },
+        ]);
+      }
+      if (key === 'alien_boss' || key === 'cyber_boss') {
+        const bCol = o.color != null ? colHex : 0xf43f5e;
+        return mergeColoredParts([
+          { geo: cachedGeo('p:bsBody', () => new THREE.BoxGeometry(1.9, 2.2, 1.3)), color: bCol, pos: [0, 2.4, 0] },
+          { geo: cachedGeo('p:bsHead', () => new THREE.SphereGeometry(0.75, 10, 8)), color: 0x1e293b, pos: [0, 3.9, 0] },
+          { geo: cachedGeo('p:bsEye', () => new THREE.BoxGeometry(1.0, 0.26, 0.45)), color: 0x22d3ee, pos: [0, 3.95, 0.56] },
+          { geo: cachedGeo('p:bsLeg', () => new THREE.BoxGeometry(0.55, 1.4, 0.65)), color: 0x334155, pos: [-0.55, 0.7, 0] },
+          { geo: cachedGeo('p:bsLeg', () => new THREE.BoxGeometry(0.55, 1.4, 0.65)), color: 0x334155, pos: [0.55, 0.7, 0] },
+          { geo: cachedGeo('p:bsArm', () => new THREE.BoxGeometry(0.5, 1.7, 0.55)), color: bCol, pos: [-1.35, 2.4, 0.2] },
+          { geo: cachedGeo('p:bsArm', () => new THREE.BoxGeometry(0.5, 1.7, 0.55)), color: bCol, pos: [1.35, 2.4, 0.2] },
+        ]);
+      }
       // Human / Robot / Soldier stylized 1-draw-call character
       const isRobot = key === 'robot';
-      const headCol = isRobot ? colHex : 0xffd5b5;
-      const hairCol = isRobot ? 0x22d3ee : 0x1e293b;
+      const isSoldier = key === 'soldier';
+      const torsoCol = isSoldier && o.color == null ? 0x3f6212 : colHex;
+      const headCol = isRobot ? torsoCol : 0xffd5b5;
+      const hairCol = isRobot ? 0x22d3ee : isSoldier ? 0x334155 : 0x1e293b;
       const parts = [
         { geo: cachedGeo('p:cLeg', () => new THREE.CylinderGeometry(0.16, 0.14, 0.78, 6)), color: 0x1e293b, pos: [-0.2, 0.39, 0] },
         { geo: cachedGeo('p:cLeg', () => new THREE.CylinderGeometry(0.16, 0.14, 0.78, 6)), color: 0x1e293b, pos: [0.2, 0.39, 0] },
-        { geo: cachedGeo('p:cTorso', () => new THREE.CylinderGeometry(0.38, 0.44, 0.98, 8)), color: colHex, pos: [0, 1.24, 0] },
-        { geo: cachedGeo('p:cArm', () => new THREE.CylinderGeometry(0.12, 0.11, 0.74, 6)), color: colHex, pos: [-0.52, 1.24, 0], rot: [0, 0, 0.22] },
-        { geo: cachedGeo('p:cArm', () => new THREE.CylinderGeometry(0.12, 0.11, 0.74, 6)), color: colHex, pos: [0.52, 1.24, 0], rot: [0, 0, -0.22] },
+        { geo: cachedGeo('p:cTorso', () => new THREE.CylinderGeometry(0.38, 0.44, 0.98, 8)), color: torsoCol, pos: [0, 1.24, 0] },
+        { geo: cachedGeo('p:cArm', () => new THREE.CylinderGeometry(0.12, 0.11, 0.74, 6)), color: torsoCol, pos: [-0.52, 1.24, 0], rot: [0, 0, 0.22] },
+        { geo: cachedGeo('p:cArm', () => new THREE.CylinderGeometry(0.12, 0.11, 0.74, 6)), color: torsoCol, pos: [0.52, 1.24, 0], rot: [0, 0, -0.22] },
         { geo: cachedGeo('p:cHead', () => new THREE.SphereGeometry(0.42, 8, 7)), color: headCol, pos: [0, 2.08, 0] },
         { geo: cachedGeo('p:cCap', () => new THREE.SphereGeometry(0.43, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.52)), color: hairCol, pos: [0, 2.13, 0] },
       ];
@@ -307,6 +478,13 @@
     });
 
     const bodyMesh = new THREE.Mesh(mergedGeo, vtxMat);
+    if (o.centerY) {
+      if (!mergedGeo.boundingBox) mergedGeo.computeBoundingBox();
+      if (mergedGeo.boundingBox) {
+        const cy = (mergedGeo.boundingBox.min.y + mergedGeo.boundingBox.max.y) * 0.5;
+        bodyMesh.position.y = -cy;
+      }
+    }
     group.add(bodyMesh);
     group.scale.setScalar(scale);
 
@@ -376,13 +554,31 @@
 
     const modelHolder = new THREE.Group();
     group.add(modelHolder);
+    let placeholderNode = null;
 
     function mountEntry(entry) {
       if (!entry) {
-        // Fallback to stylized character if GLB unavailable
-        const fb = createStyledCharacter({ color: o.color, hat: o.hat, scale: 1 });
-        modelHolder.add(fb);
+        // Keep themed placeholder if already mounted; otherwise mount matching themed fallback (NEVER wrong chibi human!)
+        if (!placeholderNode) {
+          const fb = createThemedCrowdLite(key, {
+            color: o.color,
+            saddleColor: o.saddleColor,
+            hat: o.hat,
+            scale: 1,
+            centerY: o.centerY,
+            clippingPlanes: o.clippingPlanes,
+            emissive: o.emissive,
+            emissiveIntensity: o.emissiveIntensity,
+          });
+          if (o.extraRotY) fb.rotation.y = o.extraRotY;
+          modelHolder.add(fb);
+          placeholderNode = fb;
+        }
         return;
+      }
+      if (placeholderNode) {
+        modelHolder.remove(placeholderNode);
+        placeholderNode = null;
       }
       const cloned = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(entry.scene) : entry.scene.clone(true);
       cloned.scale.setScalar(entry.normScale);
@@ -456,6 +652,20 @@
     if (glbCache.has(key)) {
       mountEntry(glbCache.get(key));
     } else {
+      // Mount instant themed 3D placeholder at t=0ms so actors are NEVER invisible while .glb downloads!
+      placeholderNode = createThemedCrowdLite(key, {
+        color: o.color,
+        saddleColor: o.saddleColor,
+        hat: o.hat,
+        scale: 1,
+        centerY: o.centerY,
+        clippingPlanes: o.clippingPlanes,
+        emissive: o.emissive,
+        emissiveIntensity: o.emissiveIntensity,
+      });
+      if (o.extraRotY) placeholderNode.rotation.y = o.extraRotY;
+      placeholderNode.userData.isPlaceholder = true;
+      modelHolder.add(placeholderNode);
       preloadModel(key).then(mountEntry);
     }
 
